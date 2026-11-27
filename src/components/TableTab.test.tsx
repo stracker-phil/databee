@@ -254,6 +254,35 @@ describe("TableTab", () => {
       await userEvent.click(screen.getByRole("button", { name: "Next page" }));
       await waitFor(() => expect(mocked.browseTable).toHaveBeenLastCalledWith(session.id, expect.objectContaining({ offset: 500 })));
     });
+
+    it("browses the first page of an unsorted table when the tab moves in place to another table", async () => {
+      mocked.browseTable.mockResolvedValue(pageOf("p0"));
+      const { rerender } = render(<TableTab tab={tab} />);
+      await screen.findByText("p0-x");
+      await userEvent.click(screen.getByRole("columnheader", { name: /post_title/ }));
+      await waitFor(() => expect(mocked.browseTable).toHaveBeenLastCalledWith(session.id, expect.objectContaining({ orderBy: "post_title" })));
+      await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+      await waitFor(() => expect(mocked.browseTable).toHaveBeenLastCalledWith(session.id, expect.objectContaining({ orderBy: "post_title", offset: 2 })));
+
+      rerender(<TableTab tab={{ ...tab, table: "wp_users" }} />);
+
+      await waitFor(() => expect(mocked.browseTable).toHaveBeenLastCalledWith(session.id, expect.objectContaining({ table: "wp_users", orderBy: null, offset: 0 })));
+    });
+
+    it("sends one request with the first page when the filter changes on a later page", async () => {
+      mocked.browseTable.mockResolvedValue(pageOf("p0"));
+      const { rerender } = render(<TableTab tab={tab} />);
+      await screen.findByText("p0-x");
+      await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+      await waitFor(() => expect(mocked.browseTable).toHaveBeenLastCalledWith(session.id, expect.objectContaining({ offset: 2 })));
+      mocked.browseTable.mockClear();
+
+      rerender(<TableTab tab={{ ...tab, filter: "hello" }} />);
+
+      await waitFor(() => expect(mocked.browseTable).toHaveBeenCalled());
+      await screen.findByText("p0-x");
+      expect(mocked.browseTable.mock.calls.map(([, request]) => [request.filter, request.offset])).toEqual([["hello", 0]]);
+    });
   });
 
   describe("while the connection is lost", () => {

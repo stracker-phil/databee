@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 import type { PaletteHit, SavedEntry, TableInfo } from "../../api";
 import { allCommands, bindingFor, bindingLabel, type Command } from "../../commands";
 import { AddressError, formatAddress, parseAddress } from "../../lib/address";
@@ -154,7 +155,7 @@ export function usePaletteItems(query: string) {
   const tables = useStore((s) => (session && database ? s.schema[session.id]?.tables[database] : undefined));
   const info = useStore((s) => (session && database ? s.rulesInfo[projectKey(session.id, database)] : undefined));
   const saved = useStore((s) => (session && database ? s.savedQueries[projectKey(session.id, database)] : undefined));
-  const recent = useStore((s) => s.recentNav);
+  const recent = useStore(useShallow((s) => s.recentNav.filter((r) => r.sessionId === session?.id)));
 
   // Per opening (the palette is remounted each time it opens) and per database.
   const sessionId = session?.id;

@@ -37,6 +37,9 @@ pub struct CommandDef {
     /// Leaves its key to text fields and the editor even with a modifier.
     pub skip_in_text: bool,
     pub runs: Runs,
+    /// Runs SQL from the editor, or plans, applies or undoes a change to rows; the read-only MCP
+    /// server refuses these (ADR 0049).
+    pub writes: bool,
 }
 
 /// The page's scopes (`src/commands/index.ts` `registerCoreScopes`).
@@ -53,6 +56,7 @@ const fn page(id: &'static str, title: &'static str, scope: &'static str) -> Com
         fallback_for: None,
         skip_in_text: false,
         runs: Runs::Page,
+        writes: false,
     }
 }
 
@@ -88,6 +92,13 @@ impl CommandDef {
     const fn skip_in_text(self) -> Self {
         Self {
             skip_in_text: true,
+            ..self
+        }
+    }
+
+    const fn writes(self) -> Self {
+        Self {
+            writes: true,
             ..self
         }
     }
@@ -160,10 +171,12 @@ pub const CATALOG: &[CommandDef] = &[
         .menu("Previous Tab"),
     page("editor.run", "Run statement at cursor", "editor")
         .key("Mod+Enter")
-        .menu("Run Statement at Cursor"),
+        .menu("Run Statement at Cursor")
+        .writes(),
     page("editor.runAll", "Run all statements", "editor")
         .key("Mod+Shift+Enter")
-        .menu("Run All Statements"),
+        .menu("Run All Statements")
+        .writes(),
     page("object.viewDocument", "Show Document", "object")
         .key("Mod+1")
         .menu("Show Document"),
@@ -204,8 +217,11 @@ pub const CATALOG: &[CommandDef] = &[
         .menu("Pin Query…"),
     page("changes.apply", "Apply pending changes", "global")
         .key("Mod+S")
-        .menu("Apply Pending Changes"),
-    page("changes.undo", "Undo last apply", "global").menu("Undo Last Apply"),
+        .menu("Apply Pending Changes")
+        .writes(),
+    page("changes.undo", "Undo last apply", "global")
+        .menu("Undo Last Apply")
+        .writes(),
     // Values: the table-scope commands own the menu items; the object-scope ones share them.
     page("value.copyRaw", "Copy value", "table")
         .key("Y")
@@ -282,13 +298,16 @@ pub const CATALOG: &[CommandDef] = &[
     // Rows of the selected grid cell.
     page("row.delete", "Delete row", "table")
         .key("Mod+Backspace")
-        .skip_in_text(),
+        .skip_in_text()
+        .writes(),
     page("row.duplicate", "Duplicate row", "table")
         .key("Mod+D")
-        .skip_in_text(),
+        .skip_in_text()
+        .writes(),
     page("value.setNull", "Set value to NULL", "table")
         .key("Mod+Shift+Backspace")
-        .skip_in_text(),
+        .skip_in_text()
+        .writes(),
     page("row.openObject", "Open row as object", "table"),
     page("row.copyTsv", "Copy row as TSV", "db"),
     page("row.copyJson", "Copy row as JSON", "db"),
@@ -451,6 +470,23 @@ mod tests {
         for command in CATALOG {
             assert!(seen.insert(command.id), "duplicate id {}", command.id);
         }
+    }
+
+    #[test]
+    fn exactly_the_commands_that_change_data_are_marked_as_writes() {
+        let mut writing: Vec<&str> = CATALOG.iter().filter(|c| c.writes).map(|c| c.id).collect();
+        writing.sort_unstable();
+        let mut expected = vec![
+            "editor.run",
+            "editor.runAll",
+            "changes.apply",
+            "changes.undo",
+            "row.delete",
+            "row.duplicate",
+            "value.setNull",
+        ];
+        expected.sort_unstable();
+        assert_eq!(writing, expected);
     }
 
     #[test]

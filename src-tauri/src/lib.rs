@@ -26,6 +26,7 @@ mod query;
 mod readout;
 mod remote;
 mod rules;
+mod save_paths;
 mod saved;
 mod schema;
 mod search;

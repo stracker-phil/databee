@@ -1,4 +1,4 @@
-import type { MouseEvent } from "react";
+import { memo, type MouseEvent } from "react";
 import type { Cell, Value as StoredValue } from "../../api";
 import { FLASH_MS } from "../../lib/diff";
 import type { RowMark } from "../../lib/pendingMarks";
@@ -73,7 +73,7 @@ interface RowProps {
   openValue: OpenValue;
 }
 
-export function GridRow({ index, cells, values, change, pending, top, height, width, selectedCol, editor, handlers, openValue }: RowProps) {
+export const GridRow = memo(function GridRow({ index, cells, values, change, pending, top, height, width, selectedCol, editor, handlers, openValue }: RowProps) {
   return (
     <div
       className={`grid-row${rowChangeClass(change)}${pendingClass(pending)}`}
@@ -99,7 +99,7 @@ export function GridRow({ index, cells, values, change, pending, top, height, wi
       ))}
     </div>
   );
-}
+});
 
 interface CellProps {
   row: number;

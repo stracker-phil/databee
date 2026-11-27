@@ -42,6 +42,12 @@ impl ProjectsStore {
         }
     }
 
+    pub fn open_read_only(dir: &Path) -> Self {
+        Self {
+            store: JsonStore::open_read_only(dir.join("projects.json"), |file| file),
+        }
+    }
+
     /// The stored project, else an empty one: a database without a project uses presets only.
     pub fn get(&self, connection: &str, database: &str) -> Project {
         let key = project_key(connection, database);
@@ -270,5 +276,23 @@ impl ProjectsStore {
                 }
             })
             .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn read_only_store_leaves_a_broken_file_in_place() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("projects.json");
+        std::fs::write(&path, "{ not json").unwrap();
+
+        let store = ProjectsStore::open_read_only(dir.path());
+
+        assert!(store.global().is_empty());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{ not json");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 }

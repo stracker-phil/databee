@@ -10,8 +10,8 @@ export interface SavedSlice {
   /** By `session/database`. */
   savedQueries: Record<string, SavedEntry[]>;
   loadSavedQueries: (sessionId: string, database: string) => Promise<SavedEntry[]>;
-  /** A query tab with the entry's SQL, run at once; a preset query opens as an unsaved "copy of …". */
-  openSavedQuery: (sessionId: string, database: string, entry: SavedEntry) => void;
+  /** A query tab with the entry's SQL, run at once (`fromOutside` as in `api.execute`); a preset query opens as an unsaved "copy of …". */
+  openSavedQuery: (sessionId: string, database: string, entry: SavedEntry, fromOutside?: boolean) => void;
   /** ⌘S: updates the tab's project or global query, else asks for a title and stores a new one in the project. */
   saveQueryTab: (tabId: string) => void;
   /** Asks how the tab's saved query shows on the readout: not at all, as a count or as its first rows. */
@@ -71,7 +71,7 @@ export const savedSlice: Slice<SavedSlice> = {
         }
       },
 
-      openSavedQuery(sessionId, database, entry) {
+      openSavedQuery(sessionId, database, entry, fromOutside = false) {
         const s = get();
         if (!entry.readOnly) {
           const showsEntry = (t: Store["tabs"][number]) => t.kind === "query" && t.sessionId === sessionId && t.saved?.id === entry.id && sameOrigin(t.saved.origin, entry.origin);
@@ -82,7 +82,7 @@ export const savedSlice: Slice<SavedSlice> = {
         const title = entry.readOnly ? `copy of ${entry.title}` : entry.title;
         s.openQueryTab(entry.sql, title, { id: entry.id, origin: entry.origin, database, pin: entry.pin });
         const tab = selectActiveTab(get());
-        if (tab?.kind === "query") void get().runQuery(tab.id, entry.sql);
+        if (tab?.kind === "query") void get().runQuery(tab.id, entry.sql, false, fromOutside);
       },
 
       saveQueryTab(tabId) {

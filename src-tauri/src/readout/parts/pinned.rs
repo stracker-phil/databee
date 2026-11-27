@@ -2,6 +2,7 @@ use futures_util::future::join_all;
 
 use crate::address::{Address, Target};
 use crate::db::ResultSet;
+use crate::db::classify::is_read_only;
 use crate::db::lexer::read_tables;
 use crate::error::AppResult;
 use crate::query::Ctx;
@@ -117,6 +118,7 @@ async fn saved_query(
     shape: impl FnOnce(&str) -> String,
 ) -> Result<ResultSet, String> {
     let statement = single_statement(sql)?;
+    is_read_only(statement, ctx.dialect)?;
     let sql = in_database(ctx.dialect, &ctx.database, &shape(statement));
     let mut result = ctx.fetch(&sql).await.map_err(|e| e.to_string())?;
     annotate_query(
@@ -308,6 +310,41 @@ mod tests {
         assert_eq!(
             rig.db.queries().last().map(String::as_str),
             Some("USE `wp`;\nSELECT id, total AS r2 FROM f_orders LIMIT 2")
+        );
+    }
+
+    #[tokio::test]
+    async fn a_pinned_query_that_writes_is_not_run_and_carries_an_error() {
+        let rig = Rig::new(shop(), "", &[]);
+        let ctx = rig.ctx().await;
+        let sql = "DELETE FROM {p}orders WHERE id = 1";
+        let list = entries(
+            &ctx,
+            vec![
+                saved_query("count", sql, Some(Home::Count)),
+                saved_query("rows", sql, Some(Home::Rows { limit: None })),
+                saved_query("value", sql, Some(Home::Value)),
+            ],
+        );
+
+        let lines = pinned(&ctx, rig.sources(), &list).await.unwrap();
+        let values = status_values(&ctx, rig.sources(), &list).await.unwrap();
+
+        let refusal = "`DELETE FROM f_orders WHERE id = 1` is not read-only";
+        assert_eq!(lines.len(), 2);
+        for line in &lines {
+            assert!(line.result.is_none(), "{}", line.id);
+            let error = line.error.as_deref().unwrap_or_default();
+            assert!(error.starts_with(refusal), "{}: {error}", line.id);
+        }
+        assert_eq!(values.len(), 1);
+        assert_eq!(values[0].value, None);
+        let error = values[0].error.as_deref().unwrap_or_default();
+        assert!(error.starts_with(refusal), "{error}");
+        assert!(
+            rig.db.queries().iter().all(|q| !q.contains("DELETE")),
+            "{:?}",
+            rig.db.queries()
         );
     }
 

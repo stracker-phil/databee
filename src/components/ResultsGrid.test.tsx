@@ -311,6 +311,48 @@ describe("ResultsGrid keyboard selection", () => {
   });
 });
 
+describe("ResultsGrid store selection", () => {
+  const columns = resultSet().columns;
+  const rowsOf = () => [[text("a0"), text("b0")]];
+  const selectedCell = () => useStore.getState().selectedCell;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    connectedStore();
+  });
+
+  it("publishes the clicked cell to the store", async () => {
+    render(<ResultsGrid columns={columns} rows={rowsOf()} source={source} />);
+    await userEvent.click(screen.getByText("b0"));
+    expect(selectedCell()).toMatchObject({ row: 0, col: 1, cell: text("b0") });
+  });
+
+  it("clears the store's selection when the rows are replaced by a new array", async () => {
+    const { rerender } = render(<ResultsGrid columns={columns} rows={rowsOf()} source={source} />);
+    await userEvent.click(screen.getByText("b0"));
+    rerender(<ResultsGrid columns={columns} rows={rowsOf()} source={source} />);
+    expect(selectedCell()).toBeNull();
+  });
+
+  it("clears the store's selection when the grid unmounts", async () => {
+    const { unmount } = render(<ResultsGrid columns={columns} rows={rowsOf()} source={source} />);
+    await userEvent.click(screen.getByText("b0"));
+    unmount();
+    expect(selectedCell()).toBeNull();
+  });
+
+  it("keeps a selection that was made elsewhere when the rows are replaced or the grid unmounts", async () => {
+    const { rerender, unmount } = render(<ResultsGrid columns={columns} rows={rowsOf()} source={source} />);
+    await userEvent.click(screen.getByText("b0"));
+    const elsewhere = { ...selectedCell()!, cell: text("elsewhere") };
+    act(() => useStore.setState({ selectedCell: elsewhere }));
+    rerender(<ResultsGrid columns={columns} rows={rowsOf()} source={source} />);
+    expect(selectedCell()).toBe(elsewhere);
+    unmount();
+    expect(selectedCell()).toBe(elsewhere);
+  });
+});
+
 describe("ResultsGrid value grammar", () => {
   const rs = resultSet();
   const rows = [rs.rows[0], rs.rows[1]];

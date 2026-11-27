@@ -287,14 +287,15 @@ impl Scope<'_> {
         Ok(parts.join(" AND "))
     }
 
-    /// `{id}` as a number when it is one, else as a string literal.
+    /// `{id}` as a number when it is stored as one, else as a string literal: `0123` stays text, so
+    /// it never matches other keys by numeric comparison.
     fn id_literal(&self) -> AppResult<String> {
         let id = self.id.as_deref().ok_or_else(|| {
             AppError::InvalidInput("`{id}` needs a row with a single-column key".into())
         })?;
         Ok(match id.parse::<u64>() {
-            Ok(n) => n.to_string(),
-            Err(_) => self.ctx.literal(id),
+            Ok(n) if n.to_string() == id => n.to_string(),
+            _ => self.ctx.literal(id),
         })
     }
 
@@ -594,6 +595,37 @@ delete = { where = "name = ''" }
             ]
         );
         assert!(!planned.plan.undo.is_empty());
+    }
+
+    #[tokio::test]
+    async fn id_is_a_bare_number_only_when_the_key_text_is_exactly_that_number() {
+        let actions = r#"
+[[action]]
+name = "clear_log"
+table = "orders"
+sql = "DELETE FROM {p}log WHERE order_id = {id}"
+"#;
+        for (key, rendered) in [("4711", "4711"), ("0123", "'0123'"), ("a'b", "'a''b'")] {
+            let db = shop().on(
+                "SELECT t.*",
+                result(&["id", "status"], vec![vec![text(key), text("open")]]),
+            );
+            let rig = Rig::new(db, actions);
+            let ctx = rig.ctx().await;
+            let address = ctx.row_address("f_orders", key);
+
+            let plan = plan(&ctx, &address, "clear_log", &BTreeMap::new())
+                .await
+                .unwrap();
+
+            assert_eq!(
+                plan.statements,
+                [format!(
+                    "DELETE FROM `wp`.f_log WHERE order_id = {rendered}"
+                )],
+                "{key}"
+            );
+        }
     }
 
     #[tokio::test]

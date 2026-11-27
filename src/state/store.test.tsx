@@ -151,6 +151,30 @@ describe("store behavior", () => {
     });
   });
 
+  describe("recent items", () => {
+    it("remembers an opened table and an opened entity with the id of the session", async () => {
+      mocked.document.mockResolvedValue(objectDocument());
+      act(() => useStore.getState().openTableTab("db", "wp_posts", "data"));
+      await act(() => useStore.getState().openEntity("order", "4711"));
+      expect(useStore.getState().recentNav).toEqual([
+        { sessionId: "s1", kind: "entity", entity: "order", id: "4711", title: "order #4711" },
+        { sessionId: "s1", kind: "table", database: "db", table: "wp_posts" },
+      ]);
+    });
+
+    it("drops the entries of a closed session and keeps the other session's", async () => {
+      twoSessions([queryTab({ id: "a" }), queryTab({ id: "b", sessionId: "s2" })], { session: "s1", tab: "a" });
+      useStore.setState({
+        recentNav: [
+          { sessionId: "s1", kind: "table", database: "db", table: "wp_posts" },
+          { sessionId: "s2", kind: "table", database: "db", table: "wp_users" },
+        ],
+      });
+      await act(() => useStore.getState().disconnect("s1"));
+      expect(useStore.getState().recentNav).toEqual([{ sessionId: "s2", kind: "table", database: "db", table: "wp_users" }]);
+    });
+  });
+
   describe("runQuery", () => {
     it("ignores a second run while the tab is running and shows the first result", async () => {
       connectedStore({ tabs: [queryTab({ sql: "SELECT 1" })] });
@@ -166,7 +190,7 @@ describe("store behavior", () => {
 
       expect(await screen.findByText("Hello world")).toBeInTheDocument();
       expect(mocked.execute).toHaveBeenCalledTimes(1);
-      expect(mocked.execute).toHaveBeenCalledWith("s1", "SELECT 1", false);
+      expect(mocked.execute).toHaveBeenCalledWith("s1", "SELECT 1", false, false);
     });
   });
 

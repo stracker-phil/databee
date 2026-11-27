@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Plus, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { useBindingLabel } from "../commands";
@@ -7,10 +8,11 @@ import { tabView } from "./tabViews";
 
 const ARROW_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
 
-function TabPanel({ tab }: { tab: Tab }) {
+/** Memoized: a change to one tab (every keystroke in an editor) leaves the other tabs' panels alone. */
+const TabPanel = memo(function TabPanel({ tab }: { tab: Tab }) {
   const { Panel } = tabView(tab);
   return <Panel tab={tab} />;
-}
+});
 
 function TabItem({ tab, active }: { tab: Tab; active: boolean }) {
   const { activateTab, closeTab, pinTab } = useStore.getState();

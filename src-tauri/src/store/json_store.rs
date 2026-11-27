@@ -31,7 +31,15 @@ where
 
     /// Like `open`, with `normalize` applied to the loaded value (not saved until the next update).
     pub fn open_with(path: PathBuf, normalize: impl FnOnce(T) -> T) -> Self {
-        let file = JsonFile::new(path);
+        Self::load(JsonFile::new(path), normalize)
+    }
+
+    /// On `JsonFile::read_only`.
+    pub fn open_read_only(path: PathBuf, normalize: impl FnOnce(T) -> T) -> Self {
+        Self::load(JsonFile::read_only(path), normalize)
+    }
+
+    fn load(file: JsonFile, normalize: impl FnOnce(T) -> T) -> Self {
         let value = normalize(file.load());
         Self {
             inner: Arc::new(Inner {

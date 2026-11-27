@@ -67,6 +67,12 @@ impl RecentsStore {
         }
     }
 
+    pub fn open_read_only(dir: &Path) -> Self {
+        Self {
+            store: JsonStore::open_read_only(dir.join("connections.json"), fill_slugs),
+        }
+    }
+
     /// Most recently used first.
     pub fn list(&self) -> Vec<RecentConnection> {
         let mut recents = self.store.read(Vec::clone);
@@ -153,6 +159,19 @@ mod tests {
             .into_iter()
             .map(|r| r.spec.database.unwrap())
             .collect()
+    }
+
+    #[test]
+    fn read_only_store_leaves_a_broken_file_in_place() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("connections.json");
+        std::fs::write(&path, "{ not json").unwrap();
+
+        let store = RecentsStore::open_read_only(dir.path());
+
+        assert!(store.list().is_empty());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{ not json");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 
     #[tokio::test]

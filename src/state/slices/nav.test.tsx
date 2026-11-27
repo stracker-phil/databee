@@ -257,7 +257,7 @@ describe("openAddress", () => {
       mocked.savedQueries.mockResolvedValue([failed]);
       await act(() => useStore.getState().openAddress("databee://shop/db/q/failed-orders"));
       expect(selectActiveTab(useStore.getState())).toMatchObject({ kind: "query", title: "Failed orders", sql: failed.sql });
-      await waitFor(() => expect(mocked.execute).toHaveBeenCalledWith("s1", failed.sql, false));
+      await waitFor(() => expect(mocked.execute).toHaveBeenCalledWith("s1", failed.sql, false, false));
     });
 
     it("reports an id that names no saved query", async () => {

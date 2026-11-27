@@ -10,6 +10,7 @@ use tokio::sync::Mutex;
 
 use crate::address::{Address, Target};
 use crate::db::classify::is_read_only;
+use crate::db::dialect::Dialect;
 use crate::db::{BrowsePage, BrowseRequest, Connector, ExecuteResponse, MySqlConnector};
 use crate::document::{self, Document};
 use crate::error::{AppError, AppResult};
@@ -22,7 +23,7 @@ use crate::search::{self, PaletteHit};
 use crate::secrets::SecretStore;
 use crate::session::{self, Session};
 use crate::store::recents::{RecentConnection, RecentsStore};
-use crate::store::settings::{Settings, SettingsStore};
+use crate::store::settings::Settings;
 
 pub const DEFAULT_ROWS: u32 = 200;
 pub const MAX_ROWS: u32 = 1000;
@@ -56,11 +57,11 @@ impl Core {
     }
 
     fn settings(&self) -> Settings {
-        SettingsStore::open(&self.config_dir).get()
+        Settings::peek(&self.config_dir)
     }
 
     fn saved(&self) -> Vec<RecentConnection> {
-        RecentsStore::open(&self.config_dir).list()
+        RecentsStore::open_read_only(&self.config_dir).list()
     }
 
     fn saved_connection(&self, slug: &str) -> AppResult<RecentConnection> {
@@ -117,7 +118,10 @@ impl Core {
         F: AsyncFnOnce(&Session, RuleSources<'_>, &Settings) -> AppResult<T>,
     {
         let session = self.session(slug).await?;
-        let projects = ProjectsStore::open(&self.config_dir);
+        // The session outlives many calls and never sees its own DDL (it only reads), so every call
+        // reads the schema as it is now: migrations and plugin activations happen in between.
+        schema::refresh(&session);
+        let projects = ProjectsStore::open_read_only(&self.config_dir);
         let sources = RuleSources {
             presets: &self.presets,
             projects: &projects,
@@ -156,9 +160,11 @@ impl Core {
         sql: &str,
         limit: Option<u32>,
     ) -> AppResult<ExecuteResponse> {
-        is_read_only(sql).map_err(AppError::InvalidInput)?;
+        // Refused before any connection: no dialect accepts more than the default one does.
+        is_read_only(sql, Dialect::MYSQL).map_err(AppError::InvalidInput)?;
         let limit = row_cap(limit) as usize;
         self.with_rules(connection, async |session, sources, settings| {
+            is_read_only(sql, session.db.dialect()).map_err(AppError::InvalidInput)?;
             session
                 .execute(
                     sql,

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type Ref } from "react";
 import { ChevronDown, ChevronRight, Filter, History, RefreshCw, Table2, Trash2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { api, type HistoryEntry, type TableInfo } from "../api";
@@ -88,13 +88,50 @@ function tableOf(tab: Tab | null): { database: string; table: string } | null {
   return null;
 }
 
+interface TableEntryProps {
+  treeProps: HTMLAttributes<HTMLDivElement> & { ref: Ref<HTMLDivElement> };
+  sessionId: string;
+  database: string;
+  table: TableInfo;
+  /** In the session's current database, whose tables values and links name. */
+  current: boolean;
+  active: boolean;
+  onOpen: (preview: boolean) => void;
+  onPin: () => void;
+  onMenu: (e: MouseEvent) => void;
+}
+
+/** One table row; it alone follows the hover, so moving the pointer never renders the whole tree. */
+function TableEntry({ treeProps, sessionId, database, table: t, current, active, onOpen, onPin, onMenu }: TableEntryProps) {
+  const lit = useStore((s) => current && s.hover.table === t.name);
+  const meta = t.isView ? "view" : t.rowsEstimate != null ? compactCount(t.rowsEstimate) : null;
+  return (
+    <div
+      {...treeProps}
+      aria-level={2}
+      data-stage={`table:${database}.${t.name}`}
+      data-stage-list="tables"
+      aria-selected={active}
+      data-stage-label={t.name}
+      className={`si${active ? " sel" : ""}${lit ? " lit" : ""}`}
+      data-table={current ? t.name : undefined}
+      data-tooltip={[t.comment, t.rowsEstimate != null ? `~${formatCount(t.rowsEstimate)} rows` : "", formatBytes(t.sizeBytes)].filter(Boolean).join(" · ")}
+      onClick={(e) => onOpen(!e.metaKey)}
+      onDoubleClick={onPin}
+      onContextMenu={onMenu}
+    >
+      <TableIcon database={database} table={t.name} sessionId={sessionId} />
+      <span className="label" data-reveals>{t.name}</span>
+      {meta && <span className="meta">{meta}</span>}
+    </div>
+  );
+}
+
 function TablesPanel() {
   const session = useStore(selectActiveSession);
   const schema = useStore((s) => (session ? s.schema[session.id] : undefined));
   const databases = useStore(useShallow(selectVisibleDatabases));
-  const activeTab = useStore(selectActiveTab);
-  const activeTable = tableOf(activeTab);
-  const hoverTable = useStore((s) => s.hover.table);
+  const activeTable = useStore(useShallow((s) => tableOf(selectActiveTab(s))));
   const { loadTables, loadDatabases, openTableTab, openQueryTab } = useStore.getState();
   const [filter, setFilter] = useState("");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -201,33 +238,20 @@ function TablesPanel() {
                 {schema?.tables[d.name] && tableRows.length === 0 && (
                   <div className="sidebar-empty">{needle ? "No matching tables" : "No tables"}</div>
                 )}
-                {tableRows.map((tr) => {
-                  const t = tr.table;
-                  const active = activeTable?.database === d.name && activeTable.table === t.name;
-                  const lit = d.name === current && hoverTable === t.name ? " lit" : "";
-                  const meta = t.isView ? "view" : t.rowsEstimate != null ? compactCount(t.rowsEstimate) : null;
-                  return (
-                    <div
-                      key={t.name}
-                      {...rowProps(tr)}
-                      aria-level={2}
-                      data-stage={`table:${d.name}.${t.name}`}
-                      data-stage-list="tables"
-                      aria-selected={active}
-                      data-stage-label={t.name}
-                      className={`si${active ? " sel" : ""}${lit}`}
-                      data-table={d.name === current ? t.name : undefined}
-                      data-tooltip={[t.comment, t.rowsEstimate != null ? `~${formatCount(t.rowsEstimate)} rows` : "", formatBytes(t.sizeBytes)].filter(Boolean).join(" · ")}
-                      onClick={(e) => openPreview(d.name, t.name, !e.metaKey)}
-                      onDoubleClick={() => openTableTab(d.name, t.name, undefined, undefined, { preview: false })}
-                      onContextMenu={(e) => tableMenu(d.name, t, e)}
-                    >
-                      <TableIcon database={d.name} table={t.name} sessionId={session.id} />
-                      <span className="label" data-reveals>{t.name}</span>
-                      {meta && <span className="meta">{meta}</span>}
-                    </div>
-                  );
-                })}
+                {tableRows.map((tr) => (
+                  <TableEntry
+                    key={tr.table.name}
+                    treeProps={rowProps(tr)}
+                    sessionId={session.id}
+                    database={d.name}
+                    table={tr.table}
+                    current={d.name === current}
+                    active={activeTable?.database === d.name && activeTable.table === tr.table.name}
+                    onOpen={(preview) => openPreview(d.name, tr.table.name, preview)}
+                    onPin={() => openTableTab(d.name, tr.table.name, undefined, undefined, { preview: false })}
+                    onMenu={(e) => tableMenu(d.name, tr.table, e)}
+                  />
+                ))}
               </div>
             )}
           </div>

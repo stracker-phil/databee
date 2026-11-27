@@ -193,11 +193,19 @@ impl DataBeeServer {
         json(&ui::ask(&self.socket, message).await?)
     }
 
-    #[tool(description = "Runs a command of the running DataBee app by its id")]
+    #[tool(
+        description = "Runs a command of the running DataBee app by its id; commands that run SQL or change rows are refused"
+    )]
     async fn command(&self, Parameters(args): Parameters<CommandArgs>) -> Result<String, String> {
-        if crate::bus::find(&args.id).is_none() {
+        let Some(command) = crate::bus::find(&args.id) else {
             return Err(format!(
                 "No command {}; `databee commands` lists them",
+                args.id
+            ));
+        };
+        if command.writes {
+            return Err(format!(
+                "{} runs SQL or changes rows; this server is read-only",
                 args.id
             ));
         }

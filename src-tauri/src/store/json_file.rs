@@ -29,6 +29,8 @@ pub struct JsonFile {
     path: PathBuf,
     /// Set when a broken file could not be moved aside; saving would overwrite it.
     poisoned: AtomicBool,
+    /// The file belongs to another process (the running app): never moved aside, never saved.
+    read_only: bool,
 }
 
 impl JsonFile {
@@ -36,6 +38,16 @@ impl JsonFile {
         Self {
             path: path.into(),
             poisoned: AtomicBool::new(false),
+            read_only: false,
+        }
+    }
+
+    /// A file a second process only reads, such as `databee mcp` next to the running app: a file
+    /// it cannot parse (written by a newer version, or half-read) stays where it is.
+    pub fn read_only(path: impl Into<PathBuf>) -> Self {
+        Self {
+            read_only: true,
+            ..Self::new(path)
         }
     }
 
@@ -52,7 +64,11 @@ impl JsonFile {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return T::default(),
             Err(e) => format!("unreadable ({e})"),
         };
-        self.quarantine(&reason);
+        if self.read_only {
+            log::warn!("{} is {reason}; left as it is", self.path.display());
+        } else {
+            self.quarantine(&reason);
+        }
         T::default()
     }
 
@@ -97,6 +113,12 @@ impl JsonFile {
     /// Writes a 0600 temp file, syncs it and renames it over the target, so a crash leaves
     /// either the old or the new file, never half of one.
     pub fn save<T: Serialize>(&self, value: &T) -> AppResult<()> {
+        if self.read_only {
+            return Err(AppError::Io(format!(
+                "{} is open read-only",
+                self.path.display()
+            )));
+        }
         if self.poisoned.load(Ordering::Relaxed) {
             return Err(AppError::Io(format!(
                 "{} could not be read or moved aside, so it is not overwritten",
@@ -270,6 +292,32 @@ mod tests {
         assert_eq!(loaded, Doc::default());
         assert!(saved.is_err());
         assert_eq!(fs::read_to_string(&path).unwrap(), r#"{"items":["old"]}"#);
+    }
+
+    #[test]
+    fn read_only_file_with_invalid_json_loads_default_and_stays_untouched() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("doc.json");
+        fs::write(&path, "{ not json").unwrap();
+
+        assert_eq!(JsonFile::read_only(&path).load::<Doc>(), Doc::default());
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), "{ not json");
+        assert!(backups(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn read_only_file_refuses_to_save() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("doc.json");
+        let file = JsonFile::read_only(&path);
+
+        let saved = file.save(&Doc {
+            items: vec!["new".into()],
+        });
+
+        assert!(matches!(saved, Err(AppError::Io(_))));
+        assert!(!path.exists());
     }
 
     #[test]

@@ -249,7 +249,7 @@ export const tabsSlice: Slice<TabsSlice> = {
         );
         // An open tab shows the rows it loaded; a new one needs the server.
         if (!existing && blockedWhileLost(get, session.id, `open ${table}`)) return;
-        set((s) => remembered(s, { kind: "table", database, table }));
+        set((s) => remembered(s, { sessionId: session.id, kind: "table", database, table }));
         if (existing) {
           const updated: TableTab = { ...existing, view: view ?? existing.view, preview: existing.preview && opts.preview !== false };
           set((s) => ({ ...replaceTab(s, updated), ...activate(s, existing.id) }));

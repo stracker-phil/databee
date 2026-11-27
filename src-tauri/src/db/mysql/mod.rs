@@ -163,11 +163,17 @@ impl MySqlSession {
     /// COM_PING on a pool connection. When every pool connection is busy, the server is
     /// answering queries, which proves more than a ping would, so none is waited for.
     async fn ping_pool(&self) -> AppResult<()> {
-        if self.meta.num_idle() == 0 && self.meta.size() >= META_POOL_SIZE {
+        // Taken at once or not at all: waiting in line behind queued queries would time the ping out
+        // on a server that is only busy.
+        let idle = self.meta.try_acquire();
+        if idle.is_none() && self.meta.size() >= META_POOL_SIZE {
             return Ok(());
         }
         connect_within(self.ping_timeout(), async {
-            let mut conn = self.meta.acquire().await?;
+            let mut conn = match idle {
+                Some(conn) => conn,
+                None => self.meta.acquire().await?,
+            };
             sqlx::Connection::ping(&mut *conn).await?;
             Ok(())
         })

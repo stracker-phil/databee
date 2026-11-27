@@ -5,19 +5,19 @@ import { blockedWhileLost } from "./health";
 import { findTab } from "./tabs";
 
 export interface QuerySlice {
-  runQuery: (tabId: string, sql: string, confirmed?: boolean) => Promise<void>;
+  runQuery: (tabId: string, sql: string, confirmed?: boolean, fromOutside?: boolean) => Promise<void>;
   cancelQuery: (tabId: string) => Promise<void>;
 }
 
 export const querySlice: Slice<QuerySlice> = {
   create: (set, get) => ({
-    async runQuery(tabId, sql, confirmed = false) {
+    async runQuery(tabId, sql, confirmed = false, fromOutside = false) {
       const tab = findTab(get(), tabId, "query");
       // `running` is set synchronously below, so a second run cannot start before the first replies.
       if (!tab || tab.running || !sql.trim() || blockedWhileLost(get, tab.sessionId, "run queries")) return;
       get().updateQueryTab(tabId, { running: true, error: undefined });
       try {
-        const response = await api.execute(tab.sessionId, sql, confirmed);
+        const response = await api.execute(tab.sessionId, sql, confirmed, fromOutside);
         get().updateQueryTab(tabId, {
           running: false,
           response,
@@ -41,10 +41,10 @@ export const querySlice: Slice<QuerySlice> = {
           set({
             dialog: {
               type: "confirm",
-              title: "Run destructive statement?",
+              title: fromOutside ? "Run this query?" : "Run destructive statement?",
               message: error.reason ?? error.message,
               confirmLabel: "Run anyway",
-              onConfirm: () => void get().runQuery(tabId, sql, true),
+              onConfirm: () => void get().runQuery(tabId, sql, true, fromOutside),
             },
           });
         } else {

@@ -295,7 +295,7 @@ describe("connection health", () => {
 
         await act(() => store().runQuery("q1", "SELECT 1"));
 
-        expect(mocked.execute).toHaveBeenCalledWith("s1", "SELECT 1", false);
+        expect(mocked.execute).toHaveBeenCalledWith("s1", "SELECT 1", false, false);
       });
     });
 

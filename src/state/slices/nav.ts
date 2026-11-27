@@ -40,7 +40,7 @@ interface TableLocation {
 
 export interface NavSlice {
   /** Opens an address given as text (a row as an object tab); errors become a toast. `preview` opens it in the preview tab. */
-  openAddress: (text: string, opts?: { preview?: boolean }) => Promise<void>;
+  openAddress: (text: string, opts?: { preview?: boolean; fromOutside?: boolean }) => Promise<void>;
   /** Shows other rows in table tab `tabId`, recording the current address for back. */
   showRows: (tabId: string, location: TableLocation) => void;
   /**
@@ -248,7 +248,7 @@ export const navSlice: Slice<NavSlice> = {
             const id = address.target.id;
             const entry = (await get().loadSavedQueries(session.id, address.database)).find((e) => e.id === id);
             if (!entry) return get().toast("error", `${formatAddress(address)} names no saved query`);
-            return get().openSavedQuery(session.id, address.database, entry);
+            return get().openSavedQuery(session.id, address.database, entry, opts.fromOutside);
           }
           if (kind === "row") return get().openObject(address, { preview: opts.preview });
           if (get().activeSessionId !== session.id) get().setActiveSession(session.id);

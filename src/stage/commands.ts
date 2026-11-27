@@ -89,7 +89,7 @@ const FAMILIES: Family[] = [
     choices: () =>
       useStore
         .getState()
-        .recentNav.flatMap((r) => (r.kind === "entity" ? [{ argument: `${r.entity}:${r.id}`, title: r.title }] : [])),
+        .recentNav.flatMap((r) => (r.kind === "entity" && r.sessionId === useStore.getState().activeSessionId ? [{ argument: `${r.entity}:${r.id}`, title: r.title }] : [])),
     run: (target) => {
       const [entity, ...rest] = target.split(":");
       const id = rest.join(":");

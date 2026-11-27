@@ -55,11 +55,18 @@ describe("CommandPalette", () => {
     beforeEach(() =>
       useStore.setState({
         recentNav: [
-          { kind: "table", database: "db", table: "wp_posts" },
-          { kind: "table", database: "db", table: "wp_options" },
+          { sessionId: "s1", kind: "table", database: "db", table: "wp_posts" },
+          { sessionId: "other", kind: "table", database: "db", table: "wp_users" },
+          { sessionId: "s1", kind: "table", database: "db", table: "wp_options" },
         ],
       }),
     );
+
+    it("lists only the recent items of the active session", () => {
+      openPalette();
+      expect(screen.queryByText("db.wp_users")).not.toBeInTheDocument();
+      expect(screen.getByText("db.wp_posts")).toBeInTheDocument();
+    });
 
     it("lists recent items first under a Recent heading", () => {
       openPalette();
@@ -390,7 +397,7 @@ describe("CommandPalette", () => {
       await userEvent.keyboard("{Enter}");
       expect(selectActiveTab(useStore.getState())).toMatchObject({ kind: "query", title: "Failed orders", sql: failed.sql });
       expect(useStore.getState().paletteOpen).toBe(false);
-      await vi.waitFor(() => expect(mocked.execute).toHaveBeenCalledWith("s1", failed.sql, false));
+      await vi.waitFor(() => expect(mocked.execute).toHaveBeenCalledWith("s1", failed.sql, false, false));
     });
 
     it("opens a preset query as an unsaved copy", async () => {
@@ -434,7 +441,7 @@ describe("CommandPalette", () => {
     });
 
     it("draws the icon of the table in a recent table item", () => {
-      useStore.setState({ recentNav: [{ kind: "table", database: "db", table: "wp_posts" }] });
+      useStore.setState({ recentNav: [{ sessionId: "s1", kind: "table", database: "db", table: "wp_posts" }] });
       openPalette();
       expect(screen.getByRole("option", { name: /wp_posts/ }).querySelector("[data-icon=file-text]")).not.toBeNull();
     });

@@ -128,7 +128,7 @@ async fn saved_query(ctx: &Ctx<'_>, sources: RuleSources<'_>, id: &str) -> AppRe
         .find(|e| e.id == id)
         .ok_or_else(|| AppError::InvalidInput(format!("No saved query {id}")))?;
     let statement = single_statement(&entry.sql).map_err(AppError::InvalidInput)?;
-    is_read_only(statement).map_err(AppError::InvalidInput)?;
+    is_read_only(statement, ctx.dialect).map_err(AppError::InvalidInput)?;
     let sql = in_database(ctx.dialect, &ctx.database, &limited(statement, QUERY_ROWS));
     let mut result = ctx.fetch(&sql).await?;
     annotate_query(

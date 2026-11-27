@@ -109,6 +109,7 @@ src-tauri/                 Rust crate `databee` (lib `databee_lib`)
                            shared by documents, search, the readout and value counts
   src/document/            documents: one row with its meta rows, incoming references, patterns and events
   src/search/              the palette's search: ids, people, external ids, find everywhere
+  src/save_paths.rs        paths the save panel returned, the only ones a file-writing command accepts
   src/saved/               saved queries: project, global and preset pinned ones; the favorites migration
   src/value_counts.rs      value counts of one column
   src/table_check.rs       the live check of table tabs: checksums of the shown rows by key, changed rows read again

@@ -1,6 +1,9 @@
 import { useStore } from "../state/store";
 
-const quoted = (text: string) => `"${text.replace(/["\\]/g, "\\$&")}"`;
+/** A CSS string; control characters go in as hex escapes, since a raw line break would end the string. */
+const quoted = (text: string) =>
+  // eslint-disable-next-line no-control-regex -- control characters are what this escapes
+  `"${text.replace(/["\\]/g, "\\$&").replace(/[\u0000-\u001f\u007f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `)}"`;
 
 /**
  * The linked table highlight in the panes while `hover` is a table link: that table's rows (pinned key cells

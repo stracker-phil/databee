@@ -101,6 +101,7 @@ pub async fn project_export_to(
     database: String,
     path: String,
 ) -> AppResult<()> {
+    state.save_paths.take(&path)?;
     let text = project_export(state, session_id, database)?;
     tokio::fs::write(&path, text)
         .await

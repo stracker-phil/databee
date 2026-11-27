@@ -118,10 +118,12 @@ pub fn open_log_folder(app: AppHandle) -> AppResult<()> {
     folders::reveal_logs(&app)
 }
 
-/// A native save panel; the chosen path, or `None` when cancelled.
+/// A native save panel; the chosen path, or `None` when cancelled. Only a path chosen here can
+/// be written to (`ChosenSavePaths`).
 #[tauri::command]
 pub async fn choose_save_path(
     app: AppHandle,
+    state: State<'_, AppState>,
     file_name: String,
     extension: String,
 ) -> AppResult<Option<String>> {
@@ -140,7 +142,9 @@ pub async fn choose_save_path(
     let path = path
         .into_path()
         .map_err(|e| AppError::Io(format!("The chosen path is not a file path: {e}")))?;
-    Ok(Some(path.to_string_lossy().into_owned()))
+    let path = path.to_string_lossy().into_owned();
+    state.save_paths.allow(&path);
+    Ok(Some(path))
 }
 
 /// Only web links may be opened from data; anything else (file:, custom schemes) is refused.

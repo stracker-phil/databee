@@ -12,7 +12,7 @@ export async function openFromOutside(get: () => Store, text: string, connection
   if (text.startsWith(SCHEME)) {
     const { connection: slug } = parseAddress(text);
     if (!selectSessionBySlug(get(), slug)) throw new Error(noConnectionNamed(slug));
-    return get().openAddress(text);
+    return get().openAddress(text, { fromOutside: true });
   }
   const session = connection ? selectSessionBySlug(get(), connection) : selectActiveSession(get());
   if (!session) throw new Error(connection ? noConnectionNamed(connection) : "No connection is open");

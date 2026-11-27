@@ -40,4 +40,16 @@ describe("TableFocus", () => {
     render(<TableFocus />);
     expect(screen.getByTestId("table-focus").textContent).toContain('[data-row-table="we\\"ird\\\\name"]');
   });
+
+  it.each([
+    ["a line break", "a\nb", '[data-row-table="a\\a b"]'],
+    ["a tab", "a\tb", '[data-row-table="a\\9 b"]'],
+    ["a delete character", "a\u007fb", '[data-row-table="a\\7f b"]'],
+  ])("escapes %s in the table name as a hex escape", (_name, table, selector) => {
+    hovering({ table, linked: true });
+    render(<TableFocus />);
+    const css = screen.getByTestId("table-focus").textContent;
+    expect(css).toContain(selector);
+    expect(css).not.toContain(table);
+  });
 });

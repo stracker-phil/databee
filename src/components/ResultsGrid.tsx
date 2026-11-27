@@ -65,6 +65,23 @@ function useEditingChange(editing: boolean, onEditingChange: ((editing: boolean)
   useEffect(() => notify.current?.(editing), [editing]);
 }
 
+/** The handlers under one identity for the life of the grid, so memoized rows skip renders that change nothing in them. */
+function useStableHandlers(handlers: CellHandlers): CellHandlers {
+  const latest = useRef(handlers);
+  useEffect(() => {
+    latest.current = handlers;
+  });
+  return useMemo(
+    (): CellHandlers => ({
+      select: (row, col) => latest.current.select(row, col),
+      openOrEdit: (at, preview) => latest.current.openOrEdit(at, preview),
+      openMenu: (e, row, col) => latest.current.openMenu(e, row, col),
+      setPeek: (peek) => latest.current.setPeek(peek),
+    }),
+    [],
+  );
+}
+
 /** Scrolls `grid` until row `row` shows between the sticky header `head` and the bottom edge; rows are `rowHeight` tall. */
 function revealRow(grid: HTMLElement | null, head: HTMLElement | null, row: number, rowHeight: number) {
   if (!grid) return;
@@ -96,6 +113,16 @@ export function ResultsGrid({ columns, rows, source, valueAt, sort, onSort, rowA
     setSelectionRows(rows);
     setSelected(null);
   }
+  // The store's selection goes with the rows it was made in, so no command acts on a row that no longer shows.
+  const selectedHere = useRef<Cell | null>(null);
+  useEffect(
+    () => () => {
+      const cell = selectedHere.current;
+      selectedHere.current = null;
+      if (cell && useStore.getState().selectedCell?.cell === cell) selectCell(null);
+    },
+    [rows, selectCell],
+  );
   const { editing, startEdit, withFullText, setText, cancel, commit } = useCellEditing(rows, source, onEditCell);
   useEditingChange(editing !== null, onEditingChange);
   const [peek, setPeek] = useState<Peek | null>(null);
@@ -129,6 +156,7 @@ export function ResultsGrid({ columns, rows, source, valueAt, sort, onSort, rowA
 
   const select = (row: number, col: number) => {
     setSelected({ row, col });
+    selectedHere.current = rows[row][col];
     selectCell({ row, col, column: columns[col], cell: rows[row][col], source, value: rowValues(row)[col] });
   };
 
@@ -172,7 +200,7 @@ export function ResultsGrid({ columns, rows, source, valueAt, sort, onSort, rowA
       copyValue: copyCell,
     });
 
-  const handlers: CellHandlers = { select, openOrEdit, openMenu: openCellMenu, setPeek };
+  const handlers = useStableHandlers({ select, openOrEdit, openMenu: openCellMenu, setPeek });
   const editor = editing && { ...editing, setText, cancel, commit };
 
   if (columns.length === 0) {

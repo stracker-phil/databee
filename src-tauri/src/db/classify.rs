@@ -1,6 +1,7 @@
 //! What a statement is, read from its words.
 
-use super::lexer::{Piece, split_statements, words};
+use super::dialect::Dialect;
+use super::lexer::{Piece, is_terminated, pieces, split_statements, words};
 
 /// Statements that can follow a `WITH` clause.
 const CTE_STATEMENTS: &[&str] = &[
@@ -52,8 +53,12 @@ const EXPLAIN_VERBS: &[&str] = &["EXPLAIN", "DESCRIBE", "DESC"];
 const STATEMENT_PREVIEW_CHARS: usize = 80;
 
 /// `Ok` when every statement of the script only reads: `SELECT`, `SHOW`, `DESCRIBE`/`DESC`,
-/// `EXPLAIN` or `WITH … SELECT`. Otherwise the first refused statement and why.
-pub fn is_read_only(script: &str) -> Result<(), String> {
+/// `EXPLAIN` or `WITH … SELECT`. Otherwise the first refused statement and why. A script the
+/// server may split into other statements than the lexer does is refused as a whole.
+pub fn is_read_only(script: &str, dialect: Dialect) -> Result<(), String> {
+    if let Some(reason) = ambiguous_reason(script, dialect) {
+        return Err(format!("The script can't be checked: {reason}"));
+    }
     let statements = split_statements(script);
     if statements.is_empty() {
         return Err("There is no statement to run".into());
@@ -67,6 +72,30 @@ pub fn is_read_only(script: &str) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Why the server could read the script's quotes and comments differently than the lexer, which
+/// would hide statements from the check.
+fn ambiguous_reason(script: &str, dialect: Dialect) -> Option<String> {
+    if !is_terminated(script) {
+        return Some("it ends inside a quote or a comment".into());
+    }
+    pieces(script).iter().find_map(|piece| {
+        if piece.opens_executable_comment() {
+            return Some("a /*! … */ comment runs on some servers and versions only".into());
+        }
+        if !piece.text.contains('\\') {
+            return None;
+        }
+        match piece.quote()? {
+            '"' => Some("a backslash inside double quotes is no escape under ANSI_QUOTES".into()),
+            '\'' if !dialect.backslash_escapes => Some(
+                "a backslash inside a string is no escape under this server's NO_BACKSLASH_ESCAPES"
+                    .into(),
+            ),
+            _ => None,
+        }
+    })
 }
 
 fn write_reason(pieces: &[Piece]) -> Option<String> {
@@ -223,8 +252,74 @@ mod tests {
             "SELECT 1 -- INTO OUTFILE",
             "/* FOR UPDATE */ SELECT 1",
         ] {
-            assert_eq!(is_read_only(sql), Ok(()), "{sql}");
+            assert_eq!(is_read_only(sql, Dialect::MYSQL), Ok(()), "{sql}");
         }
+    }
+
+    const NO_BACKSLASH: Dialect = Dialect {
+        backslash_escapes: false,
+    };
+
+    #[test]
+    fn plain_comments_and_unquoted_or_backticked_backslashes_are_accepted_in_every_dialect() {
+        for sql in [
+            "SELECT 1 /* note */",
+            "SELECT /*+ MAX_EXECUTION_TIME(1000) */ 1",
+            "SELECT 1 \\ 2",
+            "SELECT `a\\b` FROM t",
+        ] {
+            for dialect in [Dialect::MYSQL, NO_BACKSLASH] {
+                assert_eq!(is_read_only(sql, dialect), Ok(()), "{sql} {dialect:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn backslash_in_a_single_quoted_string_is_accepted_only_with_backslash_escapes() {
+        let like = r"SELECT * FROM t WHERE k LIKE 'wc\_%'";
+        assert_eq!(is_read_only(like, Dialect::MYSQL), Ok(()));
+        assert!(is_read_only(like, NO_BACKSLASH).is_err());
+        let smuggled = r"SELECT '\'; DROP TABLE t; -- '";
+        assert!(is_read_only(smuggled, NO_BACKSLASH).is_err());
+    }
+
+    #[test]
+    fn backslash_in_double_quotes_is_refused_in_every_dialect() {
+        let sql = r#"SELECT 1 AS "\"; DROP TABLE t; -- ""#;
+        for dialect in [Dialect::MYSQL, NO_BACKSLASH] {
+            assert!(is_read_only(sql, dialect).is_err(), "{dialect:?}");
+        }
+    }
+
+    #[test]
+    fn executable_comments_are_refused() {
+        for sql in [
+            "SELECT 1 /*!99999 ' */ ; DROP TABLE t; -- '",
+            "SELECT * FROM t /*!50000 STRAIGHT_JOIN */",
+            "SELECT 1 /*M!100100 SLEEP(1) */",
+        ] {
+            for dialect in [Dialect::MYSQL, NO_BACKSLASH] {
+                assert!(is_read_only(sql, dialect).is_err(), "{sql} {dialect:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn scripts_ending_inside_a_quote_or_block_comment_are_refused() {
+        for sql in [
+            "SELECT 'abc",
+            "SELECT \"abc",
+            "SELECT `abc",
+            "SELECT 1 /* x",
+        ] {
+            assert!(is_read_only(sql, Dialect::MYSQL).is_err(), "{sql}");
+        }
+    }
+
+    #[test]
+    fn control_character_after_double_dash_hides_nothing() {
+        let sql = "SELECT 1 --\u{1}'\n; DROP TABLE t; -- '";
+        assert!(is_read_only(sql, Dialect::MYSQL).is_err());
     }
 
     #[test]
@@ -251,32 +346,32 @@ mod tests {
             "",
             "  ; ",
         ] {
-            assert!(is_read_only(sql).is_err(), "{sql}");
+            assert!(is_read_only(sql, Dialect::MYSQL).is_err(), "{sql}");
         }
     }
 
     #[test]
     fn refusal_names_the_statement_and_the_reason() {
         assert_eq!(
-            is_read_only("SELECT 1;\nDELETE   FROM t"),
+            is_read_only("SELECT 1;\nDELETE   FROM t", Dialect::MYSQL),
             Err(
                 "`DELETE FROM t` is not read-only: DELETE is not one of SELECT, SHOW, DESCRIBE, EXPLAIN or WITH … SELECT"
                     .to_string()
             )
         );
         assert_eq!(
-            is_read_only("SELECT * FROM t FOR UPDATE"),
+            is_read_only("SELECT * FROM t FOR UPDATE", Dialect::MYSQL),
             Err(
                 "`SELECT * FROM t FOR UPDATE` is not read-only: FOR UPDATE locks the rows it reads"
                     .to_string()
             )
         );
         assert_eq!(
-            is_read_only("SET @a=1"),
+            is_read_only("SET @a=1", Dialect::MYSQL),
             Err("`SET @a=1` is not read-only: SET changes session or server state".to_string())
         );
         assert_eq!(
-            is_read_only(""),
+            is_read_only("", Dialect::MYSQL),
             Err("There is no statement to run".to_string())
         );
     }
@@ -284,7 +379,7 @@ mod tests {
     #[test]
     fn long_refused_statements_are_cut_in_the_message() {
         let sql = format!("DELETE FROM {}", "t".repeat(200));
-        let err = is_read_only(&sql).unwrap_err();
+        let err = is_read_only(&sql, Dialect::MYSQL).unwrap_err();
         assert!(
             err.starts_with(&format!("`{}…` is not read-only", &sql[..80])),
             "{err}"

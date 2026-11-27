@@ -35,7 +35,7 @@ keep their form.
 | [0022](0022-presets-and-projects.md) | Presets and projects instead of WordPress code | Accepted (2026-10-17), implemented |
 | [0023](0023-virtual-foreign-keys.md) | References are virtual foreign keys from four sources | Accepted (2026-10-17), implemented, amended |
 | [0024](0024-color-schemes.md) | Color schemes are complete token sets; no color literal outside a scheme | Accepted (2026-10-17), implemented, amended by 0041 |
-| [0025](0025-standalone-mcp-server.md) | A standalone, read-only MCP server (`databee mcp`) | Accepted (2026-10-17), implemented |
+| [0025](0025-standalone-mcp-server.md) | A standalone, read-only MCP server (`databee mcp`) | Accepted (2026-10-17), implemented, amended by 0049 |
 | [0026](0026-connection-health.md) | Connection health | Accepted (2026-10-20), implemented |
 | [0027](0027-table-live-check.md) | Table live check by per-row checksums | Accepted (2026-10-20), implemented |
 | [0028](0028-debug-build-is-a-separate-app-with-demo-data.md) | The debug build is a separate app with demo data | Accepted (2026-11-03), implemented |
@@ -59,3 +59,4 @@ keep their form.
 | [0046](0046-the-debug-seed-runs-once.md) | The debug seed runs once, no real-source switches | Accepted (2026-11-12) |
 | [0047](0047-background-loops-restart-after-a-panic.md) | Background loops restart after a panic | Accepted (2026-11-12), implemented |
 | [0048](0048-only-the-app-bundle.md) | Only the app bundle is built | Accepted (2026-11-12) |
+| [0049](0049-outside-callers-never-write-on-their-own.md) | Outside callers never write on their own | Accepted (2026-11-27), implemented |

@@ -38,7 +38,9 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
 
 Launch and remote "open" requests (`handleLaunchEvents`, `handle` in `commands/remote.ts`) go through
 `openFromOutside` (`state/outside.ts`): an address, or an entity shorthand resolved with `api.document`, kept
-with `keepDocument` and opened with `openObject`.
+with `keepDocument` and opened with `openObject`. It opens addresses with `fromOutside`, which
+`openSavedQuery` and `runQuery` pass to `api.execute`: a saved query that is not read-only then asks
+("Run this query?") before it runs.
 
 Layout:
 - Without a session, the window shows `ConnectScreen`.
@@ -130,7 +132,8 @@ and the state types, so components import everything from `state/store`.
 | `rulesInfo` | `RulesInfo` by `session/database`: prefix, applied presets, entities, `tableEntities`, table icons ([Table icons](#table-icons)) |
 | `coverage` | reference coverage counts by `session/database` (`CoverageCache`: `generation`, `results`; [Project tabs](#project-tabs)) |
 | `accents` | each database's own accent by `accentKey(slug, database)` ([Styling](#styling)) |
-| `paletteOpen`, `keybindings`, `toasts`, `recentNav` | as named |
+| `paletteOpen`, `keybindings`, `toasts` | as named |
+| `recentNav` | the last 20 tables and entities opened per session (`RecentNav.sessionId`); the palette's Recent lists the active session's, and closing a session drops its entries |
 
 Conventions:
 - Components subscribe with narrow selectors (`useStore((s) => s.x)`), and `useShallow` for derived arrays.

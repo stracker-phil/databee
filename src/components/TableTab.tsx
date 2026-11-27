@@ -43,8 +43,14 @@ function useBrowse(tab: TableTabState, primaryKey: string | null, ready: boolean
   const pageSize = useStore((s) => s.settings?.rowLimit ?? DEFAULT_ROW_LIMIT);
   const dataVersion = useStore((s) => s.dataVersion);
   const [browse, setBrowse] = useState<Browse>({ offset: 0, orderBy: null, descending: false });
-  // Other rows (a new filter, back, forward) start at their first page and keep the sort.
-  useEffect(() => setBrowse((b) => (b.offset === 0 ? b : { ...b, offset: 0 })), [tab.filter, tab.filterMode, tab.where]);
+  // Other rows (a new filter, back, forward) start at their first page and keep the sort. Reset during
+  // render, so no request goes out for the new rows at the old offset.
+  const shownRows = JSON.stringify([tab.filter, tab.filterMode, tab.where]);
+  const [browsedRows, setBrowsedRows] = useState(shownRows);
+  if (browsedRows !== shownRows) {
+    setBrowsedRows(shownRows);
+    setBrowse((b) => (b.offset === 0 ? b : { ...b, offset: 0 }));
+  }
   const request = {
     database: tab.database,
     table: tab.table,
@@ -334,7 +340,7 @@ export function TableTab({ tab }: { tab: TableTabState }) {
           <button data-stage="table:structure" aria-pressed={tab.view === "structure"} onClick={() => updateTableTab(tab.id, { view: "structure" })}>Structure</button>
         </div>
       </div>
-      {tab.view === "data" ? <DataView tab={tab} /> : <StructureView tab={tab} />}
+      {tab.view === "data" ? <DataView key={`${tab.database}.${tab.table}`} tab={tab} /> : <StructureView tab={tab} />}
     </>
   );
 }

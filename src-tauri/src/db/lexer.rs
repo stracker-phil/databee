@@ -41,6 +41,22 @@ impl Piece<'_> {
         self.kind == Kind::Comment
     }
 
+    /// `/*!…` or `/*M!…`: only some servers and versions run what follows.
+    pub fn opens_executable_comment(&self) -> bool {
+        self.kind == Kind::Comment
+            && (self.text.starts_with("/*!") || self.text.starts_with("/*M!"))
+    }
+
+    /// The quote character of a string, a quoted identifier or a quoted variable name.
+    pub fn quote(&self) -> Option<char> {
+        match self.kind {
+            Kind::Quoted | Kind::Variable => {
+                self.text.chars().find(|c| matches!(c, '\'' | '"' | '`'))
+            }
+            _ => None,
+        }
+    }
+
     pub fn is_open(&self) -> bool {
         self.kind == Kind::Open
     }
@@ -122,7 +138,7 @@ impl Scanner<'_> {
             b'\'' | b'"' | b'`' => (Kind::Quoted, self.quoted_end(i)),
             b'@' => (Kind::Variable, self.variable_end(i)),
             b'#' => (Kind::Comment, line_end(bytes, i)),
-            b'-' if next == Some(b'-') && bytes.get(i + 2).is_none_or(u8::is_ascii_whitespace) => {
+            b'-' if next == Some(b'-') && bytes.get(i + 2).is_none_or(ends_dashes) => {
                 (Kind::Comment, line_end(bytes, i))
             }
             b'*' if self.in_executable_comment && next == Some(b'/') => {
@@ -186,6 +202,11 @@ impl Scanner<'_> {
             }
         }
     }
+}
+
+/// What the server accepts after `--` to start a comment: whitespace or any control character.
+fn ends_dashes(b: &u8) -> bool {
+    b.is_ascii_whitespace() || b.is_ascii_control()
 }
 
 fn is_word_byte(b: u8) -> bool {
@@ -453,6 +474,18 @@ mod tests {
     #[test]
     fn backslash_inside_backticks_is_literal() {
         assert_eq!(split_statements("SELECT `a\\`; SELECT 2").len(), 2);
+    }
+
+    #[test]
+    fn double_dash_before_a_control_character_is_a_comment() {
+        for control in ['\u{1}', '\u{b}'] {
+            let sql = format!("SELECT 1 --{control}'\n; DROP TABLE t; -- '");
+            assert_eq!(
+                split_statements(&sql),
+                [format!("SELECT 1 --{control}'").as_str(), "DROP TABLE t"],
+                "{sql:?}"
+            );
+        }
     }
 
     #[test]

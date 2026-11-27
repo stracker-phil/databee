@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   api,
   type Address,
@@ -91,15 +91,19 @@ function cellOf(values: Value[][], focus: Provenance | null): CellPos | null {
   return null;
 }
 
+let lastDocumentGridId = 0;
+
 /** A group no address names (patterns): its document rows as a grid, read-only. */
 function DocumentGrid({ group, sessionId, owner, focus }: GridProps & { group: Group }) {
   const columns = useMemo((): ColumnMeta[] => group.columns.map((name) => ({ name, typeName: "", origin: null })), [group]);
   const values = useMemo(() => group.rows.map((row) => rowValues(group, row)), [group]);
   const rows = useMemo(() => values.map((row) => row.map((v) => v.raw)), [values]);
   const cell = useMemo(() => cellOf(values, focus), [values, focus]);
+  // Negative, so every such grid is its own and none reads as a result set Rust holds.
+  const [resultId] = useState(() => --lastDocumentGridId);
   return (
     <div className="rows-grid">
-      <ResultsGrid columns={columns} rows={rows} source={{ sessionId, resultId: 0 }} valueAt={(row, col) => values[row][col]} owner={owner} focus={cell} />
+      <ResultsGrid columns={columns} rows={rows} source={{ sessionId, resultId }} valueAt={(row, col) => values[row][col]} owner={owner} focus={cell} />
     </div>
   );
 }

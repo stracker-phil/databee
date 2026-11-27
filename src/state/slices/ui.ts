@@ -25,9 +25,11 @@ type Dialog =
   /** The snapshots of a row or saved query, newest first; picking one marks what changed since. */
   | { type: "snapshots"; title: string; snapshots: SnapshotInfo[]; onPick: (id: string) => void };
 
-export type RecentNav =
+/** Something opened in a session; the palette offers it again only there. */
+export type RecentNav = { sessionId: string } & (
   | { kind: "entity"; entity: string; id: string; title: string }
-  | { kind: "table"; database: string; table: string };
+  | { kind: "table"; database: string; table: string }
+);
 
 /**
  * What is under the pointer: a value (its provenance text and table), or a table link such as a sidebar
@@ -70,12 +72,15 @@ export interface UiSlice {
 
 let nextToastId = 1;
 
-const recentKey = (r: RecentNav) => JSON.stringify(r.kind === "entity" ? [r.kind, r.entity, r.id] : [r.kind, r.database, r.table]);
+const recentKey = (r: RecentNav) => JSON.stringify(r.kind === "entity" ? [r.sessionId, r.kind, r.entity, r.id] : [r.sessionId, r.kind, r.database, r.table]);
 
-/** Keeps the last 20 opened entities and tables for the palette's Recent section. */
+const RECENT_PER_SESSION = 20;
+
+/** Keeps the last opened entities and tables of each session for the palette's Recent section. */
 export function remembered(s: Store, item: RecentNav): Partial<Store> {
   const rest = s.recentNav.filter((r) => recentKey(r) !== recentKey(item));
-  return { recentNav: [item, ...rest].slice(0, 20) };
+  let ofSession = 0;
+  return { recentNav: [item, ...rest].filter((r) => r.sessionId !== item.sessionId || ++ofSession <= RECENT_PER_SESSION) };
 }
 
 export const uiSlice: Slice<UiSlice> = {
@@ -138,4 +143,5 @@ export const uiSlice: Slice<UiSlice> = {
       if (current.src !== hover.src || current.table !== hover.table || current.linked !== hover.linked || current.sidebar !== hover.sidebar) set({ hover });
     },
   }),
+  sessionClosed: (sessionId, s) => ({ recentNav: s.recentNav.filter((r) => r.sessionId !== sessionId) }),
 };

@@ -1,10 +1,12 @@
-import { act } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
-import { api } from "../api";
-import { formatAddress } from "../lib/address";
+import { api, type SavedEntry } from "../api";
+import { Dialogs } from "../components/Dialogs";
+import { address, formatAddress } from "../lib/address";
 import { connectedStore } from "../test/fixtures";
 import { activeObject } from "../test/objectFixtures";
 import { session } from "../test/session";
@@ -28,6 +30,41 @@ describe("handleLaunchEvents open", () => {
     expect(useStore.getState().tabs).toEqual([]);
     expect(useStore.getState().toasts).toEqual([expect.objectContaining({ kind: "error", message: "No open connection is named ghost" })]);
     expect(mocked.document).not.toHaveBeenCalled();
+  });
+});
+
+describe("opening a saved query", () => {
+  const entry: SavedEntry = { id: "stale-sessions", title: "Stale sessions", sql: "DELETE FROM wp_options WHERE option_name LIKE '_transient_%'", pin: null, origin: { kind: "project" }, readOnly: false };
+  const queryAddress = formatAddress(address("shop", "db", { kind: "query", id: entry.id }));
+  const confirmation = { kind: "confirmation_required", message: "This statement needs confirmation", code: null, reason: "DELETE removes rows" };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    connectedStore({ tabs: [] });
+    mocked.savedQueries.mockResolvedValue([entry]);
+  });
+
+  it("runs it as asked from outside when another process opens it", async () => {
+    await act(() => useStore.getState().handleLaunchEvents([{ type: "open", address: queryAddress, connection: null }]));
+    await vi.waitFor(() => expect(mocked.execute).toHaveBeenCalledWith("s1", entry.sql, false, true));
+  });
+
+  it("runs it as asked from inside when it is opened from within the app", async () => {
+    await act(() => useStore.getState().openAddress(queryAddress));
+    await vi.waitFor(() => expect(mocked.execute).toHaveBeenCalledWith("s1", entry.sql, false, false));
+  });
+
+  it("asks \"Run this query?\" when the server wants confirmation and runs it once confirmed", async () => {
+    mocked.execute.mockRejectedValueOnce(confirmation);
+    render(<Dialogs />);
+    await act(() => useStore.getState().handleLaunchEvents([{ type: "open", address: queryAddress, connection: null }]));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Run this query?");
+    expect(dialog).toHaveTextContent("DELETE removes rows");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Run anyway" }));
+
+    expect(mocked.execute).toHaveBeenLastCalledWith("s1", entry.sql, true, true);
   });
 });
 

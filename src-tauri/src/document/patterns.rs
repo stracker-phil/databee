@@ -134,8 +134,8 @@ fn value(
         Placeholder::Id => {
             let id = own.id(ctx)?;
             match id.parse::<u64>() {
-                Ok(number) => Some(number.to_string()),
-                Err(_) => literal(id),
+                Ok(number) if number.to_string() == id => Some(number.to_string()),
+                _ => literal(id),
             }
         }
         Placeholder::Owner(column) => literal(own.text(column)?),
@@ -242,6 +242,23 @@ mod tests {
         assert_eq!(names, group.columns);
         assert_eq!(group.rows[1].fields[3].1.raw, text("m2"));
         assert_eq!(found[0].order, None);
+    }
+
+    #[tokio::test]
+    async fn a_key_with_leading_zeros_is_quoted_but_a_plain_number_is_not() {
+        for (id, rendered) in [("4711", "4711"), ("0123", "'0123'")] {
+            let rig = Rig::new(shop().on(LOG, log_rows(0)), &log_rule("order_id = {id}"));
+
+            groups_of(&rig, id, text("open")).await;
+
+            assert_eq!(
+                log_queries(&rig),
+                [format!(
+                    "SELECT * FROM `wp`.`f_log` WHERE (order_id = {rendered}) ORDER BY `log_id` LIMIT 21"
+                )],
+                "{id}"
+            );
+        }
     }
 
     #[tokio::test]

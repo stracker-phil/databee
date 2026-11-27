@@ -115,7 +115,7 @@ export const objectsSlice: Slice<ObjectsSlice> = {
         const document = await api.document(session.id, `${entity} ${id}`, session.database);
         get().keepDocument(session.id, document);
         get().openObject(document.address);
-        set((s) => remembered(s, { kind: "entity", entity, id, title: `${entity} #${id}` }));
+        set((s) => remembered(s, { sessionId: session.id, kind: "entity", entity, id, title: `${entity} #${id}` }));
       } catch (e) {
         fail(e, `Could not open ${entity} #${id}`);
       }

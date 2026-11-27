@@ -255,8 +255,16 @@ impl Lens for SchemaLens {
         };
         for (source, columns) in &self.schema.columns {
             for column in columns.iter().filter(|c| c.eq_ignore_ascii_case(key)) {
-                let here = self.inferred_from(source, column);
-                references.extend(here.into_iter().filter(|r| r.to.table == table));
+                // Built only for this table: a multisite has thousands of tables with the same key name.
+                let to_table = self
+                    .inferred_targets(source, column)
+                    .into_iter()
+                    .filter(|(target, _)| *target == table);
+                references.extend(to_table.map(|(target, key)| ResolvedReference {
+                    from: ColumnsRef::new(source, vec![column.to_string()]),
+                    to: ColumnsRef::new(target, vec![key.to_string()]),
+                    by: self.same_name(source, column),
+                }));
             }
         }
         references
@@ -603,6 +611,33 @@ mod tests {
             )]
         );
         assert!(lens.references_to("books").is_empty());
+    }
+
+    #[tokio::test]
+    async fn references_to_lists_only_references_whose_target_is_the_table() {
+        let lens = lens_of(vec![
+            ("a_terms", table(&["term_id"], &["term_id"])),
+            ("b_terms", table(&["term_id"], &["term_id"])),
+            ("a_meta", table(&["meta_id", "term_id"], &["meta_id"])),
+        ])
+        .await;
+
+        assert_eq!(
+            lens.references_to("a_terms"),
+            [resolved(
+                ("a_meta", "term_id"),
+                ("a_terms", "term_id"),
+                same_name("term_id", false)
+            )]
+        );
+        assert_eq!(
+            lens.references_to("b_terms"),
+            [resolved(
+                ("a_meta", "term_id"),
+                ("b_terms", "term_id"),
+                same_name("term_id", false)
+            )]
+        );
     }
 
     #[tokio::test]

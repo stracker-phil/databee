@@ -543,7 +543,7 @@ prefixes, `disabled`, the automatic preset choice, the accent and the watched va
 left out.
 `project_export_to(session_id, database, path)` writes that text to a path the user chose in the native
 save panel (`choose_save_path(file_name, extension)` in `commands.rs`, from `tauri-plugin-dialog`'s Rust API;
-the page has no dialog permission).
+the page has no dialog permission). It accepts only a path that panel returned, once.
 
 **Accent.** A database can have its own accent, so the open database shows at a glance. The hues are the
 settings' accents; status colors stay separate. `project_set_accent(session_id, database, accent)` (`ProjectsStore::set_accent`)
@@ -828,7 +828,7 @@ primary key has a document.
 Every part except `status` and `recentlyCreated` is a `Part { items, error }`; `status.values` is a `Part`,
 and `recentlyCreated` is a `RecentlyCreated { items, entities, error }`. Each part runs with its own timeout (10 s for the part, each query at most
 5 s or the query timeout when lower), and a part or a line whose query fails carries the error while the rest
-of the readout stands. Saved-query SQL runs as one statement on the metadata pool after `USE <database>`, so
+of the readout stands. Saved-query SQL must be read-only (`db::classify::is_read_only`; anything else is the line's error) and runs as one statement on the metadata pool after `USE <database>`, so
 its unqualified table names resolve in the readout's database; its columns get kinds by origin as query
 results do. Rule SQL (anomalies, entity filters) is qualified with the database.
 
