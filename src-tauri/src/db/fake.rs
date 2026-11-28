@@ -1,6 +1,7 @@
 //! In-memory `Database` for unit tests; not compiled into the app.
 
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -25,6 +26,7 @@ pub struct FakeDatabase {
     /// Structures by database and table, behind `tables`, `structure` and `keys`.
     schema: Mutex<BTreeMap<(String, String), TableStructure>>,
     unreachable: Mutex<Option<AppError>>,
+    apply_hangs: AtomicBool,
 }
 
 impl Default for FakeDatabase {
@@ -44,7 +46,13 @@ impl FakeDatabase {
             applied: Mutex::default(),
             schema: Mutex::default(),
             unreachable: Mutex::default(),
+            apply_hangs: AtomicBool::new(false),
         }
+    }
+
+    /// `true`: `apply` records its statements, then never completes, until a test drops the call.
+    pub fn set_apply_hangs(&self, hangs: bool) {
+        self.apply_hangs.store(hangs, Ordering::SeqCst);
     }
 
     /// `Some(error)`: `ping` and `reconnect` fail with it, as if the server had stopped.
@@ -273,6 +281,9 @@ impl Database for FakeDatabase {
 
     async fn apply(&self, statements: &[String], _timeout: Duration) -> AppResult<u64> {
         self.applied.lock_unpoisoned().push(statements.to_vec());
+        if self.apply_hangs.load(Ordering::SeqCst) {
+            std::future::pending::<()>().await;
+        }
         Ok(statements.len() as u64)
     }
 

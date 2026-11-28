@@ -6,7 +6,7 @@ table shows, and which queries, anomalies and actions belong to it. The code is 
 knowledge lives only in preset files. Rules follow [`.claude/rules/presets.md`](../.claude/rules/presets.md).
 
 Status: presets are parsed, checked and listed (`presets_list`); projects are stored and edited
-(`project_get`, `project_update`, `project_export`, `project_export_to`) and shown on the
+(`project_update`, `project_export`, `project_export_to`) and shown on the
 [Project page](#the-project-page) (`project_rules`, `rule_draft`, `coverage_preview`); references, kinds and value styles apply to browse
 pages, query results and `table_references` ([Effective rules](#effective-rules)), `rules_info` reports
 the prefixes, presets and entities, and `reference_coverage` counts how many rows of a reference resolve
@@ -24,6 +24,8 @@ sources feed the palette.
 
 - A user preset whose `name` equals a built-in's **replaces** that built-in.
 - Two user files with the same `name`: the second (by file name) is listed with an error and does not load.
+- A user file that isn't a regular file or is larger than 1 MB is listed with an error and not read
+  (`read_preset`).
 - A file that does not parse is listed by its file stem with the error and does not apply. It does not
   replace a built-in, even when its file name matches.
 - A preset whose `requires` names a missing or broken preset, or forms a cycle, is listed with an error and

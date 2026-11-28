@@ -69,7 +69,8 @@ async fn needed_rows(
     match ctx.rows(&meta.table, &sql).await {
         Ok(rows) => Some(rows),
         Err(e) => {
-            log::warn!("Meta keys of {} beyond the cap not read: {e}", meta.table);
+            log::warn!("Meta keys beyond the cap not read: {}", e.log_summary());
+            log::debug!("Meta keys of {} beyond the cap not read: {e}", meta.table);
             None
         }
     }

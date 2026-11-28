@@ -104,14 +104,10 @@ impl JsonFile {
     }
 
     fn sibling(&self, suffix: &str) -> PathBuf {
-        let mut name = self.path.file_name().unwrap_or_default().to_os_string();
-        name.push(".");
-        name.push(suffix);
-        self.path.with_file_name(name)
+        sibling(&self.path, suffix)
     }
 
-    /// Writes a 0600 temp file, syncs it and renames it over the target, so a crash leaves
-    /// either the old or the new file, never half of one.
+    /// Writes the file 0600 through `write_atomic`.
     pub fn save<T: Serialize>(&self, value: &T) -> AppResult<()> {
         if self.read_only {
             return Err(AppError::Io(format!(
@@ -129,22 +125,35 @@ impl JsonFile {
             create_private_dir(dir)?;
         }
         let json = serde_json::to_vec_pretty(value).map_err(std::io::Error::other)?;
-        let tmp = self.sibling("tmp");
-        let written = write_synced(&tmp, &json).and_then(|()| fs::rename(&tmp, &self.path));
-        if written.is_err() {
-            let _ = fs::remove_file(&tmp);
-        }
-        written?;
+        write_atomic(&self.path, &json, 0o600)?;
         Ok(())
     }
 }
 
-fn write_synced(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+fn sibling(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".");
+    name.push(suffix);
+    path.with_file_name(name)
+}
+
+/// Writes a temp file beside `path`, syncs it and renames it over `path`, so a crash leaves either
+/// the old or the new file, never half of one. The temp file has a random name and must be new: a
+/// link planted under a name that can be guessed would send the write somewhere else.
+pub fn write_atomic(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
+    let tmp = sibling(path, &format!("{}.tmp", uuid::Uuid::new_v4().simple()));
+    let written = write_synced(&tmp, bytes, mode).and_then(|()| fs::rename(&tmp, path));
+    if written.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    written
+}
+
+fn write_synced(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
     let mut file = fs::OpenOptions::new()
         .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
+        .create_new(true)
+        .mode(mode)
         .open(path)?;
     file.write_all(bytes)?;
     file.sync_all()
@@ -347,6 +356,62 @@ mod tests {
 
         assert!(dir.path().join("doc.json").exists());
         assert!(!dir.path().join("doc.json.tmp").exists());
+    }
+
+    fn names_in(dir: &Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn write_atomic_applies_the_mode_and_replaces_the_content() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("note.txt");
+
+        write_atomic(&path, b"one", 0o640).unwrap();
+        write_atomic(&path, b"two", 0o640).unwrap();
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), "two");
+        assert_eq!(mode_of(&path), 0o640);
+        assert_eq!(names_in(dir.path()), ["note.txt"]);
+    }
+
+    #[test]
+    fn a_link_planted_at_the_old_predictable_temp_name_is_not_written_through() {
+        let dir = tempfile::tempdir().unwrap();
+        let other = dir.path().join("other.txt");
+        fs::write(&other, "untouched").unwrap();
+        let planted = dir.path().join("doc.json.tmp");
+        std::os::unix::fs::symlink(&other, &planted).unwrap();
+        let doc = Doc {
+            items: vec!["a".into()],
+        };
+        let file = JsonFile::new(dir.path().join("doc.json"));
+
+        file.save(&doc).unwrap();
+        write_atomic(&dir.path().join("note.txt"), b"new", 0o600).unwrap();
+
+        assert_eq!(fs::read_to_string(&other).unwrap(), "untouched");
+        assert_eq!(file.load::<Doc>(), doc);
+        assert_eq!(
+            fs::read_to_string(dir.path().join("note.txt")).unwrap(),
+            "new"
+        );
+    }
+
+    #[test]
+    fn a_failed_atomic_write_leaves_no_temp_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("taken");
+        fs::create_dir(&target).unwrap();
+
+        assert!(write_atomic(&target, b"x", 0o600).is_err());
+
+        assert_eq!(names_in(dir.path()), ["taken"]);
     }
 
     #[test]

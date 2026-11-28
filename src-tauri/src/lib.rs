@@ -77,10 +77,20 @@ const MAX_LOG_BYTES: u128 = 5 * 1024 * 1024;
 
 /// Same directory Tauri resolves as `app_config_dir`, but available before the app starts.
 fn config_dir() -> PathBuf {
-    let Some(home) = std::env::home_dir() else {
-        fail("Cannot locate the home directory for DataBee's settings");
-    };
-    home.join("Library/Application Support").join(IDENTIFIER)
+    home_dir()
+        .join("Library/Application Support")
+        .join(IDENTIFIER)
+}
+
+/// Same directory Tauri resolves as `app_log_dir`, so it can be made private before the log plugin
+/// creates it.
+fn log_dir() -> PathBuf {
+    home_dir().join("Library/Logs").join(IDENTIFIER)
+}
+
+fn home_dir() -> PathBuf {
+    std::env::home_dir()
+        .unwrap_or_else(|| fail("Cannot locate the home directory for DataBee's settings"))
 }
 
 pub(crate) fn fail(message: &str) -> ! {
@@ -238,6 +248,9 @@ fn start_app(
     hidden: bool,
 ) {
     let config_dir = state.config_dir.clone();
+    if let Err(e) = create_private_dir(&log_dir()) {
+        eprintln!("Cannot make the log folder private: {e}");
+    }
     tauri::Builder::default()
         .manage(state)
         .manage(remote::Bridge::default())
@@ -322,7 +335,6 @@ fn start_app(
             decode::commands::edit_serialized,
             rules::commands::presets_list,
             rules::commands::rules_info,
-            rules::commands::project_get,
             rules::commands::project_update,
             rules::commands::project_accents,
             rules::commands::project_set_accent,

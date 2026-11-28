@@ -30,7 +30,11 @@ pub fn annotate_browse(
     let schema = match schema {
         Ok(schema) => schema,
         Err(e) => {
-            log::warn!("Schema of {database} not loaded, browsing without references: {e}");
+            log::warn!(
+                "Schema not loaded, browsing without references: {}",
+                e.log_summary()
+            );
+            log::debug!("Schema of {database} not loaded: {e}");
             page.result.kinds = type_kinds(&page.result.columns);
             return;
         }

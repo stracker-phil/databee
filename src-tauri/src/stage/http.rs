@@ -8,6 +8,7 @@ use std::time::Duration;
 use serde_json::{Map, Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::Semaphore;
 
 use super::hub::Hub;
 use super::protocol::{Params, StageError, StageResult};
@@ -16,6 +17,9 @@ const MAX_BODY_BYTES: usize = 16 * 1024;
 const MAX_HEAD_BYTES: usize = 8 * 1024;
 const READ_TIMEOUT: Duration = Duration::from_secs(10);
 const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
+/// Connections served at once; more are dropped, so idle sockets can't use up the app's file
+/// descriptors before the token is checked.
+const MAX_CONNECTIONS: usize = 32;
 
 /// A request line and its headers (names lowercased).
 #[derive(Debug, Clone, PartialEq)]
@@ -273,10 +277,18 @@ async fn handle(mut stream: TcpStream, token: Arc<str>, hub: Arc<Hub>) {
 }
 
 pub async fn serve(listener: TcpListener, token: Arc<str>, hub: Arc<Hub>) {
+    let free = Arc::new(Semaphore::new(MAX_CONNECTIONS));
     loop {
         match listener.accept().await {
             Ok((stream, _)) => {
-                tokio::spawn(handle(stream, token.clone(), hub.clone()));
+                let Ok(permit) = Arc::clone(&free).try_acquire_owned() else {
+                    continue;
+                };
+                let (token, hub) = (token.clone(), hub.clone());
+                tokio::spawn(async move {
+                    handle(stream, token, hub).await;
+                    drop(permit);
+                });
             }
             Err(e) => {
                 log::warn!("Stage API accept failed: {e}");
@@ -433,6 +445,47 @@ mod tests {
         ))
         .await;
         assert!(reply.starts_with("HTTP/1.1 413"), "{reply}");
+        server.abort();
+    }
+
+    #[tokio::test]
+    async fn connections_beyond_the_cap_are_dropped_until_one_frees_up() {
+        use crate::stage::test_host::{FakePage, hub_with};
+        let (hub, _) = hub_with(FakePage::default());
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = tokio::spawn(serve(listener, Arc::from("secret"), hub));
+
+        let mut idle = Vec::new();
+        for _ in 0..MAX_CONNECTIONS {
+            idle.push(TcpStream::connect(("127.0.0.1", port)).await.unwrap());
+        }
+
+        let mut extra = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+        let mut buffer = [0u8; 16];
+        let read = tokio::time::timeout(Duration::from_secs(2), extra.read(&mut buffer)).await;
+        assert!(matches!(read, Ok(Ok(0))), "{read:?}");
+
+        drop(idle.pop());
+        let body = r#"{"kind":"command","command":"app:settings"}"#;
+        let request = format!(
+            "POST /v1/stage/act HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer secret\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        );
+        let mut reply = String::new();
+        for _ in 0..50 {
+            let mut stream = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+            let _ = stream.write_all(request.as_bytes()).await;
+            reply.clear();
+            let read =
+                tokio::time::timeout(Duration::from_secs(2), stream.read_to_string(&mut reply))
+                    .await;
+            if matches!(read, Ok(Ok(_))) && !reply.is_empty() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert!(reply.starts_with("HTTP/1.1 200 OK"), "{reply}");
         server.abort();
     }
 }

@@ -72,7 +72,6 @@ export function createApiMock(): typeof realApi {
     tableRules: vi.fn().mockResolvedValue({ table: "wp_posts", ruleName: "posts", icon: null, columns: [], meta: [], referencedBy: [], entities: [], actions: [], ddl: null } satisfies TableProfile),
     tableReferences: vi.fn().mockResolvedValue({ outgoing: [], incoming: [] } satisfies TableReferences),
     presetsList: vi.fn().mockResolvedValue([]),
-    projectGet: vi.fn().mockImplementation(async (_sessionId: string, database: string) => emptyProject(database)),
     projectUpdate: vi.fn().mockImplementation(async (_sessionId: string, database: string) => emptyProject(database)),
     projectAccents: vi.fn().mockResolvedValue({}),
     projectSetAccent: vi.fn().mockImplementation(async (_s: string, _d: string, accent: string | null) => accent),

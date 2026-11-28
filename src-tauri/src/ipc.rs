@@ -19,6 +19,7 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt};
 use tokio::net::unix::OwnedWriteHalf;
 
 use crate::cli::Launch;
+use crate::commands::sanitize_log_text;
 use crate::connection::{ConnectionSpec, Secret, serialize_exposed};
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -146,6 +147,8 @@ const ACK: &str = "ok";
 const MAX_MESSAGE_BYTES: u64 = 64 * 1024;
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(5);
 const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
+/// Connections served at once; more are dropped, so idle clients can't use up the app's file descriptors.
+const MAX_CONNECTIONS: usize = 32;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Forward {
@@ -239,6 +242,7 @@ where
         }
     };
     let handler = Arc::new(handler);
+    let free = Arc::new(tokio::sync::Semaphore::new(MAX_CONNECTIONS));
     loop {
         let (stream, _) = match listener.accept().await {
             Ok(conn) => conn,
@@ -248,7 +252,14 @@ where
                 continue;
             }
         };
-        tokio::spawn(handle_connection(stream, handler.clone()));
+        let Ok(permit) = Arc::clone(&free).try_acquire_owned() else {
+            continue;
+        };
+        let handler = handler.clone();
+        tokio::spawn(async move {
+            handle_connection(stream, handler).await;
+            drop(permit);
+        });
     }
 }
 
@@ -270,7 +281,10 @@ where
             write_line(&mut write, ACK).await;
             let kind = message.kind();
             if let Err(e) = handler(message).await {
-                log::warn!("Handling {kind} from another process failed: {e}");
+                log::warn!(
+                    "Handling {kind} from another process failed: {}",
+                    sanitize_log_text(&e)
+                );
             }
         }
         Incoming::Request(IpcRequest { id, message }) => {
@@ -311,7 +325,8 @@ async fn receive(stream: tokio::net::UnixStream) -> Option<(Incoming, OwnedWrite
     match serde_json::from_str::<Incoming>(&line) {
         Ok(incoming) => Some((incoming, write)),
         Err(e) => {
-            log::warn!("Ignoring malformed IPC message: {e}");
+            // serde's text can quote the input, which may carry a password.
+            log::warn!("Ignoring malformed IPC message ({:?})", e.classify());
             None
         }
     }
@@ -642,6 +657,40 @@ mod tests {
         let mut received = vec![rx.recv().await.unwrap(), rx.recv().await.unwrap()];
         received.sort_by_key(|m| format!("{m:?}"));
         assert_eq!(received, vec![first, second]);
+    }
+
+    #[tokio::test]
+    async fn clients_beyond_the_cap_are_dropped_until_one_frees_up() {
+        let dir = tempfile::tempdir().unwrap();
+        let socket = dir.path().join("db.sock");
+        let mut rx = serve_into_channel(&socket);
+
+        let mut idle = Vec::new();
+        for _ in 0..MAX_CONNECTIONS {
+            idle.push(tokio::net::UnixStream::connect(&socket).await.unwrap());
+        }
+
+        let mut extra = tokio::net::UnixStream::connect(&socket).await.unwrap();
+        let mut buffer = [0u8; 16];
+        let read = tokio::time::timeout(Duration::from_secs(2), extra.read(&mut buffer)).await;
+        assert!(matches!(read, Ok(Ok(0))), "{read:?}");
+
+        drop(idle.pop());
+        let mut delivered = false;
+        for _ in 0..50 {
+            let path = socket.clone();
+            let forwarded =
+                tokio::task::spawn_blocking(move || try_forward(&path, &IpcMessage::Activate))
+                    .await
+                    .unwrap();
+            if matches!(forwarded, Ok(Forward::Delivered)) {
+                delivered = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert!(delivered);
+        assert_eq!(rx.recv().await.unwrap(), IpcMessage::Activate);
     }
 
     #[test]

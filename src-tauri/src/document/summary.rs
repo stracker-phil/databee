@@ -292,7 +292,8 @@ async fn read_meta(ctx: &Ctx<'_>, meta: &MetaRef, ids: &[&str], keys: &[String])
     match ctx.rows(&meta.table, &sql).await {
         Ok(rows) => Some(rows),
         Err(e) => {
-            log::warn!("Summary meta keys of {} not read: {e}", meta.table);
+            log::warn!("Summary meta keys not read: {}", e.log_summary());
+            log::debug!("Summary meta keys of {} not read: {e}", meta.table);
             None
         }
     }

@@ -460,9 +460,11 @@ apply by id, undo by batch; the page never sends SQL to execute ([ADR 0012](adr/
    them; inserts and rule actions touch none. `discard_change` drops one. The pending tray lists each plan's description and statements as returned.
 4. `apply_changes(ids)` takes the plans (atomically: an unknown id fails and leaves every plan pending) and
    runs their statements in **one transaction** on a pool connection (`Database::apply`). This is atomic only
-   for transactional engines; MyISAM tables and implicit DDL commits are not covered. On failure the plans
-   stay pending for a retry; on success it returns `{ batchId, affected, canUndo }`.
-5. `undo_batch(batchId)` replays the batch's undo statements, last plan first. The last 20 applied batches
+   for transactional engines; MyISAM tables and implicit DDL commits are not covered. On failure (also a panic or
+   a dropped call: `session/mod.rs` `PutBack`) the plans stay pending for a retry; on success it returns
+   `{ batchId, affected, canUndo }`.
+5. `undo_batch(batchId)` replays the batch's undo statements, last plan first; on failure the batch stays
+   undoable the same way. The last 20 applied batches
    are kept; a batch with a change that has no undo can't be undone. Plans and undo history die with the
    session.
 

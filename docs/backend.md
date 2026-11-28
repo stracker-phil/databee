@@ -151,7 +151,7 @@ use the same names in camelCase.
 | `readout/commands.rs` | `readout(sessionId, database)`: the home page of a database (status line, anomalies, recently created rows, watched values, pinned queries, recent objects; each part with its own timeout and error, see [presets.md](presets.md#the-readout)); `remember_object(sessionId, address)`: a row address becomes the newest of the project's recent objects (at most 20); `readout_watch(sessionId, database, source, path)` (watches a cell or a node of its decoded value; returns the `WatchedValue`), `readout_unwatch(sessionId, database, id)`, `readout_watch_label(sessionId, database, id, label)` ([presets.md](presets.md#watched-values)) |
 | `search/commands.rs` | `palette_search(sessionId, database, query)`: the palette's row hits for `#id`, `@name`, `=value` or free text (see [Palette search](architecture.md#palette-search)) |
 | `document/commands.rs` | `document`, `peek`, `table_actions`, `plan_action`, `preview_action`, `queue_action_preview` ([Documents](architecture.md#documents)); `watch_start(sessionId, address)` (a watch id), `watch_poll(sessionId, id)` (`WatchPoll { delta, document }`, the document only when something changed), `watch_stop(sessionId, id)`, `compare(sessionId, address)` (`Comparison { left, right, delta }` of a row address with `?compare=`), `snapshot_take(sessionId, address, label)`, `snapshot_list(sessionId, database, address?)`, `snapshot_diff(sessionId, id)` (`SnapshotDiff { snapshot, delta, document }`), `snapshot_delete(id)`; see [Watches and snapshots](#watches-and-snapshots) |
-| `rules/commands.rs` | `presets_list` (every known preset with its source and, for a file that does not load, the error; see [presets.md](presets.md)), `project_get` (the project of the session's slug and a database; an empty one when none is stored), `project_update` (applies one `ProjectChange` after checking it against the schema cache, returns the project), `project_accents` (every stored database accent by `<slug>/<database>`, from the projects file only), `project_set_accent(sessionId, database, accent)` (stores or, with `null`, clears the database's accent; returns the stored one; see [presets.md](presets.md#projects)), `project_export` (the project as preset TOML), `project_export_to(sessionId, database, path)` (writes it to a path `choose_save_path` returned, once; any other path is refused); see [presets.md](presets.md#projects); `project_rules`, `rule_draft(sessionId, database, provenance)` and `coverage_preview(sessionId, database, reference, replacing)` for the Project page ([presets.md](presets.md#the-project-page)); `table_rules(sessionId, database, table)` (a `TableProfile`, `rules/profile.rs`: per column its kinds, references and value styles, then the table's meta-key rules, incoming references, entities and actions; for the [Structure view](presets.md#the-structure-view)); `rules_info` (prefixes, applied presets, entities); `reference_coverage(sessionId, database, reference)` (counts for a `ResolvedReference` as `table_references` returned it: total, resolved, NULL or `0`, a sample of unresolved values, `timedOut`; read-only, bounded by the query timeout; see [presets.md](presets.md#coverage)) |
+| `rules/commands.rs` | `presets_list` (every known preset with its source and, for a file that does not load, the error; see [presets.md](presets.md)), `project_update` (applies one `ProjectChange` after checking it against the schema cache, returns the project), `project_accents` (every stored database accent by `<slug>/<database>`, from the projects file only), `project_set_accent(sessionId, database, accent)` (stores or, with `null`, clears the database's accent; returns the stored one; see [presets.md](presets.md#projects)), `project_export` (the project as preset TOML), `project_export_to(sessionId, database, path)` (writes it to a path `choose_save_path` returned, once, through `store::json_file::write_atomic` with mode 0644; any other path is refused); see [presets.md](presets.md#projects); `project_rules`, `rule_draft(sessionId, database, provenance)` and `coverage_preview(sessionId, database, reference, replacing)` for the Project page ([presets.md](presets.md#the-project-page)); `table_rules(sessionId, database, table)` (a `TableProfile`, `rules/profile.rs`: per column its kinds, references and value styles, then the table's meta-key rules, incoming references, entities and actions; for the [Structure view](presets.md#the-structure-view)); `rules_info` (prefixes, applied presets, entities); `reference_coverage(sessionId, database, reference)` (counts for a `ResolvedReference` as `table_references` returned it: total, resolved, NULL or `0`, a sample of unresolved values, `timedOut`; read-only, bounded by the query timeout; see [presets.md](presets.md#coverage)) |
 
 `session::open` is the connect service: it peeks the launch password, resolves the password
 (`resolve_password`, in `spawn_blocking` because the Keychain may block on a dialog), opens the connection through
@@ -260,7 +260,8 @@ connects, through `openFromOutside` in `src/state/outside.ts`).
     leads to a second one.
 - **Instance lock:** before starting, `run` takes an exclusive lock (`File::try_lock`) on `<config dir>/databee.lock` and
   holds it for the process lifetime. A launch that finds it held polls `try_forward` for up to 5 s while
-  the holder starts up.
+  the holder starts up. When the lock can't be taken at all (an I/O error), the launch prints it and exits 2
+  instead of starting without it.
 - **Messages** (`IpcMessage`, tagged by `type`):
   - `launch {spec, password, savePassword}`
   - `error {message}`
@@ -280,7 +281,9 @@ connects, through `openFromOutside` in `src/state/outside.ts`).
   `launch::queue_launches`: `LaunchQueue::push`, `launch` when it queued an event, then
   `window::bring_to_front` shows, unminimizes and focuses the window (not with `DATABEE_BACKGROUND=1`).
 - The launch `password` is a `Secret`: plain string on the wire (`connection::serialize_exposed`), redacted in
-  `IpcMessage`'s derived `Debug`.
+  `IpcMessage`'s derived `Debug`. A malformed message is logged by serde's error category only (its text can
+  quote the input); a failed one-way message's error through `commands::sanitize_log_text`.
+- **Connections:** at most 32 at once (`MAX_CONNECTIONS`); more are closed unread.
 - **Stale sockets:** `bind` removes a leftover socket only when connecting to it is refused; it refuses to
   bind while a listener is alive.
 
@@ -414,12 +417,13 @@ and `update_async(|t| ..) -> AppResult<R>`. `update_async` runs on a blocking th
 async commands never wait on the disk: under a write gate it applies the closure to a clone, saves the clone
 and only then swaps it in, so a failed save leaves memory unchanged instead of showing a change that vanishes
 on restart. Readers take the lock only for the clone and the swap, never during the save. The synchronous
-`update` does the same on the calling thread, for startup code and sync commands (Stage settings, the
-favorites migration). Store methods that write are `async` and the commands calling them are async commands.
+`update` does the same on the calling thread, for startup code and work already on a blocking thread (Stage
+settings, which its async commands run in `spawn_blocking`; the favorites migration). Store methods that write are `async` and the commands calling them are async commands.
 `JsonStore::open_with` normalizes the loaded value (settings use it for `Settings::sanitized`). The file
 itself is `JsonFile` (`store/json_file.rs`), which:
 
-- writes pretty-printed JSON to `<name>.tmp` (mode 0600), `sync_all`s it and renames it over the target;
+- writes pretty-printed JSON to a new temp file with a random name beside the target (`write_atomic`:
+  `create_new`, mode 0600), `sync_all`s it and renames it over the target;
   on error the temp file is removed. The parent dir is created 0700 with `create_private_dir`;
 - loads defaults when a file is missing;
 - moves any other file it cannot read or parse (permission denied, invalid UTF-8, invalid JSON) aside to
@@ -453,7 +457,8 @@ it runs on `RunEvent::Exit` and from `clear`. History is best-effort: a crash ca
 queries.
 
 Logs go to Tauri's `app_log_dir`, which is `~/Library/Logs/com.philippstracker.databee/` (debug builds:
-`com.philippstracker.databee.debug/`, since the log dir follows the bundle id).
+`com.philippstracker.databee.debug/`, since the log dir follows the bundle id). `start_app` makes it 0700
+(`lib.rs` `log_dir`, `create_private_dir`) before the log plugin opens its file.
 
 **Adding a setting:**
 1. Add the field to `Settings` in `store/settings.rs`, with a default.
@@ -565,7 +570,9 @@ ts-rs generates `AppError` and `AppErrorField` from `ErrorJson` and `FieldJson` 
 `src/api/types.ts` only re-exports them.
 
 Logging of failures: a failed query logs `kind` and `code` at Info and the message (which may quote SQL) at
-Debug; the SQL itself only at Trace. Text from `log_frontend_error` is cut to 4 KiB and its `\n`/`\r` are
+Debug; the SQL itself only at Trace. Every other server error at Info or Warn (document reads, the schema, the
+health check, menu commands, connecting) logs `AppError::log_summary` (kind and code) and its message only at
+Debug; the connection's `user@host:port/database` is logged at Debug only. Text from `log_frontend_error` is cut to 4 KiB and its `\n`/`\r` are
 escaped, so the page cannot forge log lines.
 
 ## Windows and quitting
@@ -612,8 +619,8 @@ through `IpcMessage::Command`; page commands go through `remote::Bridge` as `pag
 `run_command` IPC command (the page runs Rust commands from a key or the palette). Rust commands today
 (`RustAction`): `settings.open`, one `settings.<page>` per Settings page (opens Settings on that page),
 `help.openLogFolder` and `help.showDataFolder` (the Help menu; `folders::reveal_logs`,
-`reveal_data`), `window.hide` and `view.zoomIn` / `zoomOut` / `zoomReset` (`Settings::zoomed`, saved
-like any settings edit, then `settings_changed`). `keybindings.json` keeps only ids the catalog knows.
+`reveal_data`), `window.hide` and `view.zoomIn` / `zoomOut` / `zoomReset` (`Settings::zoomed`, applied to the
+current settings under the store's lock by `SettingsStore::modify`, then `settings_changed`). `keybindings.json` keeps only ids the catalog knows.
 
 To add a command:
 1. Add it to `CATALOG` with its title, scope and default key; `.menu("Label…")` for a native item, or

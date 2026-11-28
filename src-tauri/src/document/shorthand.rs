@@ -70,7 +70,8 @@ async fn holds(ctx: &Ctx<'_>, entity: &AppliedEntity, key: &str) -> bool {
     match ctx.fetch(&sql).await {
         Ok(result) => !result.rows.is_empty(),
         Err(e) => {
-            log::warn!("{} {key} not looked up in {table}: {e}", entity.entity.name);
+            log::warn!("Shorthand not looked up: {}", e.log_summary());
+            log::debug!("{} {key} not looked up in {table}: {e}", entity.entity.name);
             false
         }
     }

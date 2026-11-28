@@ -75,6 +75,15 @@ impl AppError {
         }
     }
 
+    /// What a log line at info or above says about the error: its kind and the server's code.
+    /// The message stays out because the server's text can quote a value or the SQL.
+    pub fn log_summary(&self) -> String {
+        match self.code() {
+            Some(code) => format!("kind={:?} code={code}", self.kind()),
+            None => format!("kind={:?}", self.kind()),
+        }
+    }
+
     pub fn code(&self) -> Option<&str> {
         match self {
             AppError::Database { code, .. } => code.as_deref(),
@@ -558,6 +567,23 @@ mod tests {
     fn auth_failed_message_has_no_prefix() {
         let err = AppError::AuthFailed("Access denied for user 'x'".into());
         assert_eq!(err.to_string(), "Access denied for user 'x'");
+    }
+
+    #[test]
+    fn log_summary_names_the_kind_and_code_but_not_the_message() {
+        let err = AppError::Database {
+            message: "Duplicate entry 'jane@example.com' for key 'email'".into(),
+            code: Some("1062".into()),
+        };
+
+        assert_eq!(err.log_summary(), "kind=Database code=1062");
+    }
+
+    #[test]
+    fn log_summary_without_a_code_names_only_the_kind() {
+        let err = AppError::Connection("refused by db.example.com".into());
+
+        assert_eq!(err.log_summary(), "kind=Connection");
     }
 
     #[test]

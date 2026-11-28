@@ -280,9 +280,19 @@ impl SettingsStore {
 
     /// Returns `(previous, saved)`, both read under the same lock.
     pub async fn update(&self, settings: Settings) -> AppResult<(Settings, Settings)> {
+        self.modify(move |_| settings).await
+    }
+
+    /// Replaces the settings with `f(current)` under the store's lock, so two changes at once both
+    /// land. Returns `(previous, saved)`.
+    pub async fn modify(
+        &self,
+        f: impl FnOnce(Settings) -> Settings + Send + 'static,
+    ) -> AppResult<(Settings, Settings)> {
         self.store
             .update_async(move |current| {
-                let previous = std::mem::replace(current, settings.sanitized());
+                let next = f(current.clone()).sanitized();
+                let previous = std::mem::replace(current, next);
                 (previous, current.clone())
             })
             .await
@@ -791,5 +801,40 @@ mod tests {
             }
         );
         assert_eq!(store.get(), saved);
+    }
+
+    #[tokio::test]
+    async fn two_modifications_at_once_both_land() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = SettingsStore::open(dir.path());
+
+        let (first, second) = tokio::join!(
+            store.modify(|s| s.zoomed(Some(1))),
+            store.modify(|s| s.zoomed(Some(1)))
+        );
+        first.unwrap();
+        second.unwrap();
+
+        let twice = Settings::default().zoomed(Some(1)).zoomed(Some(1));
+        assert_ne!(twice, Settings::default().zoomed(Some(1)));
+        assert_eq!(store.get(), twice);
+    }
+
+    #[tokio::test]
+    async fn modify_keeps_the_other_settings_and_persists_across_reopen() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = SettingsStore::open(dir.path());
+        let before = Settings {
+            row_limit: 250,
+            ..Settings::default()
+        };
+        store.update(before.clone()).await.unwrap();
+
+        let (previous, saved) = store.modify(|s| s.zoomed(Some(1))).await.unwrap();
+
+        assert_eq!(previous, before);
+        assert_eq!(saved, before.zoomed(Some(1)));
+        assert_eq!(saved.row_limit, 250);
+        assert_eq!(SettingsStore::open(dir.path()).get(), saved);
     }
 }

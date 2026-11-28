@@ -184,27 +184,19 @@ impl Session {
         ids: &[PlanId],
         timeout: Duration,
     ) -> AppResult<AppliedBatchInfo> {
-        let plans = self.plans.take(ids)?;
+        let plans = PutBack::new(self.plans.take(ids)?, |p| self.plans.restore(p));
         let statements: Vec<String> = plans
+            .get()
             .iter()
             .flat_map(|(_, plan)| plan.statements.iter().cloned())
             .collect();
-        log::info!(
-            "Applying {} statements on {}",
-            statements.len(),
-            self.spec.identity()
-        );
+        log::info!("Applying {} statements", statements.len());
+        log::debug!("Applying on {}", self.spec.identity());
         for sql in &statements {
             log::trace!("SQL: {sql}");
         }
-        let affected = match self.db.apply(&statements, timeout).await {
-            Ok(affected) => affected,
-            Err(e) => {
-                self.plans.restore(plans);
-                return Err(e);
-            }
-        };
-        let batch = self.plans.record_applied(&plans);
+        let affected = self.db.apply(&statements, timeout).await?;
+        let batch = self.plans.record_applied(&plans.used());
         Ok(AppliedBatchInfo {
             batch_id: batch.id,
             affected,
@@ -214,19 +206,16 @@ impl Session {
 
     /// Runs a batch's undo statements; on failure the batch stays undoable for a retry.
     pub async fn undo_batch(&self, batch_id: BatchId, timeout: Duration) -> AppResult<u64> {
-        let batch = self.plans.take_undo(batch_id)?;
+        let batch = PutBack::new(self.plans.take_undo(batch_id)?, |b| {
+            self.plans.restore_undo(b)
+        });
         log::info!(
-            "Undoing batch #{batch_id} ({} statements) on {}",
-            batch.undo.len(),
-            self.spec.identity()
+            "Undoing batch #{batch_id} ({} statements)",
+            batch.get().undo.len()
         );
-        match self.db.apply(&batch.undo, timeout).await {
-            Ok(affected) => Ok(affected),
-            Err(e) => {
-                self.plans.restore_undo(batch);
-                Err(e)
-            }
-        }
+        let affected = self.db.apply(&batch.get().undo, timeout).await?;
+        batch.used();
+        Ok(affected)
     }
 
     pub fn info(&self) -> SessionInfo {
@@ -237,6 +226,38 @@ impl Session {
             self.db.current_database(),
             self.slug(),
         )
+    }
+}
+
+/// Pending work taken out for a server call. It goes back on drop unless it was used, so an error,
+/// a panic or a dropped future never loses the planned changes or a batch's undo.
+struct PutBack<T, F: FnMut(T)> {
+    value: Option<T>,
+    put_back: F,
+}
+
+impl<T, F: FnMut(T)> PutBack<T, F> {
+    fn new(value: T, put_back: F) -> Self {
+        Self {
+            value: Some(value),
+            put_back,
+        }
+    }
+
+    fn get(&self) -> &T {
+        self.value.as_ref().expect("held until used")
+    }
+
+    fn used(mut self) -> T {
+        self.value.take().expect("held until used")
+    }
+}
+
+impl<T, F: FnMut(T)> Drop for PutBack<T, F> {
+    fn drop(&mut self) {
+        if let Some(value) = self.value.take() {
+            (self.put_back)(value);
+        }
     }
 }
 
@@ -441,6 +462,45 @@ mod tests {
         assert_eq!(err.kind(), ErrorKind::InvalidInput);
         assert!(db.applied().is_empty());
         assert!(session.apply_plans(&[known.id], TIMEOUT).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn plans_stay_pending_when_the_apply_call_is_dropped_midway() {
+        let db = Arc::new(FakeDatabase::new());
+        let session = session_over(&db);
+        let a = session.plans.add(plan("a", &["UNDO a"]));
+        db.set_apply_hangs(true);
+
+        let outcome = tokio::time::timeout(
+            Duration::from_millis(50),
+            session.apply_plans(&[a.id], TIMEOUT),
+        )
+        .await;
+        assert!(outcome.is_err());
+
+        db.set_apply_hangs(false);
+        let info = session.apply_plans(&[a.id], TIMEOUT).await.unwrap();
+        assert_eq!(info.affected, 1);
+        assert!(info.can_undo);
+    }
+
+    #[tokio::test]
+    async fn batch_stays_undoable_when_the_undo_call_is_dropped_midway() {
+        let db = Arc::new(FakeDatabase::new());
+        let session = session_over(&db);
+        let a = session.plans.add(plan("a", &["UNDO a"]));
+        let info = session.apply_plans(&[a.id], TIMEOUT).await.unwrap();
+        db.set_apply_hangs(true);
+
+        let outcome = tokio::time::timeout(
+            Duration::from_millis(50),
+            session.undo_batch(info.batch_id, TIMEOUT),
+        )
+        .await;
+        assert!(outcome.is_err());
+
+        db.set_apply_hangs(false);
+        assert_eq!(session.undo_batch(info.batch_id, TIMEOUT).await.unwrap(), 1);
     }
 
     #[tokio::test]

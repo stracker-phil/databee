@@ -3,6 +3,7 @@
 //! The directory is read again when a file's mtime, or the set of files, changes.
 
 use std::collections::{HashMap, HashSet};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
@@ -135,7 +136,7 @@ impl PresetCatalog {
             let source = PresetSource::User {
                 path: label.clone(),
             };
-            let user = match std::fs::read_to_string(path) {
+            let user = match read_preset(path) {
                 Ok(src) => entry(&label, &stem, &src, source),
                 Err(e) => failed(&stem, source, format!("{label}: {e}")),
             };
@@ -144,6 +145,28 @@ impl PresetCatalog {
         check_requires(&mut entries);
         entries
     }
+}
+
+/// The built-in presets are a few dozen KB; a larger file is left unread instead of filling the memory.
+const MAX_PRESET_BYTES: u64 = 1024 * 1024;
+
+/// The text of the regular file at `path` (links followed). A device, a pipe or a file over
+/// `MAX_PRESET_BYTES` is an error: reading those could block or never end.
+fn read_preset(path: &Path) -> std::io::Result<String> {
+    if !std::fs::metadata(path)?.is_file() {
+        return Err(std::io::Error::other("it isn't a regular file"));
+    }
+    let mut text = String::new();
+    std::fs::File::open(path)?
+        .take(MAX_PRESET_BYTES + 1)
+        .read_to_string(&mut text)?;
+    if text.len() as u64 > MAX_PRESET_BYTES {
+        return Err(std::io::Error::other(format!(
+            "it is larger than {} MB",
+            MAX_PRESET_BYTES >> 20
+        )));
+    }
+    Ok(text)
 }
 
 /// The presets of `entries` that loaded without error.
@@ -563,6 +586,87 @@ mod tests {
         write(&dir, "notes.txt", "not a preset", 100);
         write(&dir, "a.toml", &source("alpha", &[]), 100);
         assert_eq!(names(&catalog(&dir, &[])), ["alpha"]);
+    }
+
+    #[test]
+    fn a_directory_named_like_a_preset_is_listed_with_an_error() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("presets").join("odd.toml");
+        fs::create_dir_all(&path).unwrap();
+        let catalog = catalog(&dir, &[]);
+
+        assert_eq!(
+            catalog.list(),
+            [PresetInfo {
+                name: "odd".into(),
+                source: user(&path),
+                error: Some(format!("{}: it isn't a regular file", path.display())),
+            }]
+        );
+        assert!(catalog.presets().is_empty());
+    }
+
+    #[test]
+    fn a_pipe_named_like_a_preset_is_listed_with_an_error_without_blocking() {
+        use std::os::unix::ffi::OsStrExt;
+
+        let dir = tempdir().unwrap();
+        let presets = dir.path().join("presets");
+        fs::create_dir_all(&presets).unwrap();
+        let path = presets.join("pipe.toml");
+        let c_path = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
+        // SAFETY: `c_path` is a valid NUL-terminated path that outlives the call.
+        assert_eq!(unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) }, 0);
+        let catalog = catalog(&dir, &[]);
+
+        assert_eq!(
+            catalog.list(),
+            [PresetInfo {
+                name: "pipe".into(),
+                source: user(&path),
+                error: Some(format!("{}: it isn't a regular file", path.display())),
+            }]
+        );
+        assert!(catalog.presets().is_empty());
+    }
+
+    #[test]
+    fn a_preset_file_over_one_mebibyte_is_listed_with_an_error() {
+        let dir = tempdir().unwrap();
+        let padding = "#".repeat(MAX_PRESET_BYTES as usize);
+        let path = write(&dir, "big.toml", &format!("{BLOG}{padding}\n"), 100);
+        let catalog = catalog(&dir, &[]);
+
+        assert_eq!(
+            catalog.list(),
+            [PresetInfo {
+                name: "big".into(),
+                source: user(&path),
+                error: Some(format!("{}: it is larger than 1 MB", path.display())),
+            }]
+        );
+        assert!(catalog.presets().is_empty());
+    }
+
+    #[test]
+    fn a_small_user_preset_still_loads_next_to_the_unreadable_ones() {
+        let dir = tempdir().unwrap();
+        let path = write(&dir, "a.toml", &source("alpha", &[]), 100);
+        fs::create_dir(dir.path().join("presets").join("odd.toml")).unwrap();
+        let catalog = catalog(&dir, &[]);
+
+        let list = catalog.list();
+
+        assert_eq!(
+            list[0],
+            PresetInfo {
+                name: "alpha".into(),
+                source: user(&path),
+                error: None,
+            }
+        );
+        assert_eq!(list.len(), 2);
+        assert_eq!(catalog.presets().len(), 1);
     }
 
     #[test]

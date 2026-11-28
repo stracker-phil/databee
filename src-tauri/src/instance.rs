@@ -13,22 +13,20 @@ const LOCK_POLL: Duration = Duration::from_millis(200);
 const LOCK_POLLS: u32 = 25;
 
 /// Exits when a running instance takes the message; otherwise returns the instance lock, held for the
-/// app's lifetime so two launches that both find no listener can't both start. `None` when the lock
-/// cannot be taken at all.
+/// app's lifetime so two launches that both find no listener can't both start. Exits when the lock
+/// cannot be taken at all: without it a second process could load and repair the stores beside the
+/// running app.
 pub fn forward_or_lock(
     config_dir: &Path,
     socket: &Path,
     message: &IpcMessage,
     exit_code: i32,
-) -> Option<File> {
+) -> File {
     forward(socket, message, exit_code);
     match lock_instance(config_dir) {
-        Ok(Some(lock)) => Some(lock),
+        Ok(Some(lock)) => lock,
         Ok(None) => forward_to_starting_instance(socket, message, exit_code),
-        Err(e) => {
-            eprintln!("Cannot lock the DataBee instance: {e}");
-            None
-        }
+        Err(e) => fail(&format!("Cannot lock the DataBee instance: {e}")),
     }
 }
 

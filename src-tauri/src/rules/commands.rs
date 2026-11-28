@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
+use std::path::Path;
 
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
 
 use super::PresetInfo;
 use super::coverage::{self, Coverage};
@@ -14,12 +15,16 @@ use super::types::Reference;
 use crate::error::{AppError, AppResult};
 use crate::lens::ResolvedReference;
 use crate::state::AppState;
+use crate::store::json_file::write_atomic;
 use crate::value::Provenance;
 
 /// Every known preset, with the parse error of a user file that does not load.
 #[tauri::command]
-pub fn presets_list(state: State<'_, AppState>) -> Vec<PresetInfo> {
-    state.presets.list()
+pub async fn presets_list(app: AppHandle) -> AppResult<Vec<PresetInfo>> {
+    // Reads the preset files when they changed.
+    tauri::async_runtime::spawn_blocking(move || app.state::<AppState>().presets.list())
+        .await
+        .map_err(|e| AppError::Io(e.to_string()))
 }
 
 #[tauri::command]
@@ -30,17 +35,6 @@ pub async fn rules_info(
 ) -> AppResult<RulesInfo> {
     let session = state.sessions.get(&session_id)?;
     effective::rules_info(&session, &database, state.rules()).await
-}
-
-/// The project of the session's connection and `database`; an empty one when none is stored.
-#[tauri::command]
-pub fn project_get(
-    state: State<'_, AppState>,
-    session_id: String,
-    database: String,
-) -> AppResult<Project> {
-    let session = state.sessions.get(&session_id)?;
-    Ok(state.projects.get(&session.slug(), &database))
 }
 
 /// Checks `change` against the database's tables and columns, then stores it.
@@ -103,8 +97,10 @@ pub async fn project_export_to(
 ) -> AppResult<()> {
     state.save_paths.take(&path)?;
     let text = project_export(state, session_id, database)?;
-    tokio::fs::write(&path, text)
+    let target = path.clone();
+    tokio::task::spawn_blocking(move || write_atomic(Path::new(&target), text.as_bytes(), 0o644))
         .await
+        .map_err(|e| AppError::Io(e.to_string()))?
         .map_err(|e| AppError::Io(format!("Writing {path} failed: {e}")))
 }
 

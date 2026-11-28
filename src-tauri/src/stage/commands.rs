@@ -1,11 +1,11 @@
 //! The page's side of the Stage hook (src/stage/hooks.ts) and the Settings page's controls.
 
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
 
 use super::page::{ActReply, AnchorsReply, InfoReply};
 use super::settings::StageSettings;
 use super::{Stage, StageStatus};
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 
 /// Registered in `build.rs` too, which grants them to the main window.
 #[cfg(test)]
@@ -45,17 +45,27 @@ pub fn stage_settings(stage: State<'_, Stage>) -> StageSettings {
 }
 
 #[tauri::command]
-pub fn stage_update_settings(
-    stage: State<'_, Stage>,
+pub async fn stage_update_settings(
+    app: AppHandle,
     settings: StageSettings,
 ) -> AppResult<StageSettings> {
-    stage.update_settings(settings)
+    off_main(app, move |stage| stage.update_settings(settings)).await
 }
 
 /// Stage needs the hook registered again with the new token.
 #[tauri::command]
-pub fn stage_new_token(stage: State<'_, Stage>) -> AppResult<StageSettings> {
-    stage.rotate_token()
+pub async fn stage_new_token(app: AppHandle) -> AppResult<StageSettings> {
+    off_main(app, Stage::rotate_token).await
+}
+
+/// Saving syncs the file and a restart may wait for the port, so neither runs on the main thread.
+async fn off_main(
+    app: AppHandle,
+    f: impl FnOnce(&Stage) -> AppResult<StageSettings> + Send + 'static,
+) -> AppResult<StageSettings> {
+    tauri::async_runtime::spawn_blocking(move || f(&app.state::<Stage>()))
+        .await
+        .map_err(|e| AppError::Io(e.to_string()))?
 }
 
 #[cfg(test)]

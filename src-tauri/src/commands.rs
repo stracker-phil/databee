@@ -207,9 +207,9 @@ pub fn log_frontend_error(message: String) {
 
 const MAX_LOGGED_BYTES: usize = 4096;
 
-/// Bounds page-supplied text and escapes line breaks, so it cannot flood the log or
-/// forge log lines.
-fn sanitize_log_text(text: &str) -> String {
+/// Bounds text from the page or another process and escapes line breaks, so it cannot flood the
+/// log or forge log lines.
+pub fn sanitize_log_text(text: &str) -> String {
     text[..text.floor_char_boundary(MAX_LOGGED_BYTES)]
         .replace('\n', "\\n")
         .replace('\r', "\\r")

@@ -51,8 +51,10 @@ fn rust_action(id: &str) -> Option<RustAction> {
 
 async fn zoom(app: &AppHandle, step: Option<i8>) -> AppResult<()> {
     let state = app.state::<AppState>();
-    let zoomed = state.settings.get().zoomed(step);
-    let (previous, saved) = state.settings.update(zoomed).await?;
+    let (previous, saved) = state
+        .settings
+        .modify(move |current| current.zoomed(step))
+        .await?;
     apply_settings(app, Some(&previous), &saved);
     window::announce_settings(app);
     Ok(())
@@ -90,7 +92,8 @@ pub fn run_from_menu(app: &AppHandle, id: &str) {
             let app = app.clone();
             tauri::async_runtime::spawn(async move {
                 if let Err(e) = run_in_rust(&app, id).await {
-                    log::warn!("Menu command {id} failed: {e}");
+                    log::warn!("Menu command {id} failed: {}", e.log_summary());
+                    log::debug!("Menu command {id} error: {e}");
                 }
             });
         }
