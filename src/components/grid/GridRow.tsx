@@ -136,6 +136,7 @@ function GridCell({ row, col, cell, value, change, pendingEdit, selected, editor
           onChange={(e) => editor.setText(e.target.value)}
           onKeyDown={(e) => {
             e.stopPropagation();
+            if (e.nativeEvent.isComposing) return;
             if (e.key === "Escape") editor.cancel();
             if (e.key === "Enter") editor.commit();
           }}

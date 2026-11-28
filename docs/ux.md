@@ -276,7 +276,8 @@ relation takes the free space and is cut with an ellipsis first, then the name; 
 
 ## Inputs
 
-Inputs look like inputs, never like rows.
+Inputs look like inputs, never like rows. Enter in a text field does nothing while an input method is
+composing (`nativeEvent.isComposing`): that Enter confirms the composition, not the field.
 
 - **Field:** `--field` background, 1px `--field-line` border, 6px radius, `--shadow-inset`, a leading
   icon, placeholder in `--o3`, optional key cap on the right (`InsetField` in `components/Field.tsx`). The

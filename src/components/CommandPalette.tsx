@@ -64,7 +64,7 @@ function PaletteSheet() {
               e.preventDefault();
               setIndex(Math.max(0, active - 1));
             }
-            if (e.key === "Enter") {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
               e.preventDefault();
               choose(active, e.metaKey);
             }

@@ -20,6 +20,16 @@ describe("ValueTree editing", () => {
     expect(onEdit).toHaveBeenCalledWith([1], { kind: "string", text: "x" });
   });
 
+  it("keeps the field open on an Enter that confirms an input method's composition", async () => {
+    const onEdit = vi.fn();
+    render(<ValueTree value={decoded({ kind: "array", children: [{ key: "a", keyKind: "string", node: str("v") }] })} onEdit={onEdit} />);
+    await userEvent.click(screen.getByRole("button", { name: "Edit a" }));
+    const field = screen.getByLabelText("New value");
+    fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("New value")).toBeInTheDocument();
+  });
+
   it("passes the full index path of a nested leaf and labels it by display keys", async () => {
     const onEdit = vi.fn();
     const root: ValueNode = {

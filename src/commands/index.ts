@@ -177,9 +177,15 @@ export function runMenuCommand(id: string): boolean {
   return true;
 }
 
-/** Capture-phase keydown handler for the window. */
+/** ↵ and Space activate the focused button or link rather than a command, also when one is bound to them. */
+function activatesControl(e: KeyboardEvent): boolean {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || (e.key !== "Enter" && e.key !== " ")) return false;
+  return e.target instanceof Element && !!e.target.closest('button, a[href], [role="button"], [role="option"]');
+}
+
+/** Capture-phase keydown handler for the window. Keys in an open menu belong to it (`data-own-keys`). */
 export function handleKeydown(e: KeyboardEvent) {
-  if (isRecordingTarget(e.target)) return;
+  if (isRecordingTarget(e.target) || activatesControl(e)) return;
   const c = resolveKeydown(e, activeScopes());
   if (!c || blockedByOverlay(c.id)) return;
   e.preventDefault();

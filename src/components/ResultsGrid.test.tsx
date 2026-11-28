@@ -33,6 +33,20 @@ describe("ResultsGrid editing", () => {
     expect(onEditCell).toHaveBeenCalledWith(0, 1, "Hi");
   });
 
+  it("keeps the editor open on Enter and Escape that act on an input method's composition", async () => {
+    const rs = resultSet();
+    const onEditCell = vi.fn();
+    render(<ResultsGrid columns={rs.columns} rows={rs.rows} source={source} onEditCell={onEditCell} />);
+    await userEvent.dblClick(screen.getByText("Hello world"));
+    const input = screen.getByLabelText("Edit cell");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Hi");
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+    expect(onEditCell).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Edit cell")).toHaveValue("Hi");
+  });
+
   it("offers NULL and row actions in the context menu", async () => {
     const rs = resultSet();
     const onEditCell = vi.fn();

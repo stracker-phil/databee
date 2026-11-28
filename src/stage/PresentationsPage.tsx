@@ -4,6 +4,7 @@ import { Group, NumberField, Row, Switch } from "../components/settings/controls
 import { copyText } from "../lib/clipboard";
 import { relativeTime } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";
+import { useDocumentVisible } from "../lib/useDocumentVisible";
 import { fail, useStore } from "../state/store";
 import { stageApi } from "./api";
 import type { StageSettings } from "./types";
@@ -14,13 +15,16 @@ const PORT_LIMITS = { min: 1024, max: 65_535 } as const;
 const STATUS_POLL_MS = 5000;
 
 /** The Stage API's status for the current settings, polled so "Last presenter request" stays current. */
+/** Polls while the window shows; showing it again reads the status at once. */
 function useStageStatus(s: StageSettings | null) {
   const [tick, setTick] = useState(0);
+  const visible = useDocumentVisible();
   useEffect(() => {
+    if (!visible) return;
     const timer = setInterval(() => setTick((n) => n + 1), STATUS_POLL_MS);
     return () => clearInterval(timer);
-  }, []);
-  const key = s ? JSON.stringify([s.enabled, s.port, s.token, tick]) : null;
+  }, [visible]);
+  const key = s && visible ? JSON.stringify([s.enabled, s.port, s.token, tick]) : null;
   return useApiResult(key, stageApi.status, { keepData: true });
 }
 

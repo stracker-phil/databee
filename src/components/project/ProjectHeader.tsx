@@ -29,7 +29,7 @@ function PrefixField({ ctx }: { ctx: ProjectContext }) {
         aria-invalid={!!error}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => void commit()}
-        onKeyDown={(e) => e.key === "Enter" && void commit()}
+        onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && void commit()}
       />
       <span className={error ? "field-error" : "o3"}>{error ?? (suggestedPrefix ? `suggested: ${suggestedPrefix}` : "no suggestion")}</span>
     </span>

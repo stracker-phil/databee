@@ -26,6 +26,7 @@ function LabelField({ line, onRename, onDone }: { line: WatchedLine; onRename: (
   };
   const onKeyDown = (e: KeyboardEvent) => {
     e.stopPropagation();
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "Enter") finish(true);
     if (e.key === "Escape") finish(false);
   };

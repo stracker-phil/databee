@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 vi.mock("./api", async () => ({ stageApi: (await import("./apiMock")).createStageApiMock() }));
@@ -60,5 +60,47 @@ describe("PresentationsPage", () => {
     mocked.status.mockResolvedValue({ enabled: true, running: false, error: "Port 27184 is already used by another app.", url: "http://127.0.0.1:27184/v1/stage", registerCommand: "stage register http://127.0.0.1:27184/v1/stage --token t", lastRequest: null });
     render(<PresentationsPage />);
     expect(await screen.findByText("Port 27184 is already used by another app.")).toBeInTheDocument();
+  });
+
+  describe("status polling", () => {
+    const url = "http://127.0.0.1:27184/v1/stage";
+    const reply = (running: boolean) => ({ enabled: running, running, error: null, url, registerCommand: "stage register", lastRequest: null });
+    const setVisibility = (state: "visible" | "hidden") => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    };
+
+    beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+
+    afterEach(() => {
+      vi.useRealTimers();
+      delete (document as { visibilityState?: unknown }).visibilityState;
+    });
+
+    it("keeps the last status and does not poll while the window is hidden", async () => {
+      mocked.status.mockResolvedValue(reply(true));
+      render(<PresentationsPage />);
+      expect(await screen.findByText("Ready")).toBeInTheDocument();
+
+      setVisibility("hidden");
+      mocked.status.mockResolvedValue(reply(false));
+      await act(() => vi.advanceTimersByTimeAsync(15_000));
+
+      expect(screen.getByText("Ready")).toBeInTheDocument();
+      expect(screen.queryByText("Off")).not.toBeInTheDocument();
+    });
+
+    it("reads the status at once when the window becomes visible again", async () => {
+      mocked.status.mockResolvedValue(reply(true));
+      render(<PresentationsPage />);
+      expect(await screen.findByText("Ready")).toBeInTheDocument();
+
+      setVisibility("hidden");
+      mocked.status.mockResolvedValue(reply(false));
+      await act(() => vi.advanceTimersByTimeAsync(15_000));
+      setVisibility("visible");
+
+      expect(await screen.findByText("Off")).toBeInTheDocument();
+    });
   });
 });

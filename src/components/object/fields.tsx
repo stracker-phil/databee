@@ -25,6 +25,7 @@ function ValueEditor({ value }: { value: StoredValue }) {
   const [text, setText] = useState(cellText(value.raw));
   const onKeyDown = (e: KeyboardEvent) => {
     e.stopPropagation();
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "Escape") cancelEdit();
     if (e.key === "Enter") save(value, text);
   };

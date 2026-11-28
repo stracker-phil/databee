@@ -127,6 +127,14 @@ describe("SettingsWindow", () => {
       expect(rowOf("Row limit")).toHaveClass("found");
     });
 
+    it("opens no hit on an Enter that confirms an input method's composition", async () => {
+      const onOpen = renderWindow();
+      await userEvent.type(search(), "queries");
+      fireEvent.keyDown(search(), { key: "Enter", isComposing: true });
+      expect(onOpen).not.toHaveBeenCalled();
+      expect(screen.getByRole("heading", { name: "Appearance" })).toBeInTheDocument();
+    });
+
     it("does nothing on Enter without a hit", async () => {
       const onOpen = renderWindow();
       await userEvent.type(search(), "zzzz{Enter}");
@@ -427,6 +435,15 @@ describe("SettingsWindow", () => {
     it("saves a typed mono font on Enter", async () => {
       renderWindow();
       await userEvent.type(screen.getByLabelText("Mono font"), "Fira Code{Enter}");
+      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ fontMono: "Fira Code" }));
+    });
+
+    it("does not save the mono font on an Enter that confirms an input method's composition", async () => {
+      renderWindow();
+      await userEvent.type(screen.getByLabelText("Mono font"), "Fira Code");
+      fireEvent.keyDown(screen.getByLabelText("Mono font"), { key: "Enter", isComposing: true });
+      expect(mocked.updateSettings).not.toHaveBeenCalled();
+      fireEvent.keyDown(screen.getByLabelText("Mono font"), { key: "Enter" });
       expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ fontMono: "Fira Code" }));
     });
 

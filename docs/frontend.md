@@ -259,6 +259,8 @@ bindings are listed in [ux.md](ux.md#keys).
   go through `runMenuCommand`, which applies the same rule. Auto-repeated keydowns are swallowed unless the
   command is in `REPEATABLE` (zoom, back/forward, next/previous tab, the focus moves of the column stack). Keys inside a `[data-recording]`
   element (the Settings → Shortcuts recorder) or an open menu (`[data-own-keys]`) are left alone, so already-bound combos can be recorded.
+  A plain ↵ or Space on a focused button, link or option activates it, even when a command is bound to that key
+  (`activatesControl`).
 - **Key names.** `bindingFromEvent` uses `e.key`, so punctuation follows the user's layout. With ⌥ held,
   for dead keys and for non-Latin characters it uses the physical key from `e.code` instead (`KeyK` → `K`,
   `Digit1` → `1`, `Minus` → `-`), so ⌥⌘K records as `Mod+Alt+K`.

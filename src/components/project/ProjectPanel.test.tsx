@@ -268,6 +268,14 @@ describe("ProjectPanel", () => {
       expect(mocked.projectUpdate).toHaveBeenCalledWith("s1", "db", { op: "setPrefix", prefix: "wc_" });
     });
 
+    it("sends nothing on an Enter that confirms an input method's composition", async () => {
+      await openProjectPage();
+      const prefix = screen.getByRole("textbox", { name: "prefix" });
+      await userEvent.type(prefix, "wc_");
+      fireEvent.keyDown(prefix, { key: "Enter", isComposing: true });
+      expect(mocked.projectUpdate).not.toHaveBeenCalled();
+    });
+
     it("shows the error Rust returns in place of the suggestion", async () => {
       mocked.projectUpdate.mockRejectedValue({ kind: "invalid_input", message: "A prefix must end in an underscore", code: null });
       await openProjectPage();
@@ -1102,6 +1110,14 @@ describe("ProjectPanel", () => {
       const sheet = await openPicker(iconRow());
       await userEvent.type(sheet.getByRole("textbox", { name: "Filter icons" }), "user{Enter}");
       expect(mocked.projectUpdate).toHaveBeenCalledWith("s1", "db", { op: "setIcon", rule: { table: "wc_order_items", icon: "user" } });
+    });
+
+    it("stores nothing on an Enter that confirms an input method's composition", async () => {
+      const sheet = await openPicker(iconRow());
+      const filter = sheet.getByRole("textbox", { name: "Filter icons" });
+      await userEvent.type(filter, "user");
+      fireEvent.keyDown(filter, { key: "Enter", isComposing: true });
+      expect(mocked.projectUpdate).not.toHaveBeenCalled();
     });
 
     it("stores nothing on Enter when no icon matches", async () => {

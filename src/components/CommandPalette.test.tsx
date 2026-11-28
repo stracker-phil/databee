@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -111,6 +111,15 @@ describe("CommandPalette", () => {
       await userEvent.type(openPalette(), "t:wp_posts{Enter}");
       expect(useStore.getState().tabs.at(-1)).toMatchObject({ kind: "table", table: "wp_posts", preview: true });
       expect(useStore.getState().paletteOpen).toBe(false);
+    });
+
+    it("opens nothing on an Enter that confirms an input method's composition", async () => {
+      const tabs = useStore.getState().tabs.length;
+      const search = openPalette();
+      await userEvent.type(search, "t:wp_posts");
+      fireEvent.keyDown(search, { key: "Enter", isComposing: true });
+      expect(useStore.getState().tabs).toHaveLength(tabs);
+      expect(useStore.getState().paletteOpen).toBe(true);
     });
 
     it("opens it pinned on ⌘↵", async () => {

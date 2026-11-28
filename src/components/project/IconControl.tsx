@@ -32,7 +32,7 @@ function IconPicker({ table, ruleName, icon, ctx, onClose }: Props & { ruleName:
   const needle = query.trim().toLowerCase();
   const matches = ICON_NAMES.filter((name) => name.includes(needle));
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === "Enter" && matches.length > 0) set(matches[0]);
+    if (e.key === "Enter" && !e.nativeEvent.isComposing && matches.length > 0) set(matches[0]);
   };
   return (
     <Modal onClose={onClose} variant="panel" className="palette rule-sheet icon-sheet" label={`Icon for ${table}`}>

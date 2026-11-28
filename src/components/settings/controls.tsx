@@ -163,7 +163,7 @@ export function TextField({ label, description, value, onCommit, type = "text", 
             stepTimer.current = setTimeout(() => commit(next), 300);
           }}
           onBlur={() => commit(text)}
-          onKeyDown={(e) => e.key === "Enter" && commit(text)}
+          onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && commit(text)}
         />
         {suffix && <span className="muted">{suffix}</span>}
       </div>

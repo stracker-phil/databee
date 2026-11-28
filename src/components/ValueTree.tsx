@@ -40,6 +40,7 @@ function LeafEditor({ node, onSave, onCancel }: { node: ValueNode; onSave: (v: N
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
           if (e.key === "Enter") submit();
           if (e.key === "Escape") onCancel();
         }}
