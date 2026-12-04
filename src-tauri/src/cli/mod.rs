@@ -1,13 +1,15 @@
 use std::io::BufRead;
 
 use clap::{Parser, Subcommand};
-use url::{Host, Url};
+
+mod connection_url;
 
 use crate::address::{Address, SCHEME};
 use crate::bus;
 use crate::connection::{ConnectionSpec, Secret};
 use crate::ipc::IpcMessage;
 use crate::store::settings::LogLevel;
+use crate::terminal::{Format, QueryCommand};
 
 const DEFAULT_HOST: &str = "127.0.0.1";
 const DEFAULT_USER: &str = "root";
@@ -18,7 +20,7 @@ const DEFAULT_USER: &str = "root";
     version,
     about = "Minimalistic SQL client",
     args_conflicts_with_subcommands = true,
-    after_help = "Examples:\n  databee mysql://wp@127.0.0.1:3306/site --password-env DB_PASS\n  echo secret | databee -u wp -d site --password-stdin\n  databee --socket ~/Library/.../mysqld.sock -u root -d local\n  databee open databee://shop/site/wp_posts/42\n  databee open order 4711 --connection shop\n  databee command view.sidebar\n  databee show\n  databee status --json\n  databee quit\n  claude mcp add databee -- databee mcp"
+    after_help = "Examples:\n  databee mysql://wp@127.0.0.1:3306/site --password-env DB_PASS\n  echo secret | databee -u wp -d site --password-stdin\n  databee --socket ~/Library/.../mysqld.sock -u root -d local\n  databee open databee://shop/site/wp_posts/42\n  databee open order 4711 --connection shop\n  databee command view.sidebar\n  databee show\n  databee status --json\n  databee query -c shop \"SELECT ID, post_title FROM wp_posts LIMIT 5\"\n  echo \"SHOW TABLES\" | databee query -c shop -d wordpress --format json\n  databee quit\n  claude mcp add databee -- databee mcp"
 )]
 struct Args {
     #[command(subcommand)]
@@ -100,6 +102,31 @@ enum CliCommand {
     Focus,
     /// Quit the running DataBee
     Quit,
+    /// Run read-only SQL (SELECT, SHOW, DESCRIBE, EXPLAIN, WITH … SELECT) and print the rows; works
+    /// without the app
+    Query {
+        /// The SQL; read from stdin when left out or `-`
+        sql: Option<String>,
+        /// Connection slug, as `databee connections` lists them (default: the active tab's)
+        #[arg(short, long)]
+        connection: Option<String>,
+        /// Database to run in (default: the active tab's when its connection is used, else the
+        /// connection's own)
+        #[arg(short, long, visible_alias = "db")]
+        database: Option<String>,
+        /// At most this many rows per result (default 200, at most 1000)
+        #[arg(short, long)]
+        limit: Option<u32>,
+        /// Output format (default: table in a terminal, tsv in a pipe)
+        #[arg(short, long, value_enum)]
+        format: Option<Format>,
+    },
+    /// List the saved connections: slug, name, host, port and default database
+    Connections {
+        /// Print them as JSON
+        #[arg(long)]
+        json: bool,
+    },
     /// Whether DataBee runs and its window shows
     Status {
         /// Print `{"running": …, "windowVisible": …}`
@@ -135,6 +162,10 @@ pub enum CliOutcome {
     Quit,
     /// `databee status`: asks the running app, answers itself when none runs.
     Status { json: bool },
+    /// `databee query`: runs read-only SQL in this process and prints the rows.
+    Query(QueryCommand),
+    /// `databee connections`: lists the saved connections without asking the app.
+    Connections { json: bool },
 }
 
 /// Parses the full argv (including the program name).
@@ -163,7 +194,7 @@ where
         }
     };
     if let Some(command) = args.command {
-        return subcommand_outcome(command);
+        return subcommand_outcome(command, stdin);
     }
     let log_level = args.log_level;
     let hidden = args.hidden;
@@ -175,7 +206,7 @@ where
     })
 }
 
-fn subcommand_outcome(command: CliCommand) -> Result<CliOutcome, String> {
+fn subcommand_outcome(command: CliCommand, stdin: &mut dyn BufRead) -> Result<CliOutcome, String> {
     let message = match command {
         CliCommand::Open {
             target,
@@ -217,8 +248,42 @@ fn subcommand_outcome(command: CliCommand) -> Result<CliOutcome, String> {
         CliCommand::Mcp => return Ok(CliOutcome::Mcp),
         CliCommand::Quit => return Ok(CliOutcome::Quit),
         CliCommand::Status { json } => return Ok(CliOutcome::Status { json }),
+        CliCommand::Query {
+            sql,
+            connection,
+            database,
+            limit,
+            format,
+        } => {
+            return Ok(CliOutcome::Query(QueryCommand {
+                sql: query_sql(sql, stdin)?,
+                connection,
+                database,
+                limit,
+                format,
+            }));
+        }
+        CliCommand::Connections { json } => return Ok(CliOutcome::Connections { json }),
     };
     Ok(CliOutcome::Remote { message })
+}
+
+/// The SQL argument, or all of stdin when it is left out or `-`.
+fn query_sql(sql: Option<String>, stdin: &mut dyn BufRead) -> Result<String, String> {
+    let sql = match sql.filter(|s| s != "-") {
+        Some(sql) => sql,
+        None => {
+            let mut sql = String::new();
+            stdin
+                .read_to_string(&mut sql)
+                .map_err(|e| format!("Cannot read SQL from stdin: {e}"))?;
+            sql
+        }
+    };
+    if sql.trim().is_empty() {
+        return Err("No SQL: pass it as an argument or on stdin".into());
+    }
+    Ok(sql)
 }
 
 fn address_target(target: String, has_connection: bool) -> Result<String, String> {
@@ -255,7 +320,7 @@ fn build_launch(
     env: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Option<Launch>, String> {
     let from_url = match &args.url {
-        Some(raw) => Some(parse_url(raw)?),
+        Some(raw) => Some(connection_url::parse_url(raw)?),
         None => None,
     };
     let wants_connection = from_url.is_some()
@@ -305,68 +370,6 @@ fn build_launch(
         password,
         save_password: args.save_password,
     }))
-}
-
-#[derive(Default)]
-struct UrlParts {
-    host: Option<String>,
-    port: Option<u16>,
-    socket: Option<String>,
-    user: Option<String>,
-    database: Option<String>,
-}
-
-fn parse_url(raw: &str) -> Result<(UrlParts, Option<Secret>), String> {
-    let url = Url::parse(raw).map_err(|e| format!("Invalid connection URL: {e}"))?;
-    if !matches!(url.scheme(), "mysql" | "mariadb") {
-        return Err(format!(
-            "Unsupported URL scheme '{}', expected mysql:// or mariadb://",
-            url.scheme()
-        ));
-    }
-    let decode = |s: &str| {
-        percent_decode(s)
-            .map_err(|_| "Connection URL contains invalid percent-encoding".to_string())
-    };
-    let non_empty = |s: String| (!s.is_empty()).then_some(s);
-
-    let user = non_empty(decode(url.username())?);
-    let password = url.password().map(decode).transpose()?.map(Secret::new);
-    let segments: Vec<&str> = url
-        .path_segments()
-        .map(|s| s.filter(|s| !s.is_empty()).collect())
-        .unwrap_or_default();
-    let database = match segments.as_slice() {
-        [] => None,
-        [db] => non_empty(decode(db)?),
-        _ => return Err("Connection URL path must name a single database".into()),
-    };
-    let socket = url
-        .query_pairs()
-        .find(|(k, _)| k == "socket")
-        .and_then(|(_, v)| non_empty(v.into_owned()));
-    let host = url.host().and_then(|h| match h {
-        // `Host::to_string` keeps the brackets, which sqlx can't resolve.
-        Host::Ipv6(addr) => Some(addr.to_string()),
-        other => non_empty(other.to_string()),
-    });
-
-    Ok((
-        UrlParts {
-            host,
-            port: url.port(),
-            socket,
-            user,
-            database,
-        },
-        password,
-    ))
-}
-
-fn percent_decode(s: &str) -> Result<String, std::str::Utf8Error> {
-    percent_encoding::percent_decode_str(s)
-        .decode_utf8()
-        .map(|c| c.into_owned())
 }
 
 fn parse_secret(raw: &str) -> Result<Secret, std::convert::Infallible> {
@@ -833,6 +836,144 @@ mod tests {
             run(&["open", "--help"]).unwrap(),
             CliOutcome::Exit { .. }
         ));
+    }
+
+    fn query_command(sql: &str) -> QueryCommand {
+        QueryCommand {
+            sql: sql.into(),
+            connection: None,
+            database: None,
+            limit: None,
+            format: None,
+        }
+    }
+
+    #[test]
+    fn query_takes_the_sql_argument_with_everything_else_unset() {
+        assert_eq!(
+            run(&["query", "SELECT 1"]).unwrap(),
+            CliOutcome::Query(query_command("SELECT 1"))
+        );
+    }
+
+    #[test]
+    fn query_flags_are_carried_in_every_spelling() {
+        for args in [
+            &[
+                "query", "SELECT 1", "-c", "shop", "-d", "site", "-l", "5", "-f", "json",
+            ][..],
+            &[
+                "query",
+                "SELECT 1",
+                "--connection",
+                "shop",
+                "--database",
+                "site",
+                "--limit",
+                "5",
+                "--format",
+                "json",
+            ],
+            &[
+                "query", "SELECT 1", "-c", "shop", "--db", "site", "-l", "5", "-f", "json",
+            ],
+        ] {
+            assert_eq!(
+                run(args).unwrap(),
+                CliOutcome::Query(QueryCommand {
+                    connection: Some("shop".into()),
+                    database: Some("site".into()),
+                    limit: Some(5),
+                    format: Some(Format::Json),
+                    ..query_command("SELECT 1")
+                }),
+                "{args:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn query_formats_are_table_tsv_and_json() {
+        for (name, format) in [
+            ("table", Format::Table),
+            ("tsv", Format::Tsv),
+            ("json", Format::Json),
+        ] {
+            assert_eq!(
+                run(&["query", "SELECT 1", "--format", name]).unwrap(),
+                CliOutcome::Query(QueryCommand {
+                    format: Some(format),
+                    ..query_command("SELECT 1")
+                }),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn query_without_an_sql_argument_or_with_a_dash_reads_all_of_stdin() {
+        let script = "SELECT ID\nFROM wp_posts\nLIMIT 3\n";
+        for args in [
+            &["query"][..],
+            &["query", "-"],
+            &["query", "-c", "shop", "-"],
+        ] {
+            let CliOutcome::Query(command) = run_with(args, script, &|_| None).unwrap() else {
+                panic!("expected a query for {args:?}")
+            };
+            assert_eq!(command.sql, script, "{args:?}");
+        }
+    }
+
+    #[test]
+    fn query_sql_argument_wins_over_stdin() {
+        let outcome = run_with(&["query", "SELECT 1"], "SELECT 2", &|_| None).unwrap();
+
+        assert_eq!(outcome, CliOutcome::Query(query_command("SELECT 1")));
+    }
+
+    #[test]
+    fn query_with_blank_sql_is_an_error() {
+        for (args, stdin) in [
+            (&["query", ""][..], ""),
+            (&["query", "  \n\t"], ""),
+            (&["query"], ""),
+            (&["query"], " \n\n"),
+            (&["query", "-"], "\t\n"),
+        ] {
+            let err = run_with(args, stdin, &|_| None).unwrap_err();
+
+            assert_eq!(
+                err, "No SQL: pass it as an argument or on stdin",
+                "{args:?} {stdin:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn query_with_an_unknown_format_is_an_error() {
+        let err = run(&["query", "SELECT 1", "--format", "xml"]).unwrap_err();
+
+        assert!(err.contains("xml"), "{err}");
+    }
+
+    #[test]
+    fn connection_flags_cannot_be_mixed_with_query() {
+        assert!(run(&["-H", "x", "query", "SELECT 1"]).is_err());
+    }
+
+    #[test]
+    fn connections_subcommand_lists_the_saved_connections() {
+        for (args, json) in [
+            (&["connections"][..], false),
+            (&["connections", "--json"], true),
+        ] {
+            assert_eq!(
+                run(args).unwrap(),
+                CliOutcome::Connections { json },
+                "{args:?}"
+            );
+        }
     }
 
     #[test]

@@ -1,5 +1,6 @@
-//! The data tools: own connections from the saved connections and the Keychain, the app's
-//! effective rules. Settings, saved connections and projects are read on every call.
+//! Read-only data access for processes other than the app (`databee mcp`, `databee query`): own
+//! connections from the saved connections and the Keychain, the app's effective rules.
+//! Settings, saved connections and projects are read on every call.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -11,7 +12,7 @@ use tokio::sync::Mutex;
 use crate::address::{Address, Target};
 use crate::db::classify::is_read_only;
 use crate::db::dialect::Dialect;
-use crate::db::{BrowsePage, BrowseRequest, Connector, ExecuteResponse, MySqlConnector};
+use crate::db::{BrowsePage, BrowseRequest, CellLimit, Connector, ExecuteResponse, MySqlConnector};
 use crate::document::{self, Document};
 use crate::error::{AppError, AppResult};
 use crate::lens::ResolvedReference;
@@ -37,7 +38,17 @@ pub struct SavedConnection {
     pub database: Option<String>,
 }
 
-pub struct Core {
+pub struct QueryRequest<'a> {
+    pub connection: &'a str,
+    /// Runs in this database instead of the connection's default one.
+    pub database: Option<&'a str>,
+    pub sql: &'a str,
+    pub limit: Option<u32>,
+    /// Long text in full instead of cut at the settings' cell limit.
+    pub full_values: bool,
+}
+
+pub struct Reader {
     config_dir: PathBuf,
     secrets: Arc<dyn SecretStore>,
     connector: Arc<dyn Connector>,
@@ -45,7 +56,7 @@ pub struct Core {
     sessions: Mutex<HashMap<String, Arc<Session>>>,
 }
 
-impl Core {
+impl Reader {
     pub fn new(config_dir: PathBuf, secrets: Arc<dyn SecretStore>) -> Self {
         Self {
             presets: PresetCatalog::open(&config_dir),
@@ -154,25 +165,29 @@ impl Core {
         .await
     }
 
-    pub async fn query(
-        &self,
-        connection: &str,
-        sql: &str,
-        limit: Option<u32>,
-    ) -> AppResult<ExecuteResponse> {
+    pub async fn query(&self, request: QueryRequest<'_>) -> AppResult<ExecuteResponse> {
+        let QueryRequest {
+            connection,
+            database,
+            sql,
+            limit,
+            full_values,
+        } = request;
         // Refused before any connection: no dialect accepts more than the default one does.
         is_read_only(sql, Dialect::MYSQL).map_err(AppError::InvalidInput)?;
         let limit = row_cap(limit) as usize;
         self.with_rules(connection, async |session, sources, settings| {
             is_read_only(sql, session.db.dialect()).map_err(AppError::InvalidInput)?;
+            if let Some(database) = database {
+                session.db.use_database(database).await?;
+            }
+            let cells = if full_values {
+                CellLimit::NONE
+            } else {
+                settings.cell_limit()
+            };
             session
-                .execute(
-                    sql,
-                    limit,
-                    settings.cell_limit(),
-                    settings.query_timeout(),
-                    Some(sources),
-                )
+                .execute(sql, limit, cells, settings.query_timeout(), Some(sources))
                 .await
         })
         .await
@@ -247,8 +262,18 @@ mod tests {
     use serde_json::json;
     use tempfile::{TempDir, tempdir};
 
-    fn core(dir: &TempDir) -> Core {
-        Core::new(dir.path().to_path_buf(), Arc::new(MemoryStore::default()))
+    fn reader(dir: &TempDir) -> Reader {
+        Reader::new(dir.path().to_path_buf(), Arc::new(MemoryStore::default()))
+    }
+
+    fn request<'a>(connection: &'a str, sql: &'a str) -> QueryRequest<'a> {
+        QueryRequest {
+            connection,
+            database: None,
+            sql,
+            limit: None,
+            full_values: false,
+        }
     }
 
     #[test]
@@ -268,13 +293,13 @@ mod tests {
     #[tokio::test]
     async fn writing_sql_is_refused_before_any_connection_is_looked_up() {
         let dir = tempdir().unwrap();
-        let core = core(&dir);
+        let reader = reader(&dir);
 
         for (sql, statement) in [
             ("UPDATE t SET a=1", "UPDATE t SET a=1"),
             ("SELECT 1; DELETE FROM t", "DELETE FROM t"),
         ] {
-            let err = core.query("nope", sql, None).await.err().unwrap();
+            let err = reader.query(request("nope", sql)).await.err().unwrap();
 
             assert!(
                 matches!(&err, AppError::InvalidInput(m) if m.starts_with(&format!("`{statement}` is not read-only"))),
@@ -305,7 +330,7 @@ mod tests {
         )
         .unwrap();
 
-        let listed = serde_json::to_value(core(&dir).connections()).unwrap();
+        let listed = serde_json::to_value(reader(&dir).connections()).unwrap();
 
         assert_eq!(
             listed,
@@ -320,21 +345,21 @@ mod tests {
     fn no_saved_connections_list_as_empty() {
         let dir = tempdir().unwrap();
 
-        assert!(core(&dir).connections().is_empty());
+        assert!(reader(&dir).connections().is_empty());
     }
 
     #[tokio::test]
     async fn an_unknown_connection_slug_fails_with_the_hint_to_list_them() {
         let dir = tempdir().unwrap();
-        let core = core(&dir);
+        let reader = reader(&dir);
         let expected = AppError::InvalidInput(
             "No saved connection is named `nope`; `connections` lists them".into(),
         );
 
-        let document = core.document("databee://nope/db/t/1").await.err();
-        let rows = core.rows("databee://nope/db/t", None).await.err();
-        let references = core.references("nope", "db").await.err();
-        let query = core.query("nope", "SELECT 1", None).await.err();
+        let document = reader.document("databee://nope/db/t/1").await.err();
+        let rows = reader.rows("databee://nope/db/t", None).await.err();
+        let references = reader.references("nope", "db").await.err();
+        let query = reader.query(request("nope", "SELECT 1")).await.err();
 
         for err in [document, rows, references, query] {
             assert_eq!(err, Some(expected.clone()));
@@ -345,7 +370,7 @@ mod tests {
     async fn a_malformed_address_is_invalid_input() {
         let dir = tempdir().unwrap();
 
-        let err = core(&dir).document("not an address").await.err();
+        let err = reader(&dir).document("not an address").await.err();
 
         assert!(matches!(err, Some(AppError::InvalidInput(_))), "{err:?}");
     }
@@ -355,6 +380,7 @@ mod tests {
 mod server_tests {
     use super::*;
     use crate::connection::Secret;
+    use crate::db::Cell;
     use crate::secrets::MemoryStore;
     use crate::test_support::{servers, spec};
     use crate::value::{KeyPart, Provenance, RowKey};
@@ -366,7 +392,7 @@ mod server_tests {
     /// its password lives in a `MemoryStore`.
     struct Rig {
         _dir: TempDir,
-        core: Core,
+        reader: Reader,
         slug: String,
         server: String,
     }
@@ -390,7 +416,7 @@ mod server_tests {
         let secrets = MemoryStore::default();
         secrets.set(&spec.account(), &Secret::new("root")).unwrap();
         Rig {
-            core: Core::new(dir.path().to_path_buf(), Arc::new(secrets)),
+            reader: Reader::new(dir.path().to_path_buf(), Arc::new(secrets)),
             _dir: dir,
             slug,
             server: format!("{host}:{port}"),
@@ -406,7 +432,7 @@ mod server_tests {
     async fn a_document_value_carries_its_table_column_and_key() {
         for rig in rigs() {
             let document = rig
-                .core
+                .reader
                 .document(&format!("databee://{}/{DB}/wp_users/12", rig.slug))
                 .await
                 .unwrap_or_else(|e| panic!("{}: {e:?}", rig.server));
@@ -442,7 +468,7 @@ mod server_tests {
                 let address = format!("databee://{}/{DB}/{suffix}", rig.slug);
                 let shown = Address::parse(&address).unwrap();
 
-                let err = rig.core.rows(&address, None).await.err();
+                let err = rig.reader.rows(&address, None).await.err();
 
                 assert_eq!(
                     err,
@@ -480,12 +506,12 @@ mod server_tests {
             );
 
             let all = rig
-                .core
+                .reader
                 .rows(&address, None)
                 .await
                 .unwrap_or_else(|e| panic!("{}: {e:?}", rig.server));
             let limited = rig
-                .core
+                .reader
                 .rows(&address, Some(2))
                 .await
                 .unwrap_or_else(|e| panic!("{}: {e:?}", rig.server));
@@ -508,7 +534,7 @@ mod server_tests {
             let address = format!("databee://{}/{DB}/wp_users/12", rig.slug);
 
             let page = rig
-                .core
+                .reader
                 .rows(&address, None)
                 .await
                 .unwrap_or_else(|e| panic!("{}: {e:?}", rig.server));
@@ -528,7 +554,7 @@ mod server_tests {
         for rig in rigs() {
             let address = format!("databee://{}/{DB}/wp_term_relationships/123", rig.slug);
 
-            let err = rig.core.rows(&address, None).await.err();
+            let err = rig.reader.rows(&address, None).await.err();
 
             assert_eq!(
                 err,
@@ -546,7 +572,7 @@ mod server_tests {
     async fn references_name_the_tables_they_connect_and_their_source() {
         for rig in rigs() {
             let references = rig
-                .core
+                .reader
                 .references(&rig.slug, DB)
                 .await
                 .unwrap_or_else(|e| panic!("{}: {e:?}", rig.server));
@@ -567,7 +593,7 @@ mod server_tests {
     async fn find_returns_the_palette_hits_with_their_sections_and_sources() {
         for rig in rigs() {
             let hits = rig
-                .core
+                .reader
                 .find(&rig.slug, DB, "#4711")
                 .await
                 .unwrap_or_else(|e| panic!("{}: {e:?}", rig.server));
@@ -597,9 +623,79 @@ mod server_tests {
     #[ignore]
     async fn find_returns_no_hits_for_input_only_the_page_answers() {
         for rig in rigs() {
-            let hits = rig.core.find(&rig.slug, DB, "t:orders").await;
+            let hits = rig.reader.find(&rig.slug, DB, "t:orders").await;
 
             assert_eq!(hits, Ok(Vec::new()), "{}", rig.server);
+        }
+    }
+
+    fn request<'a>(connection: &'a str, sql: &'a str) -> QueryRequest<'a> {
+        QueryRequest {
+            connection,
+            database: None,
+            sql,
+            limit: None,
+            full_values: false,
+        }
+    }
+
+    async fn first_cell(rig: &Rig, request: QueryRequest<'_>) -> Cell {
+        let response = rig
+            .reader
+            .query(request)
+            .await
+            .unwrap_or_else(|e| panic!("{}: {e:?}", rig.server));
+        response.results[0].rows[0][0].clone()
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn a_query_runs_in_the_requested_database_else_in_the_connections_default() {
+        for rig in rigs() {
+            let default = first_cell(&rig, request(&rig.slug, "SELECT DATABASE()")).await;
+            let chosen = first_cell(
+                &rig,
+                QueryRequest {
+                    database: Some("wp_write"),
+                    ..request(&rig.slug, "SELECT DATABASE()")
+                },
+            )
+            .await;
+
+            assert_eq!(default, Cell::Text(DB.into()), "{}", rig.server);
+            assert_eq!(chosen, Cell::Text("wp_write".into()), "{}", rig.server);
+        }
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn long_text_is_cut_at_the_cell_limit_unless_full_values_are_requested() {
+        let long = 20_000;
+        let limit = Settings::default().max_cell_chars as usize;
+        assert!(long > limit);
+        for rig in rigs() {
+            let sql = "SELECT REPEAT('x', 20000)";
+
+            let cut = first_cell(&rig, request(&rig.slug, sql)).await;
+            let full = first_cell(
+                &rig,
+                QueryRequest {
+                    full_values: true,
+                    ..request(&rig.slug, sql)
+                },
+            )
+            .await;
+
+            assert_eq!(
+                cut,
+                Cell::LongText {
+                    len: long as u64,
+                    preview: "x".repeat(limit)
+                },
+                "{}",
+                rig.server
+            );
+            assert_eq!(full, Cell::Text("x".repeat(long)), "{}", rig.server);
         }
     }
 
@@ -607,10 +703,16 @@ mod server_tests {
     #[ignore]
     async fn read_only_sql_runs_and_writing_sql_never_reaches_the_server() {
         for rig in rigs() {
-            let ok = rig.core.query(&rig.slug, "SELECT 1", Some(1)).await;
+            let ok = rig
+                .reader
+                .query(QueryRequest {
+                    limit: Some(1),
+                    ..request(&rig.slug, "SELECT 1")
+                })
+                .await;
             let refused = rig
-                .core
-                .query(&rig.slug, "DELETE FROM wp_users", None)
+                .reader
+                .query(request(&rig.slug, "DELETE FROM wp_users"))
                 .await
                 .err();
 

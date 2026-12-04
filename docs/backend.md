@@ -11,7 +11,7 @@ layer and the Stage hook each have their own page.
    and `create_private_dir` (`store/json_file.rs`) makes it mode 0700. This happens before Tauri starts, because the CLI and the
    socket need the path first. The CLI reads `default_port` with `Settings::peek`, which never quarantines a
    corrupt file.
-2. **CLI.** `cli::parse` returns one of six outcomes:
+2. **CLI.** `cli::parse` returns one of eight outcomes:
    - `Exit`: `--help` or `--version`.
    - `Run { launch, log_level, hidden }`: an `IpcMessage::Launch` with a connection, or `Activate` without one.
      `databee show` and `databee focus` are the same as a bare launch. The main window is declared
@@ -19,6 +19,10 @@ layer and the Stage hook each have their own page.
      only sends `Status`, so the running app stays as it is.
    - `Mcp`: `databee mcp` serves MCP on stdio through `mcp::run` and exits with its code, before any
      socket handoff, instance lock or Tauri ([below](#mcp-server)).
+   - `Query(QueryCommand)`: `databee query` runs read-only SQL in this process through `terminal::run_query`
+     and exits with its code, also before any handoff or lock ([below](#sql-from-the-terminal)).
+   - `Connections { json }`: `databee connections [--json]` prints the saved connections
+     (`terminal::connections`) and exits 0, without asking the app.
    - `Quit`: `databee quit` forwards `IpcMessage::Quit` one-way (the app exits before it could reply) and
      exits 0, or 2 ("DataBee is not running"). The app calls `AppHandle::exit`, so the history is flushed as
      on a menu quit.
@@ -225,6 +229,9 @@ connects, through `openFromOutside` in `src/state/outside.ts`).
     page resolves in that connection's session (default: the active one) through `document`;
   - `--background` on `open`: no focus change; otherwise the window comes to the front;
   - `databee mcp`: the MCP server on stdio ([below](#mcp-server));
+  - `databee query [SQL] [-c slug] [-d database] [-l limit] [-f table|tsv|json]` and `databee connections
+    [--json]`: read-only SQL on stdout ([below](#sql-from-the-terminal)); the SQL comes from stdin when the
+    argument is left out or `-`, and empty SQL is a usage error;
   - `databee command <command-id>`: runs a command of the catalog (`bus::run`): a Rust command runs in Rust,
     also with the window hidden; a page command goes to the page (`runMenuCommand`, so it runs only in its
     active scope, and an open dialog or the palette blocks it). Unknown ids fail before anything is sent;
@@ -320,7 +327,7 @@ Each build has its own scheme, data folder, socket and lock
 installs no logger, so stdout carries only JSON-RPC. `cli::parse`'s stdin lock is released before `run`
 starts (`lib.rs` binds the outcome first): tokio's stdin would block on it otherwise.
 
-- **Data tools** (`mcp/data.rs` `Core`) run in the MCP process:
+- **Data tools** (`reader.rs` `Reader`, shared with `databee query`) run in the MCP process:
   - Connections come from the saved connections (`RecentsStore`, read on every call), one detached session
     per slug, connected on first use and again when the saved spec changed, with `session::open_detached`.
     That uses the Keychain password and never touches `connections.json` or the history.
@@ -353,6 +360,28 @@ starts (`lib.rs` binds the outcome first): tokio's stdin would block on it other
   (e.g. `target/debug/databee`), macOS shows its "wants to use your confidential information" dialog once
   per item, as it does for the app. The lookup waits on a blocking thread until it is answered; after "Deny"
   no password is sent, and the tool's error says why the login failed.
+
+### SQL from the terminal
+
+`src-tauri/src/terminal/` ([ADR 0050](adr/0050-the-cli-runs-read-only-sql-on-its-own.md)) runs `databee query`
+in the calling process, like `databee mcp`: no Tauri, no window, no instance lock.
+
+- **Target** (`resolve_target`): `--connection` and `--database` when given. Without `--connection` it asks the
+  running app for the active tab (`IpcMessage::Current`) and takes the address's connection and database
+  (`--database` still wins). No app or no tab is a usage error that names `--connection`.
+- **Run:** `Reader::query` with a `QueryRequest`: `is_read_only` before any connection, then
+  `use_database` when a database is set, the settings' query timeout, at most `--limit` rows per result
+  (`reader::row_cap`: default 200, at most 1000) and values in full (`full_values`, `CellLimit::NONE`).
+  Binary cells print their 16-byte hex preview (`0x…`, with the length when cut).
+- **Output** (`printout`, `format.rs`): `table` (aligned under a header, then `N rows`; the default when
+  stdout is a terminal), `tsv` (a header line, tab-separated rows, `\t` `\n` `\r` `\\` escaped, `NULL` for
+  NULL; the default in a pipe) or `json` (an array of row objects per result, one per line; integers as
+  numbers, decimals as strings). Each result that returns rows prints; a cut result adds a note on
+  stderr. A closed stdout (`| head`) is ignored.
+- **Exit codes:** 0 ok; 1 a connection or query error, or a later statement of a script failed (the earlier
+  results print first); 2 a usage error.
+- `databee connections` lists `Reader::connections` (slug, name, host or socket, port, database; tab-separated,
+  or `--json`).
 
 ### Requests the page answers
 

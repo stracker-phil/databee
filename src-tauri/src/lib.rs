@@ -23,6 +23,7 @@ mod mcp;
 mod menu;
 mod pending;
 mod query;
+mod reader;
 mod readout;
 mod remote;
 mod rules;
@@ -39,6 +40,7 @@ mod statement_counts;
 mod store;
 mod supervise;
 mod table_check;
+mod terminal;
 #[cfg(any(test, debug_assertions, feature = "test-util"))]
 pub mod test_support;
 mod value;
@@ -201,6 +203,13 @@ pub fn run() {
             fail("DataBee is not running");
         }
         Ok(CliOutcome::Status { json }) => instance::status(&socket, json),
+        Ok(CliOutcome::Query(command)) => {
+            std::process::exit(terminal::run_query(&config_dir, &socket, command))
+        }
+        Ok(CliOutcome::Connections { json }) => {
+            print!("{}", terminal::connections(&config_dir, json));
+            std::process::exit(0);
+        }
         Ok(CliOutcome::Remote { message }) => {
             instance::ask(&socket, &message);
             if !matches!(message, IpcMessage::Open { .. }) {

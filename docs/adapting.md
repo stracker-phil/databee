@@ -46,10 +46,10 @@ own identity and data ([ADR 0028](adr/0028-debug-build-is-a-separate-app-with-de
 |---|---|---|
 | Product name (window title, bundle `DataBee.app`, app menu) | `src-tauri/tauri.conf.json` `productName` and window `title`; `menu.rs`; `index.html`; `Toolbar.tsx`; `stage/mod.rs` `NAME` and `stage/windows.rs` (`Window::Main` title); `mcp/mod.rs` `INSTRUCTIONS`; `productName` in `tauri.debug.conf.json` ("DataBee (Debug)"); `lib.rs` `APP_NAME`; the `DataBee.app` and `DataBee (Debug).app` paths in `scripts/install.sh`, `scripts/stop-app.sh` and `scripts/dev/launch.sh`; the window owner `"DataBee (Debug)"` in `scripts/dev/screenshot.sh`; the certificate name "DataBee Local Signing" and `DATABEE_SIGN_IDENTITY` in `scripts/create-signing-cert.sh` and `scripts/sign-app.sh` | Also in user-facing strings: `mcp/ui.rs` `NOT_RUNNING`, the errors and status lines in `lib.rs`, `instance.rs`, `ipc.rs` and `remote.rs`, `src/lib/address.ts` ("Not a DataBee address"), the intros in `settings/pages.tsx` and `src/stage/install.ts`, `src/stage/PresentationsPage.tsx` |
 | Bundle identifier `com.philippstracker.databee` | `tauri.conf.json` `identifier`; `lib.rs` `IDENTIFIER`; `scripts/dev/js.sh` (socket path); `tauri.debug.conf.json` (`.debug`); `scripts/install.sh` and `scripts/dev/launch.sh` (`sign-app.sh` arguments) | Also names the config dir and the log dir, per build. Changing it starts with empty settings. |
-| Binary and CLI command `databee` | Cargo package `name` in `src-tauri/Cargo.toml`; `cli.rs` `name` and `after_help`; `scripts/install.sh`; `scripts/stop-app.sh`; `scripts/dev/launch.sh`; the MCP server name in `mcp/mod.rs` (`get_info`) | The Rust lib is `databee_lib`, also used by `main.rs` and `tests/` |
+| Binary and CLI command `databee` | Cargo package `name` in `src-tauri/Cargo.toml`; `cli/mod.rs` `name` and `after_help`; `scripts/install.sh`; `scripts/stop-app.sh`; `scripts/dev/launch.sh`; the MCP server name in `mcp/mod.rs` (`get_info`) | The Rust lib is `databee_lib`, also used by `main.rs` and `tests/` |
 | Keychain service `"databee"` | `secrets/keychain.rs` `SERVICE` | Changing it loses saved passwords |
 | Socket file `databee.sock`, lock file `databee.lock` | `lib.rs` (the socket), `instance.rs` `LOCK_NAME`, `scripts/dev/js.sh` (the debug socket) | Inside each build's config dir |
-| Address scheme `databee://` | `src-tauri/src/address/mod.rs` `SCHEME`; `src/lib/address.ts` `SCHEME`; `src/test/fixtures/addresses.json`; spelled out in `palette/parse.ts` (`Prefix`, `PREFIXES`), `palette/usePaletteItems.ts`, `palette/PaletteList.tsx` `PREFIX_HINTS`, `CommandPalette.tsx`, `settings/ConnectionSlugs.tsx`, `mcp/mod.rs` `INSTRUCTIONS` and tool descriptions, `cli.rs` `after_help` | Copied and saved addresses stop parsing when it changes |
+| Address scheme `databee://` | `src-tauri/src/address/mod.rs` `SCHEME`; `src/lib/address.ts` `SCHEME`; `src/test/fixtures/addresses.json`; spelled out in `palette/parse.ts` (`Prefix`, `PREFIXES`), `palette/usePaletteItems.ts`, `palette/PaletteList.tsx` `PREFIX_HINTS`, `CommandPalette.tsx`, `settings/ConnectionSlugs.tsx`, `mcp/mod.rs` `INSTRUCTIONS` and tool descriptions, `cli/mod.rs` `after_help` | Copied and saved addresses stop parsing when it changes |
 | Deep-link URL scheme `databee` (debug: `databee-debug`) | `tauri.conf.json` and `tauri.debug.conf.json` `plugins.deep-link.desktop.schemes` (the bundler writes it into `Info.plist`); `lib.rs` `LINK_SCHEME` | Keep the release scheme equal to the address scheme, or links stop opening. `deep_link.rs` reads a link in the build's scheme as a `databee://` address |
 | Env vars `DATABEE_*` | `dev.rs`, `scripts/dev/launch.sh`, `scripts/sign-app.sh` (`DATABEE_SIGN_IDENTITY`), tests | |
 | Window events `databee:*`, `window.databee` | `src/commands/index.ts` (`EVENTS`), `src/commands/values.ts` (`EDIT_VALUE_EVENT`), `src/main.tsx`, the dev scripts | Internal only |
@@ -68,6 +68,7 @@ when `Cargo.toml` adds one. A new host or listener needs an ADR and a row here.
 | `127.0.0.1:27184` (debug `27185`), HTTP | in, loopback only | the Stage presentation API ([stage.md](stage.md)) | `stage/mod.rs` `bind`, `stage/settings.rs` `STAGE_PORT` |
 | none: Unix socket `databee.sock` in the config dir | in, local | single instance, CLI and `scripts/dev/js.sh` | `ipc.rs`, `instance.rs` |
 | none: stdio | in, local | `databee mcp` | `mcp/` |
+| none: stdout | out, local | `databee query`, `databee connections` | `terminal/` |
 
 ## Platform-specific code
 
@@ -117,7 +118,7 @@ can do all of this:
 
 `src-tauri/src/db/<engine>/mod.rs` implementing `Database`; an engine field on `Dialect`; a `kind` on
 `ConnectionSpec`; one arm in `db::MySqlConnector` (or a connector that picks the engine by `kind`), which is
-constructed in `state.rs` (`AppState`) and `mcp/data.rs` (`Core`). Nothing in `rules/` changes. Details:
+constructed in `state.rs` (`AppState`) and `reader.rs` (`Reader`). Nothing in `rules/` changes. Details:
 [database.md](database.md#adding-another-database-engine).
 
 ### Swap the secret store

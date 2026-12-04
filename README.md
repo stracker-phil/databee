@@ -132,6 +132,20 @@ databee quit                                              # quit DataBee
 Closing the window (⌘W, the red light) hides it; DataBee keeps running until you quit it (⌘Q or `databee quit`),
 and clicking its Dock icon shows the window again. `databee --hidden` starts it without showing the window.
 
+Read-only SQL prints to stdout, with or without the app running:
+
+```sh
+databee connections                                       # the saved connections and their slugs
+databee query -c shop "SELECT ID, post_title FROM wp_posts LIMIT 5"
+databee query "SHOW TABLES"                               # default: the active tab's connection and database
+echo "SELECT option_value FROM wp_options WHERE option_name = 'siteurl'" | databee query -c shop -d wordpress
+databee query -c shop -f json "SELECT * FROM wp_users" | jq '.[].user_email'
+```
+
+`query` accepts SELECT, SHOW, DESCRIBE, EXPLAIN and WITH … SELECT; anything else is refused before it reaches the
+server. It prints a table in a terminal and tab-separated values in a pipe (`-f table|tsv|json`), at most 200 rows
+per result (`-l` raises it up to 1000), and connects like the MCP server (saved connections, Keychain).
+
 DataBee takes the password from the first source that has one:
 1. `--password`, `--password-stdin` or `--password-env`;
 2. the URL;

@@ -1,7 +1,6 @@
 //! `databee mcp`: a read-only MCP server on stdio (ADR 0025), built on `rmcp`. It never starts
 //! Tauri or opens a window; stdout carries only JSON-RPC.
 
-mod data;
 mod ui;
 
 use std::path::{Path, PathBuf};
@@ -15,8 +14,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::address::Address;
 use crate::ipc::IpcMessage;
+use crate::reader::{QueryRequest, Reader};
 use crate::secrets::SecretStore;
-use data::Core;
 
 const INSTRUCTIONS: &str = "Read-only access to the databases saved in DataBee, a SQL client for \
 local MySQL/MariaDB development. Addresses look like \
@@ -91,7 +90,7 @@ pub struct CommandArgs {
 
 #[derive(Clone)]
 pub struct DataBeeServer {
-    core: Arc<Core>,
+    reader: Arc<Reader>,
     socket: PathBuf,
 }
 
@@ -116,27 +115,27 @@ impl ServerHandler for DataBeeServer {
 
 #[tool_router]
 impl DataBeeServer {
-    pub fn new(core: Arc<Core>, socket: PathBuf) -> Self {
-        Self { core, socket }
+    pub fn new(reader: Arc<Reader>, socket: PathBuf) -> Self {
+        Self { reader, socket }
     }
 
     #[tool(
         description = "The saved connections: slug (the first part of an address), name, host, port and default database"
     )]
     async fn connections(&self) -> Result<String, String> {
-        json(&self.core.connections())
+        json(&self.reader.connections())
     }
 
     #[tool(
         description = "The document of a row address: its own columns, meta rows, rows that reference it, patterns and events, each value with its provenance"
     )]
     async fn document(&self, Parameters(args): Parameters<AddressArgs>) -> Result<String, String> {
-        answer(self.core.document(&args.address).await)
+        answer(self.reader.document(&args.address).await)
     }
 
     #[tool(description = "The rows of a table address (with its column filter) or a row address")]
     async fn rows(&self, Parameters(args): Parameters<RowsArgs>) -> Result<String, String> {
-        answer(self.core.rows(&args.address, args.limit).await)
+        answer(self.reader.rows(&args.address, args.limit).await)
     }
 
     #[tool(
@@ -144,8 +143,14 @@ impl DataBeeServer {
     )]
     async fn query(&self, Parameters(args): Parameters<QueryArgs>) -> Result<String, String> {
         answer(
-            self.core
-                .query(&args.connection, &args.sql, args.limit)
+            self.reader
+                .query(QueryRequest {
+                    connection: &args.connection,
+                    database: None,
+                    sql: &args.sql,
+                    limit: args.limit,
+                    full_values: false,
+                })
                 .await,
         )
     }
@@ -157,7 +162,11 @@ impl DataBeeServer {
         &self,
         Parameters(args): Parameters<ReferencesArgs>,
     ) -> Result<String, String> {
-        answer(self.core.references(&args.connection, &args.database).await)
+        answer(
+            self.reader
+                .references(&args.connection, &args.database)
+                .await,
+        )
     }
 
     #[tool(
@@ -165,7 +174,7 @@ impl DataBeeServer {
     )]
     async fn find(&self, Parameters(args): Parameters<FindArgs>) -> Result<String, String> {
         answer(
-            self.core
+            self.reader
                 .find(&args.connection, &args.database, &args.query)
                 .await,
         )
@@ -226,8 +235,8 @@ pub fn run(config_dir: &Path, socket: PathBuf) -> i32 {
         }
     };
     let secrets: Arc<dyn SecretStore> = crate::secrets::app_store();
-    let core = Arc::new(Core::new(config_dir.to_path_buf(), secrets));
-    let server = DataBeeServer::new(core, socket);
+    let reader = Arc::new(Reader::new(config_dir.to_path_buf(), secrets));
+    let server = DataBeeServer::new(reader, socket);
     runtime.block_on(async move {
         let service = match server.serve(rmcp::transport::stdio()).await {
             Ok(service) => service,
@@ -269,8 +278,8 @@ mod tests {
     ];
 
     fn server(dir: &TempDir) -> DataBeeServer {
-        let core = Core::new(dir.path().to_path_buf(), Arc::new(MemoryStore::default()));
-        DataBeeServer::new(Arc::new(core), dir.path().join("none.sock"))
+        let reader = Reader::new(dir.path().to_path_buf(), Arc::new(MemoryStore::default()));
+        DataBeeServer::new(Arc::new(reader), dir.path().join("none.sock"))
     }
 
     #[test]

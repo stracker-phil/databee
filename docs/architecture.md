@@ -84,13 +84,15 @@ These rules hold everywhere in the code. Keep them when you change things.
 src-tauri/                 Rust crate `databee` (lib `databee_lib`)
   src/lib.rs               startup, plugin setup, command registration, run loop
   src/address/             addresses: parse, format, resolve against a session
-  src/cli.rs ipc.rs        argv parsing, single-instance socket
+  src/cli/ ipc.rs          argv parsing (connection URLs in cli/connection_url.rs), single-instance socket
   src/instance.rs          hand-off to a running instance, instance lock
   src/launch.rs            queue of launch requests + one-shot passwords
   src/remote.rs            requests the page answers (open, command, current), by id with a timeout
   src/pending.rs           PendingReplies: requests waiting for the reply with their id (remote::Bridge, Stage hub)
   src/deep_link.rs         databee:// links from other apps
   src/mcp/                 `databee mcp`: the read-only MCP server (rmcp, stdio), headless
+  src/reader.rs            Reader: read-only data access outside the app (MCP, `databee query`)
+  src/terminal/            `databee query` and `databee connections`: SQL results on stdout
   src/state.rs             AppState
   src/session/             open sessions: Session (mod.rs), open/close and passwords (open.rs), the registry
                            (registry.rs), per-session module data (extensions.rs)
