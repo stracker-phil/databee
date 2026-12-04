@@ -32,7 +32,9 @@ layer and the Stage hook each have their own page.
    - `Remote { message }`: a subcommand (`open`, `command`) for the running app. `instance::ask`
      sends it as a request and exits with its reply. With no instance running, `command` exits 2 ("DataBee
      is not running") and `open` starts the app with the open queued.
-   - An error: it becomes `IpcMessage::Error`, and the app shows it.
+   - An error (an unknown command, flag or value, or text that is neither a command nor a `mysql://` URL):
+     `run` prints `error: <message>` and the help of the subcommand the argv names (`cli::help_for`, else the
+     top-level help) to stderr and exits 2. The app never starts for it.
 3. **Single-instance handoff.** `instance::forward` sends the message to a running instance with `ipc::try_forward` (see
    [below](#cli-and-single-instance-handoff)). Only when no instance listens does startup continue, after
    taking the instance lock (`instance::forward_or_lock`, `instance.rs`). Each build has its own socket and

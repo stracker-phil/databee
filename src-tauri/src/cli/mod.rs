@@ -1,6 +1,6 @@
 use std::io::BufRead;
 
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, Parser, Subcommand};
 
 mod connection_url;
 
@@ -189,7 +189,7 @@ where
                         message: e.to_string(),
                     })
                 }
-                _ => Err(e.to_string()),
+                _ => Err(error_line(&e)),
             };
         }
     };
@@ -204,6 +204,43 @@ where
         log_level,
         hidden,
     })
+}
+
+/// Clap's message without its `error:` prefix and usage lines; `help_for` prints the full help.
+fn error_line(e: &clap::Error) -> String {
+    let text = e.to_string();
+    let text = text.strip_prefix("error: ").unwrap_or(&text);
+    let end = ["\n\nUsage:", "\n\nFor more information"]
+        .iter()
+        .filter_map(|marker| text.find(marker))
+        .min()
+        .unwrap_or(text.len());
+    text[..end].trim_end().to_string()
+}
+
+/// The help of the subcommand that `args` names, else the top-level help.
+pub fn help_for<I, S>(args: I) -> String
+where
+    I: IntoIterator<Item = S>,
+    S: Into<std::ffi::OsString>,
+{
+    let mut command = Args::command();
+    command.build();
+    let words: Vec<String> = args
+        .into_iter()
+        .skip(1)
+        .filter_map(|arg| arg.into().into_string().ok())
+        .collect();
+    let subcommand = words.iter().find_map(|word| {
+        command
+            .get_subcommands()
+            .find(|sub| sub.get_name() == word)
+            .map(|sub| sub.get_name().to_string())
+    });
+    match subcommand.and_then(|name| command.find_subcommand_mut(&name).cloned()) {
+        Some(mut sub) => sub.render_help().to_string(),
+        None => command.render_help().to_string(),
+    }
 }
 
 fn subcommand_outcome(command: CliCommand, stdin: &mut dyn BufRead) -> Result<CliOutcome, String> {
@@ -411,6 +448,81 @@ mod tests {
                 launch: Some(l), ..
             } => l,
             other => panic!("expected a launch, got {other:?}"),
+        }
+    }
+
+    fn assert_bare_error(message: &str, args: &[&str]) {
+        for stripped in ["error:", "Usage:", "For more information"] {
+            assert!(
+                !message.contains(stripped),
+                "{args:?} left {stripped:?} in {message:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn unknown_flags_name_the_flag_without_clap_boilerplate() {
+        for (args, flag) in [
+            (&["query", "--bogus"][..], "--bogus"),
+            (&["--nope"][..], "--nope"),
+        ] {
+            let message = run(args).unwrap_err();
+            assert!(message.contains(flag), "{args:?}: {message:?}");
+            assert_bare_error(&message, args);
+        }
+    }
+
+    #[test]
+    fn invalid_option_value_names_the_value_without_clap_boilerplate() {
+        let args = ["query", "-f", "xml", "SELECT"];
+        let message = run(&args).unwrap_err();
+        assert!(message.contains("xml"), "{message:?}");
+        assert_bare_error(&message, &args);
+    }
+
+    #[test]
+    fn mistyped_subcommand_is_neither_a_command_nor_a_url() {
+        assert_eq!(
+            run(&["quiet"]).unwrap_err(),
+            "`quiet` is neither a command nor a connection URL"
+        );
+    }
+
+    #[test]
+    fn help_for_a_subcommand_is_that_subcommands_help() {
+        for (args, about, usage) in [
+            (
+                &["databee", "query", "--bogus"][..],
+                "Run read-only SQL",
+                "Usage: databee query",
+            ),
+            (
+                &["databee", "open", "--nope"][..],
+                "Open an address",
+                "Usage: databee open",
+            ),
+            (
+                &["databee", "command"][..],
+                "Run a command of the running DataBee",
+                "Usage: databee command",
+            ),
+        ] {
+            let help = help_for(args.iter().copied());
+            assert!(help.starts_with(about), "{args:?}: {help}");
+            assert!(help.contains(usage), "{args:?}: {help}");
+            assert!(!help.contains("Commands:"), "{args:?}: {help}");
+        }
+    }
+
+    #[test]
+    fn help_for_without_a_known_subcommand_is_the_top_level_help() {
+        for args in [&["databee", "quiet"][..], &["databee"][..]] {
+            let help = help_for(args.iter().copied());
+            assert!(
+                help.contains("Usage: databee [OPTIONS] [URL]"),
+                "{args:?}: {help}"
+            );
+            assert!(help.contains("Commands:"), "{args:?}: {help}");
         }
     }
 

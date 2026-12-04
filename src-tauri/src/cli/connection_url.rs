@@ -12,6 +12,9 @@ pub(super) struct UrlParts {
 }
 
 pub(super) fn parse_url(raw: &str) -> Result<(UrlParts, Option<Secret>), String> {
+    if !raw.contains("://") {
+        return Err(format!("`{raw}` is neither a command nor a connection URL"));
+    }
     let url = Url::parse(raw).map_err(|e| format!("Invalid connection URL: {e}"))?;
     if !matches!(url.scheme(), "mysql" | "mariadb") {
         return Err(format!(

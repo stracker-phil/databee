@@ -218,14 +218,9 @@ pub fn run() {
             (message, None, false)
         }
         Err(message) => {
-            eprintln!("{message}");
-            (IpcMessage::Error { message }, None, false)
+            eprintln!("error: {message}\n\n{}", cli::help_for(std::env::args_os()));
+            std::process::exit(2);
         }
-    };
-    let exit_code = if matches!(message, IpcMessage::Error { .. }) {
-        2
-    } else {
-        0
     };
 
     // `--hidden` leaves a running instance alone: it only asks for the status.
@@ -234,7 +229,7 @@ pub fn run() {
     } else {
         &message
     };
-    let _instance_lock = instance::forward_or_lock(&config_dir, &socket, forwarded, exit_code);
+    let _instance_lock = instance::forward_or_lock(&config_dir, &socket, forwarded, 0);
 
     let mut state = AppState::open(&config_dir, secrets::app_store());
     #[cfg(debug_assertions)]
