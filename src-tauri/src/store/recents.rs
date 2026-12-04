@@ -47,10 +47,22 @@ fn taken_slugs<'a>(items: &'a [RecentConnection], except_identity: &str) -> Vec<
         .collect()
 }
 
-/// The slug a known connection has, else its default, unique among the others.
+/// The same named connection on another port or socket: DDEV and Docker pick a new port on every
+/// restart, and the slug, which keys the connection's projects, must survive that.
+fn moved(saved: &ConnectionSpec, spec: &ConnectionSpec) -> bool {
+    spec.name.is_some()
+        && saved.name == spec.name
+        && saved.user == spec.user
+        && saved.host == spec.host
+        && saved.database == spec.database
+}
+
+/// The slug a known connection has, else that of its most recent moved entry, else its default,
+/// unique among the others.
 fn resolve_slug(items: &[RecentConnection], spec: &ConnectionSpec, identity: &str) -> String {
-    match items.iter().find(|r| r.identity == identity) {
-        Some(known) => known.slug.clone(),
+    let known = items.iter().find(|r| r.identity == identity);
+    match known.or_else(|| items.iter().find(|r| moved(&r.spec, spec))) {
+        Some(entry) => entry.slug.clone(),
         None => slug::unique(&slug::default_slug(spec), &taken_slugs(items, identity)),
     }
 }
@@ -82,14 +94,15 @@ impl RecentsStore {
         recents
     }
 
-    /// Moves the connection to the top; returns its slug, which a known connection keeps.
+    /// Moves the connection to the top, replacing its entries on other ports or sockets; returns its
+    /// slug, which a known or moved connection keeps.
     pub async fn touch(&self, spec: &ConnectionSpec) -> AppResult<String> {
         let spec = spec.clone();
         self.store
             .update_async(move |items| {
                 let identity = spec.identity();
                 let slug = resolve_slug(items, &spec, &identity);
-                items.retain(|r| r.identity != identity);
+                items.retain(|r| r.identity != identity && !moved(&r.spec, &spec));
                 items.insert(
                     0,
                     RecentConnection {
@@ -391,6 +404,217 @@ mod tests {
             );
         }
         assert_eq!(slugs(&store), before);
+    }
+
+    fn on_port(spec: ConnectionSpec, port: u16) -> ConnectionSpec {
+        ConnectionSpec { port, ..spec }
+    }
+
+    #[tokio::test]
+    async fn a_named_connection_on_a_new_port_replaces_the_old_entry_and_keeps_its_slug() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = RecentsStore::open(dir.path());
+        let first = store.touch(&named("Shop", "wp")).await.unwrap();
+
+        let second = store
+            .touch(&on_port(named("Shop", "wp"), 3307))
+            .await
+            .unwrap();
+
+        assert_eq!([first, second], ["shop", "shop"]);
+        let recents = store.list();
+        assert_eq!(recents.len(), 1);
+        assert_eq!(recents[0].spec.port, 3307);
+        assert_eq!(recents[0].slug, "shop");
+        assert_eq!(recents[0].identity, "root@127.0.0.1:3307/wp");
+    }
+
+    #[tokio::test]
+    async fn a_named_connection_moved_to_a_socket_keeps_its_slug() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = RecentsStore::open(dir.path());
+        store.touch(&named("Shop", "wp")).await.unwrap();
+        let socket = ConnectionSpec {
+            socket: Some("/run/mysqld/mysqld.sock".into()),
+            ..named("Shop", "wp")
+        };
+
+        let slug = store.touch(&socket).await.unwrap();
+
+        assert_eq!(slug, "shop");
+        let recents = store.list();
+        assert_eq!(recents.len(), 1);
+        assert_eq!(
+            recents[0].spec.socket.as_deref(),
+            Some("/run/mysqld/mysqld.sock")
+        );
+    }
+
+    #[tokio::test]
+    async fn a_renamed_slug_survives_the_connection_moving_to_a_new_port() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = RecentsStore::open(dir.path());
+        store.touch(&named("Shop", "wp")).await.unwrap();
+        store
+            .rename_slug(&named("Shop", "wp").identity(), "my-shop")
+            .await
+            .unwrap();
+
+        let slug = store
+            .touch(&on_port(named("Shop", "wp"), 3307))
+            .await
+            .unwrap();
+
+        assert_eq!(slug, "my-shop");
+        assert_eq!(slugs(&store), ["my-shop"]);
+    }
+
+    #[tokio::test]
+    async fn several_entries_of_a_moved_connection_collapse_into_the_most_recent_ones_slug() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("connections.json"),
+            r#"[
+                {
+                    "identity": "root@127.0.0.1:3308/wp",
+                    "spec": {"name": "Shop", "host": "127.0.0.1", "port": 3308, "user": "root", "database": "wp"},
+                    "lastUsed": "2024-01-03T00:00:00Z",
+                    "slug": "shop"
+                },
+                {
+                    "identity": "root@127.0.0.1:3307/wp",
+                    "spec": {"name": "Shop", "host": "127.0.0.1", "port": 3307, "user": "root", "database": "wp"},
+                    "lastUsed": "2024-01-02T00:00:00Z",
+                    "slug": "shop-2"
+                },
+                {
+                    "identity": "root@127.0.0.1:3306/wp",
+                    "spec": {"name": "Shop", "host": "127.0.0.1", "port": 3306, "user": "root", "database": "wp"},
+                    "lastUsed": "2024-01-01T00:00:00Z",
+                    "slug": "shop-3"
+                },
+                {
+                    "identity": "root@127.0.0.1:3306/blog",
+                    "spec": {"name": "Blog", "host": "127.0.0.1", "port": 3306, "user": "root", "database": "blog"},
+                    "lastUsed": "2024-01-01T00:00:00Z",
+                    "slug": "blog"
+                }
+            ]"#,
+        )
+        .unwrap();
+        let store = RecentsStore::open(dir.path());
+
+        let slug = store
+            .touch(&on_port(named("Shop", "wp"), 3309))
+            .await
+            .unwrap();
+
+        assert_eq!(slug, "shop");
+        let recents = store.list();
+        let listed: Vec<(u16, &str)> = recents
+            .iter()
+            .map(|r| (r.spec.port, r.slug.as_str()))
+            .collect();
+        assert_eq!(listed, [(3309, "shop"), (3306, "blog")]);
+    }
+
+    #[tokio::test]
+    async fn the_most_recent_moved_entry_decides_the_slug_even_when_it_is_not_the_oldest_number() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("connections.json"),
+            r#"[
+                {
+                    "identity": "root@127.0.0.1:3307/wp",
+                    "spec": {"name": "Shop", "host": "127.0.0.1", "port": 3307, "user": "root", "database": "wp"},
+                    "lastUsed": "2024-01-02T00:00:00Z",
+                    "slug": "shop-2"
+                },
+                {
+                    "identity": "root@127.0.0.1:3306/wp",
+                    "spec": {"name": "Shop", "host": "127.0.0.1", "port": 3306, "user": "root", "database": "wp"},
+                    "lastUsed": "2024-01-01T00:00:00Z",
+                    "slug": "shop"
+                }
+            ]"#,
+        )
+        .unwrap();
+        let store = RecentsStore::open(dir.path());
+
+        let slug = store
+            .touch(&on_port(named("Shop", "wp"), 3308))
+            .await
+            .unwrap();
+
+        assert_eq!(slug, "shop-2");
+        assert_eq!(slugs(&store), ["shop-2"]);
+    }
+
+    #[tokio::test]
+    async fn connections_that_differ_beyond_the_port_are_not_merged() {
+        let cases: [(&str, ConnectionSpec, &str); 5] = [
+            ("another database", named("Shop", "other"), "shop-2"),
+            (
+                "another user",
+                ConnectionSpec {
+                    user: "admin".into(),
+                    ..named("Shop", "wp")
+                },
+                "shop-2",
+            ),
+            (
+                "another host",
+                ConnectionSpec {
+                    host: "db.example.com".into(),
+                    ..named("Shop", "wp")
+                },
+                "shop-2",
+            ),
+            ("another name", named("Blog", "wp"), "blog"),
+            (
+                "no name",
+                ConnectionSpec {
+                    name: None,
+                    ..named("Shop", "wp")
+                },
+                "127-0-0-1-3307-wp",
+            ),
+        ];
+
+        for (what, other, expected) in cases {
+            let dir = tempfile::tempdir().unwrap();
+            let store = RecentsStore::open(dir.path());
+            store.touch(&named("Shop", "wp")).await.unwrap();
+
+            let slug = store.touch(&on_port(other, 3307)).await.unwrap();
+
+            assert_eq!(slug, expected, "{what}");
+            assert_eq!(slugs(&store), [expected, "shop"], "{what}");
+        }
+    }
+
+    #[tokio::test]
+    async fn unnamed_connections_on_different_ports_stay_separate_entries() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = RecentsStore::open(dir.path());
+        store.touch(&spec("wp")).await.unwrap();
+        store.touch(&on_port(spec("wp"), 3307)).await.unwrap();
+
+        assert_eq!(slugs(&store), ["127-0-0-1-3307-wp", "127-0-0-1-3306-wp"]);
+    }
+
+    #[tokio::test]
+    async fn touching_the_same_named_connection_again_keeps_its_slug_and_a_single_entry() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = RecentsStore::open(dir.path());
+        store.touch(&named("Shop", "wp")).await.unwrap();
+        store.touch(&named("Shop", "other")).await.unwrap();
+
+        let again = store.touch(&named("Shop", "other")).await.unwrap();
+        let first_again = store.touch(&named("Shop", "wp")).await.unwrap();
+
+        assert_eq!([again, first_again], ["shop-2", "shop"]);
+        assert_eq!(slugs(&store), ["shop", "shop-2"]);
     }
 
     #[tokio::test]
