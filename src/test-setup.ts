@@ -1,6 +1,20 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
+import {
+  closeMenu, resetConfirm, resetFocusFallback, resetOverlays, resetPageCommands, resetPrompt, resetToasts,
+} from "@burrow/ui";
+
+// @burrow/ui keeps the open menu, toasts, questions and overlays as its own window state.
+afterEach(() => {
+  closeMenu();
+  resetToasts();
+  resetConfirm();
+  resetPrompt();
+  resetOverlays();
+  resetPageCommands();
+  resetFocusFallback();
+});
 
 // The ⌥ peek (components/value/altPeek.ts) keeps module state across tests: release ⌥ and forget the hovered element.
 afterEach(() => {

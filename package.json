@@ -21,6 +21,7 @@
     "types": "PATH=/opt/homebrew/opt/rustup/bin:$PATH cargo test --manifest-path src-tauri/Cargo.toml --lib export_bindings"
   },
   "dependencies": {
+    "@burrow/ui": "github:stracker-phil/burrow#v0.8.0",
     "@codemirror/autocomplete": "^6.20.3",
     "@codemirror/lang-sql": "^6.10.0",
     "@codemirror/language": "^6.13.1",

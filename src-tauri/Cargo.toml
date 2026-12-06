@@ -42,11 +42,13 @@ getrandom = "0.4.3"
 regex = "1.13.1"
 tauri-plugin-dialog = "2.8.3"
 tauri-plugin-deep-link = "2.6.1"
+burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "v0.8.0" }
+burrow-tauri = { git = "https://github.com/stracker-phil/burrow", tag = "v0.8.0" }
 rmcp = { version = "3.5.0", features = ["server", "transport-io", "macros", "schemars"] }
 
 [features]
 # Exposes test doubles (`MemoryStore`) to integration tests.
-test-util = []
+test-util = ["burrow-core/test-util"]
 
 # Debug builds keep file and line numbers for backtraces, not full debug info; dependencies keep none. This
 # shrinks target/ by more than half (scripts/clean-build.sh removes what is left over).

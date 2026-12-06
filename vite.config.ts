@@ -24,5 +24,7 @@ export default defineConfig(() => ({
     globals: false,
     // Agent worktrees under .claude/ hold their own copies of the tests.
     exclude: [...configDefaults.exclude, ".claude/**"],
+    // @burrow/ui ships TypeScript source: Vitest transforms it instead of loading it as Node code.
+    server: { deps: { inline: ["@burrow/ui"] } },
   },
 }));
