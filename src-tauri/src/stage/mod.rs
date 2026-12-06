@@ -146,6 +146,8 @@ pub struct Stage {
     pub hub: Arc<Hub>,
     store: StageStore,
     server: Mutex<Server>,
+    /// Held through a whole (re)start, so two never interleave; `status` never waits on it.
+    starting: Mutex<()>,
 }
 
 /// Installs Stage: its commands, its settings file in `config_dir` and the API server.
@@ -207,6 +209,7 @@ impl Stage {
             )),
             store,
             server: Mutex::default(),
+            starting: Mutex::default(),
         }
     }
 
@@ -232,13 +235,15 @@ impl Stage {
 
     /// (Re)starts the API with the stored settings; off means stopped.
     pub fn start(&self) {
+        let _starting = self.starting.lock_unpoisoned();
         let restarting = self.stop();
         let settings = self.store.get();
-        let mut server = self.server.lock_unpoisoned();
         if !settings.enabled {
             return;
         }
+        // Bound before taking `server`: the retries sleep, and `status` reads `server` on the main thread.
         let listener = bind(settings.port, restarting);
+        let mut server = self.server.lock_unpoisoned();
         let listener = match listener {
             Ok(l) => l,
             Err(e) => {

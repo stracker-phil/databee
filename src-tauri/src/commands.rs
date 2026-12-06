@@ -114,7 +114,7 @@ pub async fn set_ui_state(
 }
 
 #[tauri::command]
-pub fn open_log_folder(app: AppHandle) -> AppResult<()> {
+pub async fn open_log_folder(app: AppHandle) -> AppResult<()> {
     folders::reveal_logs(&app)
 }
 
@@ -156,7 +156,7 @@ fn is_web_url(url: &str) -> bool {
 }
 
 #[tauri::command]
-pub fn open_url(app: AppHandle, url: String) -> AppResult<()> {
+pub async fn open_url(app: AppHandle, url: String) -> AppResult<()> {
     if !is_web_url(&url) {
         return Err(AppError::InvalidInput(format!("Not a web link: {url}")));
     }

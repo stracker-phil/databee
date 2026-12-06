@@ -106,11 +106,14 @@ export const liveSlice: Slice<LiveSlice> = {
     stopTimer();
     polling.clear();
 
+    // A hidden window polls nothing; the loop resumes when it shows again.
     const schedule = () => {
       if (timer || Object.keys(get().live).length === 0) return;
+      if (document.visibilityState === "hidden") return document.addEventListener("visibilitychange", schedule, { once: true });
       const seconds = get().settings?.liveIntervalSecs ?? 2;
       timer = setTimeout(() => {
         timer = null;
+        if (document.visibilityState === "hidden") return schedule();
         void get()
           .pollLive()
           .finally(schedule);

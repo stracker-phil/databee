@@ -78,6 +78,22 @@ These rules hold everywhere in the code. Keep them when you change things.
 - **The Stage hook** is an optional local HTTP API through which a presenter app drives the UI
   ([stage.md](stage.md)).
 
+### Timers
+
+Every interval, poll and debounce, in Rust and in the page. A hidden window stops its own.
+
+| Timer | Period | Runs while | Does |
+|---|---|---|---|
+| Health tick (`health/watch.rs` `tick`) | 1 s, missed ticks delayed | a session is open | pings an idle session every `PING_INTERVAL` (10 s), retries a lost one after 10, 30, 60 s (`RETRY_BACKOFF`); also while the window is hidden, so the status bar is current when it shows |
+| History writer (`store/history.rs`) | 500 ms after the last change | the history changed | saves `history.json` |
+| Live mode (`state/slices/live.ts` `schedule`) | `liveIntervalSecs` (2 s) | a live watch runs and the window shows | polls every live column; a hidden window pauses it until it shows |
+| Table check (`TableCheck.tsx`) | 4 s (`TABLE_CHECK_MS`) | its tab is active, the window focused, nothing pending or edited | reruns the table's check |
+| View state (`state/slices/viewState.ts`) | 500 ms after the last change | the view state changed | saves the UI state of a connection |
+| Toasts (`Toasts.tsx`) | 2.5, 4 or 8 s | a toast shows | dismisses it |
+| Tooltips (`TooltipHost.tsx`) | the reveal delay | the pointer rests | shows the tooltip |
+| Settings steppers (`settings/controls.tsx`) | 300 ms after the last step | a stepper is pressed | commits the value |
+| Stage status (`stage/PresentationsPage.tsx`) | 5 s | the Presentations page shows | refreshes the status |
+
 ## Repository map
 
 ```

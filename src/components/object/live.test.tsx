@@ -143,6 +143,41 @@ describe("live mode and change marks", () => {
     });
   });
 
+  describe("while the window is hidden", () => {
+    const setVisibility = (state: DocumentVisibilityState) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    };
+
+    afterEach(() => {
+      Reflect.deleteProperty(document, "visibilityState");
+      mocked.watchPoll.mockResolvedValue({ delta: delta({}), document: null });
+    });
+
+    it("applies no changes over several intervals", async () => {
+      await goLive();
+      mocked.watchPoll.mockResolvedValue({ delta: delta({ changed: [statusChange] }), document: null });
+      setVisibility("hidden");
+      await advance(10000);
+      expect(rowOf("wc-processing")).not.toHaveClass("chg");
+      expect(screen.queryByRole("region", { name: "Changes" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "● live 2 s" })).toBeInTheDocument();
+    });
+
+    it("applies the changes at the next interval once the window shows again", async () => {
+      await goLive();
+      mocked.watchPoll.mockResolvedValue({ delta: delta({ changed: [statusChange] }), document: null });
+      setVisibility("hidden");
+      await advance(10000);
+      expect(screen.queryByRole("region", { name: "Changes" })).not.toBeInTheDocument();
+
+      setVisibility("visible");
+      await advance(2000);
+      expect(rowOf("wc-processing")).toHaveClass("chg");
+      expect(within(screen.getByRole("region", { name: "Changes" })).getByRole("button", { name: /status/ })).toHaveTextContent("wc-pending → wc-processing");
+    });
+  });
+
   describe("marks on values", () => {
     it("flashes a changed value, keeps its old value next to it and marks its row", async () => {
       await goLive();

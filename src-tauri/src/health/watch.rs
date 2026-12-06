@@ -47,7 +47,7 @@ fn resend_all(handle: &AppHandle) {
 
 async fn tick(handle: AppHandle) {
     let mut ticks = tokio::time::interval(TICK);
-    ticks.set_missed_tick_behavior(MissedTickBehavior::Skip);
+    ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
     loop {
         ticks.tick().await;
         for session in handle.state::<AppState>().sessions.all() {

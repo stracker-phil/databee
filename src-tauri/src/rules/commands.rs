@@ -15,8 +15,8 @@ use super::types::Reference;
 use crate::error::{AppError, AppResult};
 use crate::lens::ResolvedReference;
 use crate::state::AppState;
-use crate::store::json_file::write_atomic;
 use crate::value::Provenance;
+use burrow_core::fs::write_atomic_keeping_mode;
 
 /// Every known preset, with the parse error of a user file that does not load.
 #[tauri::command]
@@ -98,10 +98,12 @@ pub async fn project_export_to(
     state.save_paths.take(&path)?;
     let text = project_export(state, session_id, database)?;
     let target = path.clone();
-    tokio::task::spawn_blocking(move || write_atomic(Path::new(&target), text.as_bytes(), 0o644))
-        .await
-        .map_err(|e| AppError::Io(e.to_string()))?
-        .map_err(|e| AppError::Io(format!("Writing {path} failed: {e}")))
+    tokio::task::spawn_blocking(move || {
+        write_atomic_keeping_mode(Path::new(&target), text.as_bytes(), 0o644)
+    })
+    .await
+    .map_err(|e| AppError::Io(e.to_string()))?
+    .map_err(|e| AppError::Io(format!("Writing {path} failed: {e}")))
 }
 
 #[tauri::command]
