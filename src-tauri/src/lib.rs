@@ -159,7 +159,7 @@ fn start_ipc(handle: AppHandle, socket: &Path) {
     let listener = match ipc::bind(socket) {
         Ok(listener) => listener,
         Err(e) => {
-            log::warn!("Cannot listen on {}: {e}", socket.display());
+            log::warn!("Cannot listen on the IPC socket: {e}");
             return;
         }
     };
@@ -231,35 +231,47 @@ pub fn run() {
     };
     let _instance_lock = instance::forward_or_lock(&config_dir, &socket, forwarded, 0);
 
-    let mut state = AppState::open(&config_dir, secrets::app_store());
-    #[cfg(debug_assertions)]
-    seed_demo(&state);
-    state.log_override = log_override;
     start_app(
-        state,
+        config_dir,
         socket,
         message,
-        log_override.unwrap_or(stored.log_level),
+        log_override,
+        stored.log_level,
         hidden,
     );
 }
 
+/// Opens the stores once logging is up, so what they log while opening (a file moved aside) is kept.
+fn open_state(
+    config_dir: PathBuf,
+    log_override: Option<LogLevel>,
+) -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    burrow_tauri::log::after_logging(move |app| {
+        let mut state = AppState::open(&config_dir, secrets::app_store());
+        #[cfg(debug_assertions)]
+        seed_demo(&state);
+        state.log_override = log_override;
+        app.manage(state);
+        Ok(())
+    })
+}
+
 fn start_app(
-    state: AppState,
+    config_dir: PathBuf,
     socket: PathBuf,
     initial: IpcMessage,
-    log_level: LogLevel,
+    log_override: Option<LogLevel>,
+    stored_level: LogLevel,
     hidden: bool,
 ) {
-    let config_dir = state.config_dir.clone();
     if let Err(e) = create_private_dir(&log_dir()) {
         eprintln!("Cannot make the log folder private: {e}");
     }
     tauri::Builder::default()
-        .manage(state)
         .manage(remote::Bridge::default())
         .plugin(log_plugin())
-        .plugin(init_logging(log_level))
+        .plugin(init_logging(log_override.unwrap_or(stored_level)))
+        .plugin(open_state(config_dir.clone(), log_override))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_deep_link::init())

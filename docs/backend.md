@@ -39,15 +39,17 @@ layer and the Stage hook each have their own page.
    [below](#cli-and-single-instance-handoff)). Only when no instance listens does startup continue, after
    taking the instance lock (`instance::forward_or_lock`, `instance.rs`). Each build has its own socket and
    lock, in its own config dir ([ADR 0028](adr/0028-debug-build-is-a-separate-app-with-demo-data.md)). The handoff is custom (no `tauri-plugin-single-instance`).
-4. **`AppState`.** `run` opens every JSON store with `AppState::open`, installs the secret store
-   (`secrets::app_store()`: the Keychain; in debug builds an in-memory store with the demo passwords, and the
-   first launch adds the demo connections, `seed_demo`) and
-   keeps the `--log-level` override in `AppState::log_override`. The effective level (override, else the
-   stored `log_level`) is computed here, so logging never starts at `Trace`.
-5. **`start_app`** builds Tauri, with `.manage(state)` as the first builder call so plugins can use it:
+4. **Log level.** The effective level (the `--log-level` override, else the stored `log_level`) is computed
+   here, so logging never starts at `Trace`.
+5. **`start_app`** builds Tauri:
    - plugins: log (stdout plus a rotating file, 3 × 5 MiB; `sqlx` is capped at Warn so SQL text stays out of
      the log), `init_logging` (a one-line plugin that sets the effective level right after the log plugin's
-     setup, which sets `Trace` because its dispatch level caps every later change), opener, dialog,
+     setup, which sets `Trace` because its dispatch level caps every later change), `open_state`
+     (`burrow_tauri::log::after_logging`: opens every JSON store with `AppState::open` once logging is up, so a
+     file moved aside is logged; installs the secret store, `secrets::app_store()`: the Keychain, in debug
+     builds an in-memory store with the demo passwords, and the first launch adds the demo connections,
+     `seed_demo`; keeps the `--log-level` override in `AppState::log_override`; then `manage`s the state, so
+     every later plugin and the setup can use it), opener, dialog,
      deep-link, the navigation guard (`window::navigation::guard`, [below](#content-security-policy)) and
      Stage (`stage::init`, [Plugins](#plugins));
    - `on_menu_event` → `bus::run_from_menu` ([Command catalog and bus](#command-catalog-and-bus));
@@ -489,7 +491,10 @@ queries.
 
 Logs go to Tauri's `app_log_dir`, which is `~/Library/Logs/com.philippstracker.databee/` (debug builds:
 `com.philippstracker.databee.debug/`, since the log dir follows the bundle id). `start_app` makes it 0700
-(`lib.rs` `log_dir`, `create_private_dir`) before the log plugin opens its file.
+(`lib.rs` `log_dir`, `create_private_dir`) before the log plugin opens its file. Lines at Info and above name
+a file by its name (`store::json_file::file_name`), never its folder, and an error by its kind and position;
+no connection slug, account, setting value or serde text. Details such as identities and table names stay at
+Debug and Trace.
 
 **Adding a setting:**
 1. Add the field to `Settings` in `store/settings.rs`, with a default.

@@ -9,6 +9,11 @@ use serde::de::DeserializeOwned;
 
 use crate::error::{AppError, AppResult};
 
+/// A file's name for the log: never its folder, which sits under the owner's home.
+pub fn file_name(path: &Path) -> std::borrow::Cow<'_, str> {
+    path.file_name().unwrap_or_default().to_string_lossy()
+}
+
 /// Creates `dir` (and its parents) readable only by the user, and tightens an existing one:
 /// the config dir holds the IPC socket, the Stage token and query history.
 pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
@@ -59,13 +64,18 @@ impl JsonFile {
         let reason = match fs::read(&self.path) {
             Ok(raw) => match serde_json::from_slice(&raw) {
                 Ok(value) => return value,
-                Err(e) => format!("invalid JSON ({e})"),
+                Err(e) => format!(
+                    "invalid JSON ({:?} at line {}, column {})",
+                    e.classify(),
+                    e.line(),
+                    e.column()
+                ),
             },
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return T::default(),
-            Err(e) => format!("unreadable ({e})"),
+            Err(e) => format!("unreadable ({})", e.kind()),
         };
         if self.read_only {
-            log::warn!("{} is {reason}; left as it is", self.path.display());
+            log::warn!("{} is {reason}; left as it is", file_name(&self.path));
         } else {
             self.quarantine(&reason);
         }
@@ -77,13 +87,14 @@ impl JsonFile {
         match fs::rename(&self.path, &backup) {
             Ok(()) => log::warn!(
                 "{} is {reason}; moved to {}",
-                self.path.display(),
-                backup.display()
+                file_name(&self.path),
+                file_name(&backup)
             ),
             Err(e) => {
                 log::error!(
-                    "{} is {reason} and cannot be moved aside ({e}); it will not be saved over",
-                    self.path.display()
+                    "{} is {reason} and cannot be moved aside ({}); it will not be saved over",
+                    file_name(&self.path),
+                    e.kind()
                 );
                 self.poisoned.store(true, Ordering::Relaxed);
             }

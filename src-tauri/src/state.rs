@@ -99,7 +99,7 @@ impl AppState {
         ];
         for (store, moved) in moves {
             if let Err(e) = moved {
-                log::warn!("The {store} of `{old}` were not moved to `{slug}`: {e}");
+                log::warn!("The {store} were not moved to the renamed connection: {e}");
             }
         }
         Ok(())

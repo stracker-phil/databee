@@ -139,7 +139,7 @@ where
         .filter_map(|rule| match IconRule::deserialize(&rule) {
             Ok(rule) => Some(rule),
             Err(e) => {
-                log::warn!("Ignoring the project icon rule {rule}: {e}");
+                log::warn!("Ignoring a project icon rule ({:?})", e.classify());
                 None
             }
         })

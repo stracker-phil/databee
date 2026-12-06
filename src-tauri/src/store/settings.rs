@@ -17,8 +17,8 @@ where
     T: DeserializeOwned + Default,
 {
     let raw = serde_json::Value::deserialize(deserializer)?;
-    Ok(serde_json::from_value(raw.clone()).unwrap_or_else(|_| {
-        log::warn!("Ignoring unknown setting value {raw}; using the default");
+    Ok(serde_json::from_value(raw).unwrap_or_else(|_| {
+        log::warn!("Ignoring an unknown setting value; using the default");
         T::default()
     }))
 }

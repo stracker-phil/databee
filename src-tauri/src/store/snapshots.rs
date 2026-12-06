@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::json_file::JsonFile;
+use super::json_file::{JsonFile, file_name};
 use super::json_store::JsonStore;
 use crate::address::Address;
 use crate::document::diff::FlatDocument;
@@ -49,9 +49,7 @@ impl SnapshotStore {
         let old = config_dir.join(OLD_INDEX_FILE);
         if old.exists() {
             log::info!(
-                "Snapshots of the removed WordPress mode in {} and {} are not read",
-                old.display(),
-                config_dir.join("snapshots").display()
+                "Snapshots of the removed WordPress mode ({OLD_INDEX_FILE}, snapshots/) are not read"
             );
         }
         let dir = config_dir.join(DIR);
@@ -187,7 +185,7 @@ impl SnapshotStore {
                 if let Err(e) = fs::remove_file(path)
                     && e.kind() != std::io::ErrorKind::NotFound
                 {
-                    log::warn!("Could not remove {}: {e}", path.display());
+                    log::warn!("Could not remove {}: {e}", file_name(path));
                 }
             }
             Ok(())

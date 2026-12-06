@@ -270,8 +270,8 @@ impl ProjectsStore {
                     .collect();
                 for mut project in moved {
                     project.connection = new.clone();
-                    if let Some(orphan) = file.projects.insert(project.key(), project) {
-                        log::warn!("Replaced the orphaned project {}", orphan.key());
+                    if file.projects.insert(project.key(), project).is_some() {
+                        log::warn!("Replaced an orphaned project");
                     }
                 }
             })
