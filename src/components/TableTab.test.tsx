@@ -717,5 +717,20 @@ describe("TableTab", () => {
       expect(screen.queryByRole("heading", { name: /DDL/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Copy DDL" })).not.toBeInTheDocument();
     });
+
+    it("starts with a fresh structure view when the tab switches to another table", async () => {
+      const columns = [{ column: { ...structure.columns[1], name: "post_author" }, primaryKey: false, indexes: [], kinds: [], references: [], styles: [] }];
+      mocked.tableRules.mockResolvedValue({ ...profile, columns });
+      const { rerender } = render(<TableTab tab={structureTab} />);
+      await userEvent.click(await screen.findByRole("button", { name: "Column menu post_author" }));
+      const item = await screen.findByRole("menuitem", { name: "Add value style…" });
+      await waitFor(() => expect(item).toBeEnabled());
+      await userEvent.click(item);
+      expect(await screen.findByRole("dialog", { name: "new value style" })).toBeInTheDocument();
+
+      rerender(<TableTab tab={{ ...structureTab, table: "wp_users", title: "wp_users" }} />);
+      expect(await screen.findByRole("button", { name: "Column menu post_author" })).toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "new value style" })).not.toBeInTheDocument();
+    });
   });
 });

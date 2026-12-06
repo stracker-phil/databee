@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { isTopOverlay, useOverlay } from "@burrow/ui";
 import { isRecordingTarget } from "../commands/registry";
 
 interface Props {
@@ -29,6 +30,7 @@ export function Modal({ onClose, variant = "sheet", className = "", labelledBy, 
   onCloseRef.current = onClose;
   // Read during the first render: children with autoFocus take focus before any effect runs.
   const [opener] = useState(() => document.activeElement as HTMLElement | null);
+  useOverlay("sheet", sheetRef);
 
   useEffect(() => {
     const sheet = sheetRef.current;
@@ -43,10 +45,10 @@ export function Modal({ onClose, variant = "sheet", className = "", labelledBy, 
 
   useEffect(() => {
     // Capture phase, stopped here: controls inside the sheet and bubbling listeners never also act on Escape.
-    // The app's shortcut handler already ignores keys while an overlay is open, except settings and zoom.
+    // Only the topmost overlay answers; an Escape that ends an IME composition is the composition's.
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (isRecordingTarget(e.target)) return;
+      if (e.key !== "Escape" || e.isComposing || isRecordingTarget(e.target)) return;
+      if (!isTopOverlay(sheetRef.current)) return;
       e.stopPropagation();
       onCloseRef.current();
     };

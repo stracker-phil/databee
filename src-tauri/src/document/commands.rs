@@ -54,25 +54,7 @@ pub async fn table_actions(
     Ok(actions::for_table(&ctx, &table).await)
 }
 
-/// Plans action `action` on the row at `address`, or on the table at a table address without a
-/// filter, for review in the pending changes.
-#[tauri::command]
-pub async fn plan_action(
-    state: State<'_, AppState>,
-    session_id: String,
-    address: String,
-    action: String,
-    params: BTreeMap<String, String>,
-) -> AppResult<PlannedChange> {
-    let session = state.sessions.get(&session_id)?;
-    let timeout = state.settings.get().query_timeout();
-    let address = parse_address(&session, &address)?;
-    let ctx = Ctx::load(&session, &address.database, state.rules(), timeout).await?;
-    let plan = actions::plan(&ctx, &address, &action, &params).await?;
-    Ok(session.plans.add(plan))
-}
-
-/// Plans action `action` like `plan_action` without queueing it: the rows and values it writes.
+/// Plans action `action` on the row at `address`, or on the table at a table address without a filter, without queueing it: the rows and values it writes.
 /// The plan is kept for `queue_action_preview`.
 #[tauri::command]
 pub async fn preview_action(

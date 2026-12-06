@@ -364,7 +364,6 @@ fn start_app(
             document::commands::document,
             document::commands::peek,
             document::commands::table_actions,
-            document::commands::plan_action,
             document::commands::preview_action,
             document::commands::queue_action_preview,
             document::commands::watch_start,

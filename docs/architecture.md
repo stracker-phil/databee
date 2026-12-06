@@ -380,8 +380,7 @@ table)` lists the `scope = "table"` ones. `preview_action(session_id, address, a
 row address, or on a table address without a filter for a table action, without queueing it: the
 `ActionPreview` lists every row and value it writes (old → new) and the session keeps the plan;
 `queue_action_preview(session_id, id)` queues that plan and returns a `PlannedChange` like `plan_change`, so
-the pending tray applies and undoes it. `plan_action` plans and queues in one step (`actions/plan.rs`,
-`actions/preview.rs`, see [presets.md](presets.md#action)).
+the pending tray applies and undoes it. (`actions/plan.rs`, `actions/preview.rs`, see [presets.md](presets.md#action)).
 
 ### Summaries
 

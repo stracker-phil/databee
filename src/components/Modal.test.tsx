@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { MenuPanel } from "./MenuPanel";
 import { Modal } from "./Modal";
 
 function Sheet({ onClose = () => {} }: { onClose?: () => void }) {
@@ -109,6 +110,75 @@ describe("Modal", () => {
         window.removeEventListener("keydown", bubbling);
       }
     });
+  });
+
+  describe("stacked overlays", () => {
+    function Stack({ onCloseOuter, onCloseInner }: { onCloseOuter: () => void; onCloseInner: () => void }) {
+      const [inner, setInner] = useState(false);
+      return (
+        <Modal onClose={onCloseOuter} label="Outer">
+          <button onClick={() => setInner(true)}>Open inner</button>
+          {inner && (
+            <Modal
+              onClose={() => {
+                onCloseInner();
+                setInner(false);
+              }}
+              label="Inner"
+            >
+              <button>Inner action</button>
+            </Modal>
+          )}
+        </Modal>
+      );
+    }
+
+    function SheetWithMenu({ onClose }: { onClose: () => void }) {
+      const [menu, setMenu] = useState(false);
+      return (
+        <Modal onClose={onClose} label="Sheet">
+          <button onClick={() => setMenu(true)}>Options</button>
+          {menu && <MenuPanel entries={[{ label: "Rename", onChoose: () => {} }]} placement={{ point: { x: 0, y: 0 } }} label="Options menu" onClose={() => setMenu(false)} />}
+        </Modal>
+      );
+    }
+
+    it("closes only the inner sheet on the first Escape and the outer on the second", async () => {
+      const onCloseOuter = vi.fn();
+      const onCloseInner = vi.fn();
+      render(<Stack onCloseOuter={onCloseOuter} onCloseInner={onCloseInner} />);
+      await userEvent.click(screen.getByRole("button", { name: "Open inner" }));
+      expect(await screen.findByRole("dialog", { name: "Inner" })).toBeInTheDocument();
+
+      await userEvent.keyboard("{Escape}");
+      expect(onCloseInner).toHaveBeenCalled();
+      expect(onCloseOuter).not.toHaveBeenCalled();
+      expect(screen.queryByRole("dialog", { name: "Inner" })).not.toBeInTheDocument();
+
+      await userEvent.keyboard("{Escape}");
+      expect(onCloseOuter).toHaveBeenCalled();
+    });
+
+    it("closes a menu opened inside the sheet on Escape and leaves the sheet open", async () => {
+      const onClose = vi.fn();
+      render(<SheetWithMenu onClose={onClose} />);
+      await userEvent.click(screen.getByRole("button", { name: "Options" }));
+      expect(await screen.findByRole("menu", { name: "Options menu" })).toBeInTheDocument();
+
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog", { name: "Sheet" })).toBeInTheDocument();
+    });
+  });
+
+  it("ignores Escape that ends an IME composition", () => {
+    const onClose = vi.fn();
+    render(<Sheet onClose={onClose} />);
+    fireEvent.keyDown(screen.getByRole("button", { name: "First" }), { key: "Escape", isComposing: true });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole("button", { name: "First" }), { key: "Escape" });
+    expect(onClose).toHaveBeenCalled();
   });
 
   it("closes when the backdrop is pressed", async () => {

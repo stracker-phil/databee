@@ -1,3 +1,4 @@
+import { overlayTakesKeys } from "@burrow/ui";
 import { api } from "../api";
 import { selectActivePending, selectActiveSession, selectActiveTab, selectCanNav, selectCanUndo, useStore, type Tab } from "../state/store";
 import { allCommands, bindingFor, bindingLabel, getCommand, isRecordingTarget, registerCommands, resolveKeydown, setOverrides } from "./registry";
@@ -165,7 +166,7 @@ const REPEATABLE = new Set(["view.zoomIn", "view.zoomOut", "nav.back", "nav.forw
 
 function blockedByOverlay(id: string): boolean {
   const s = useStore.getState();
-  return (s.dialog !== null || s.paletteOpen) && !MODAL_ALLOWED.has(id);
+  return (s.dialog !== null || s.paletteOpen || overlayTakesKeys()) && !MODAL_ALLOWED.has(id);
 }
 
 /** Runs a menu item or `databee command` id: the command, or the one sharing its menu item, in an active scope. */
@@ -185,7 +186,7 @@ function activatesControl(e: KeyboardEvent): boolean {
 
 /** Capture-phase keydown handler for the window. Keys in an open menu belong to it (`data-own-keys`). */
 export function handleKeydown(e: KeyboardEvent) {
-  if (isRecordingTarget(e.target) || activatesControl(e)) return;
+  if (e.isComposing || isRecordingTarget(e.target) || activatesControl(e)) return;
   const c = resolveKeydown(e, activeScopes());
   if (!c || blockedByOverlay(c.id)) return;
   e.preventDefault();

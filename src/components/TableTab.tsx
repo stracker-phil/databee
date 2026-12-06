@@ -340,7 +340,7 @@ export function TableTab({ tab }: { tab: TableTabState }) {
           <button data-stage="table:structure" aria-pressed={tab.view === "structure"} onClick={() => updateTableTab(tab.id, { view: "structure" })}>Structure</button>
         </div>
       </div>
-      {tab.view === "data" ? <DataView key={`${tab.database}.${tab.table}`} tab={tab} /> : <StructureView tab={tab} />}
+      {tab.view === "data" ? <DataView key={`${tab.database}.${tab.table}`} tab={tab} /> : <StructureView key={`${tab.database}.${tab.table}`} tab={tab} />}
     </>
   );
 }

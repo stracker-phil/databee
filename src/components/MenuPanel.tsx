@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useOverlay } from "@burrow/ui";
 
 export interface PanelItem {
   label: string;
@@ -49,6 +50,7 @@ const isItem = (entry: PanelEntry): entry is PanelItem => entry !== "separator" 
  *  the font of the area it opened from. */
 export function MenuPanel({ entries, placement, label, onClose, opener: givenOpener, owner, mono }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  useOverlay("popover", ref);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const [opener] = useState(() => givenOpener ?? (document.activeElement as HTMLElement | null));

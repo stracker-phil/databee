@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
+import { Modal } from "../components/Modal";
 import { useStore } from "../state/store";
 import { connectedStore, queryTab } from "../test/fixtures";
 import { clearCommands, handleKeydown, installCommands, setOverrides } from "./index";
@@ -62,5 +63,55 @@ describe("handleKeydown with a command bound to a key that activates controls", 
     screen.getByRole("button", { name: "Apply" }).focus();
     await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
     expect(tabCount()).toBe(2);
+  });
+});
+
+describe("handleKeydown while a sheet is open without a store dialog", () => {
+  const tabCount = () => useStore.getState().tabs.length;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    connectedStore({ tabs: [queryTab()] });
+    installCommands();
+    window.addEventListener("keydown", handleKeydown, true);
+  });
+
+  afterEach(() => {
+    window.removeEventListener("keydown", handleKeydown, true);
+    clearCommands();
+  });
+
+  it("runs a window command once no sheet is open", () => {
+    fireEvent.keyDown(document.body, { key: "w", metaKey: true });
+    expect(tabCount()).toBe(0);
+  });
+
+  it("does not run a window command while a sheet is open", () => {
+    const { unmount } = render(
+      <Modal onClose={() => {}} label="Sheet">
+        <button>Apply</button>
+      </Modal>,
+    );
+    fireEvent.keyDown(screen.getByRole("button", { name: "Apply" }), { key: "w", metaKey: true });
+    expect(tabCount()).toBe(1);
+
+    unmount();
+    fireEvent.keyDown(document.body, { key: "w", metaKey: true });
+    expect(tabCount()).toBe(0);
+  });
+
+  it("still runs the commands a dialog allows", () => {
+    render(
+      <Modal onClose={() => {}} label="Sheet">
+        <button>Apply</button>
+      </Modal>,
+    );
+    fireEvent.keyDown(screen.getByRole("button", { name: "Apply" }), { key: "?", shiftKey: true });
+    expect(useStore.getState().dialog?.type).toBe("shortcuts");
+  });
+
+  it("runs nothing for a key that ends an IME composition", () => {
+    fireEvent.keyDown(document.body, { key: "w", metaKey: true, isComposing: true });
+    expect(tabCount()).toBe(1);
   });
 });

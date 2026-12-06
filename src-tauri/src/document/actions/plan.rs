@@ -43,6 +43,7 @@ enum Selection<'a> {
 
 /// The plan of action `name` on the row or table at `address` (a table address without a filter
 /// for a table action).
+#[cfg(test)]
 pub async fn plan(
     ctx: &Ctx<'_>,
     address: &Address,

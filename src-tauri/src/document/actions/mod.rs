@@ -18,7 +18,9 @@ use crate::rules::effective::RuleAction;
 
 pub use crate::rules::actions::ActionWrite;
 pub use params::ActionParam;
-pub use plan::{plan, planned};
+#[cfg(test)]
+pub use plan::plan;
+pub use plan::planned;
 pub use preview::{ActionPreview, Previews};
 
 #[derive(Serialize, Debug, Clone, PartialEq, TS)]

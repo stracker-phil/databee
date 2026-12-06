@@ -1,5 +1,6 @@
 /** "Value counts" of a grid column: each stored value of the column with how often it occurs; a click filters by it. */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { isTopOverlay, useOverlay } from "@burrow/ui";
 import { api, type Cell, type ColumnEquals } from "../api";
 import { formatCount } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";
@@ -45,6 +46,7 @@ function useCounts({ sessionId, database, table, column, equals }: ValueCountsTa
 
 export function ValueCounts({ target, onPick, pickRefusal, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  useOverlay("popover", ref);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const [pos, setPos] = useState({ left: target.x, top: target.y });
@@ -64,7 +66,7 @@ export function ValueCounts({ target, onPick, pickRefusal, onClose }: Props) {
     const closeOutside = (e: MouseEvent) => {
       if (!ref.current?.contains(e.target as Node)) onCloseRef.current();
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCloseRef.current();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.isComposing && isTopOverlay(ref.current) && onCloseRef.current();
     window.addEventListener("mousedown", closeOutside);
     window.addEventListener("keydown", onKey);
     return () => {

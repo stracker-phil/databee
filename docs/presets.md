@@ -298,7 +298,7 @@ dropped (`EffectiveRules.actions`). Each listed `ObjectAction` carries `undo` an
 An update step on a table the database lacks is left out, as planning skips it. Free SQL may touch other
 tables; only its own table is named.
 
-**Planning** (`planned` in `document/actions/plan.rs`, for `preview_action` and `plan_action`):
+**Planning** (`planned` in `document/actions/plan.rs`, for `preview_action`):
 - Params are checked first: unknown names and missing required values (without `default`, not `optional`)
   are refused, an empty value counts as missing (`optional` makes it NULL), `type = "int"` must parse as an
   integer, and unless `free` the value must be one of the `choices_sql` rows.

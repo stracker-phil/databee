@@ -172,7 +172,10 @@ Conventions:
   (the connect dialog, whose `.connect-card` is its own surface). It traps Tab inside the sheet, focuses the first control unless a child has `autoFocus`,
   and returns focus to the opener on close unless the closing action focused something else. It handles
   Escape in the capture phase and stops it there, so only the sheet closes (keys inside `[data-recording]` or an open menu
-  pass through). The palette renders inside `Modal` too. Every context menu is `ContextMenu.tsx`: callers build
+  pass through). It registers as a sheet with `@burrow/ui`'s overlay registry (`useOverlay`), and only the topmost
+  overlay answers Escape (`isTopOverlay`): a nested sheet closes before the one under it, an open `MenuPanel` or
+  `ValueCounts` popover (both registered as popovers) before its sheet. An Escape that ends an IME composition
+  closes nothing. The palette renders inside `Modal` too. Every context menu is `ContextMenu.tsx`: callers build
   `MenuEntry[]` (items `MenuItem` `{ label, action, disabled?, title?, detail?, command? }`, `detail` a second
   line in `.menu-detail`, used by `actionMenu`, `command` the command whose key shows on the right; and
   `"separator"`) and call `open(anchor, entries)`
@@ -254,11 +257,12 @@ bindings are listed in [ux.md](ux.md#keys).
   `label` names the scope in Settings → Shortcuts.
 - **Keys.** `handleKeydown` runs in the capture phase, so app shortcuts beat CodeMirror and inputs. Inside text
   inputs, only `Mod`/`Ctrl` combinations and Escape fire, and not those of a `skipInText` command (the row
-  commands' ⌘⌫, ⌘D, ⌘⇧⌫ edit text there). While a dialog or the palette is open, only the
-  commands in `MODAL_ALLOWED` (Settings, the shortcut overview, zoom) run; other keys reach the overlay. Native menu items
+  commands' ⌘⌫, ⌘D, ⌘⇧⌫ edit text there). While a dialog, the palette or any registered sheet or popover
+  is open (`overlayTakesKeys`), only the commands in `MODAL_ALLOWED` (Settings, the shortcut overview, zoom) run; other keys reach the overlay. Native menu items
   go through `runMenuCommand`, which applies the same rule. Auto-repeated keydowns are swallowed unless the
   command is in `REPEATABLE` (zoom, back/forward, next/previous tab, the focus moves of the column stack). Keys inside a `[data-recording]`
   element (the Settings → Shortcuts recorder) or an open menu (`[data-own-keys]`) are left alone, so already-bound combos can be recorded.
+  A keydown during IME composition (`isComposing`) is the input method's, never a command.
   A plain ↵ or Space on a focused button, link or option activates it, even when a command is bound to that key
   (`activatesControl`).
 - **Key names.** `bindingFromEvent` uses `e.key`, so punctuation follows the user's layout. With ⌥ held,
