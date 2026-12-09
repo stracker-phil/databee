@@ -119,17 +119,14 @@
 .structure .mono { font-family: var(--font-mono); font-size: var(--data-font-size); }
 .ddl { margin: 0; padding: 0.923rem; border-radius: var(--radius-sm); background: var(--window-bg); font-family: var(--font-mono); font-size: var(--data-font-size); white-space: pre-wrap; }
 
-/* ---------- splitter: a hairline with a wider invisible grab area ---------- */
-.splitter { position: relative; z-index: 3; background: var(--hairline); outline: none; }
-.splitter-x { width: 1px; cursor: col-resize; }
-.splitter-y { height: 1px; cursor: row-resize; }
-.splitter::after { content: ""; position: absolute; }
-.splitter-x::after { inset: 0 -3px; }
-.splitter-y::after { inset: -3px 0; }
-.splitter:hover, .splitter:focus-visible, .resizing-x .splitter-x:active, .resizing-y .splitter-y:active { background: var(--accent); }
-.splitter:hover, .splitter:focus-visible { box-shadow: 0 0 0 1px var(--accent); }
-body.resizing-x, body.resizing-x * { cursor: col-resize !important; user-select: none; }
-body.resizing-y, body.resizing-y * { cursor: row-resize !important; user-select: none; }
+/* ---------- splitter ---------- */
+/* Burrow's divider, also lit on hover, and three pixels wide while lit (docs/ux.md, Pane dividers). */
+.splitter:hover { background: var(--accent); }
+.splitter:is(:hover, :focus-visible, [data-dragging]) { box-shadow: 0 0 0 1px var(--accent); }
+/* A drag keeps its cursor over other panes and selects no text. */
+body:has(.splitter[data-dragging]) { user-select: none; -webkit-user-select: none; }
+body:has(.splitter--x[data-dragging]) * { cursor: col-resize !important; }
+body:has(.splitter--y[data-dragging]) * { cursor: row-resize !important; }
 
 /* ---------- value column ---------- */
 /* Serialized data or long text opened from a value: next to a stack's columns or a table or query tab's grid. */

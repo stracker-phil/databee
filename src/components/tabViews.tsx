@@ -1,4 +1,5 @@
 /** How each tab kind looks: its icon, tooltip, Stage id and panel. What it does in the store is in `state/tabKinds.ts`. */
+import { Splitter } from "@burrow/ui";
 import type { ReactNode } from "react";
 import { FileCode2, FileText, Home, Loader2, SlidersHorizontal } from "lucide-react";
 import { useStore, type QueryTab as QueryTabState, type Tab, type TableTab as TableTabState } from "../state/store";
@@ -14,7 +15,7 @@ import { QueryTab } from "./QueryTab";
 import { Readout } from "./readout/Readout";
 import { TableTab } from "./TableTab";
 import { ValueColumnView } from "./value/ValueColumnView";
-import { Splitter, usePaneSize } from "./Splitter";
+import { useStoredPaneSize } from "./useStoredPaneSize";
 import { useWindowSize } from "./useWindowSize";
 
 interface TabView<T extends Tab = Tab> {
@@ -57,10 +58,10 @@ const GRID_ROOM = 560;
 function ResizableValueColumn({ label, children }: { label: string; children: ReactNode }) {
   const { width } = useWindowSize();
   const fallback = Math.max(DEFAULT_MIN, Math.round(width * DEFAULT_SHARE));
-  const pane = usePaneSize("valueColumnWidth", fallback, VALUE_COLUMN_MIN, width - GRID_ROOM);
+  const pane = useStoredPaneSize("valueColumnWidth", fallback, VALUE_COLUMN_MIN, width - GRID_ROOM);
   return (
     <>
-      <Splitter axis="x" paneAfter label="Resize value column" stage="value-column:resize" onReset={() => pane.onCommit(fallback)} {...pane} />
+      <Splitter axis="x" paneAfter label="Resize value column" attributes={{ "data-stage": "value-column:resize" }} {...pane} />
       <section className="column value-column" style={{ flexBasis: pane.size }} aria-label={label} data-stage="value-column" data-stage-label={label}>
         {children}
       </section>

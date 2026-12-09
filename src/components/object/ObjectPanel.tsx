@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useMemo, useRef, type RefObject } from "react";
+import { Splitter } from "@burrow/ui";
 import { columnLabel, DIVIDER_WIDTH, maximizable, MIN_PANE_WIDTH, paneShares, shownColumns, type StackColumn } from "../../lib/columns";
 import { documentText } from "../../lib/document";
 import { selectMaxPanes, useStore, type ObjectTab } from "../../state/store";
-import { Splitter } from "../Splitter";
 import { ColumnContext } from "../value/open";
 import { ValueColumnView } from "../value/ValueColumnView";
 import { ObjectColumnView } from "./ObjectColumnView";
@@ -107,7 +107,6 @@ function PaneDivider({ tab, shares, at, start, space, stack }: DividerProps) {
   return (
     <Splitter
       axis="x"
-      paneAfter={false}
       size={Math.round(shares[at - 1] * space)}
       min={MIN_PANE_WIDTH}
       max={Math.round(pair * space) - MIN_PANE_WIDTH}
@@ -115,7 +114,7 @@ function PaneDivider({ tab, shares, at, start, space, stack }: DividerProps) {
       onCommit={(px) => setPaneWidths(tab.id, sharesAt(px))}
       onReset={() => setPaneWidths(tab.id, null)}
       label={`Resize ${left} and ${right}`}
-      stage={`pane-divider:${start + at - 1}`}
+      attributes={{ "data-stage": `pane-divider:${start + at - 1}` }}
     />
   );
 }

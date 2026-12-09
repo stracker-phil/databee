@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { EditorView } from "@codemirror/view";
 import { CheckCircle2, Copy, Loader2, Pin, Play, PlayCircle, Save, Square } from "lucide-react";
 import { api, toAppError, type Provenance, type ResultSet } from "../api";
-import { SegmentedControl, useBindingLabel } from "@burrow/ui";
+import { SegmentedControl, Splitter, useBindingLabel } from "@burrow/ui";
 import { EVENTS } from "../commands";
 import { formatCount } from "../lib/format";
 import { pinLabel } from "../lib/pins";
@@ -16,7 +16,7 @@ import { ErrorPanel } from "./ErrorPanel";
 import { ChangeList } from "./object/ChangeList";
 import { currentStatement, QueryEditor } from "./QueryEditor";
 import { ResultsGrid } from "./ResultsGrid";
-import { Splitter, usePaneSize } from "./Splitter";
+import { useStoredPaneSize } from "./useStoredPaneSize";
 import { useWindowSize } from "./useWindowSize";
 import { ValueCounts, type ValueCountsTarget } from "./ValueCounts";
 
@@ -181,7 +181,7 @@ export function QueryTab({ tab }: { tab: QueryTabState }) {
     return () => window.removeEventListener(EVENTS.runQuery, onRun);
   }, [isActive, tab.id, tab.sql, runQuery]);
   const { height } = useWindowSize();
-  const editor = usePaneSize("sqlEditorHeight", 140, 48, height - 320);
+  const editor = useStoredPaneSize("sqlEditorHeight", 140, 48, height - 320);
   const results = tab.response?.results ?? [];
 
   return (
@@ -193,7 +193,7 @@ export function QueryTab({ tab }: { tab: QueryTabState }) {
         dark={scheme.dark}
         onView={(v) => (viewRef.current = v)}
       />
-      <Splitter axis="y" paneAfter={false} label="Resize editor" {...editor} />
+      <Splitter axis="y" label="Resize editor" {...editor} />
       <div className="action-bar">
         {tab.running ? (
           <button data-stage="query:cancel" className="btn" onClick={() => void cancelQuery(tab.id)}>
