@@ -35,9 +35,10 @@ layer and the Stage hook each have their own page.
    - An error (an unknown command, flag or value, or text that is neither a command nor a `mysql://` URL):
      `run` prints `error: <message>` and the help of the subcommand the argv names (`cli::help_for`, else the
      top-level help) to stderr and exits 2. The app never starts for it.
-3. **Single-instance handoff.** `instance::forward` sends the message to a running instance with `ipc::try_forward` (see
-   [below](#cli-and-single-instance-handoff)). Only when no instance listens does startup continue, after
-   taking the instance lock (`instance::forward_or_lock`, `instance.rs`). Each build has its own socket and
+3. **Single-instance handoff.** `instance::forward_or_lock` (`instance.rs`, over Burrow's
+   `instance::forward_or_lock`) sends the message to a running instance (see
+   [below](#cli-and-single-instance-handoff)). Only when no instance listens does startup continue, holding
+   the instance lock (`InstanceLock`), which `run` passes to `start_app` to bind the socket. Each build has its own socket and
    lock, in its own config dir ([ADR 0028](adr/0028-debug-build-is-a-separate-app-with-demo-data.md)). The handoff is custom (no `tauri-plugin-single-instance`).
 4. **Log level.** The effective level (the `--log-level` override, else the stored `log_level`) is computed
    here, so logging never starts at `Trace`.
@@ -70,8 +71,10 @@ layer and the Stage hook each have their own page.
    - In debug builds `dev::apply_window_frame` applies `DATABEE_WINDOW_FRAME` (see [testing](testing.md#driving-the-app)).
    - Without `--hidden` it shows the main window (`window::show_main`; with `DATABEE_BACKGROUND=1` it shows
      it without focus).
-   - `start_ipc` binds the IPC socket and serves it in a task; every message goes to
-     `launch::on_ipc_message`. A bind error is logged and the app runs without single-instance handoff.
+   - `start_ipc` serves the IPC socket in a task; every message goes to `launch::on_ipc_message`. `start_app`
+     binds it (`ipc::bind`, which needs the `InstanceLock`) before the app is built, so a client connecting
+     meanwhile waits instead of finding no instance. A bind error is logged here and the app runs without
+     single-instance handoff.
    - `deep_link::listen` handles `databee://` links ([below](#deep-links)).
    - `health::watch::start` starts the connection health tasks ([below](#connection-health)).
 
@@ -253,7 +256,8 @@ each subcommand (`subcommand_outcome`).
   - `databee quit`: quits the running app (`IpcMessage::Quit`); `scripts/stop-app.sh` uses it.
   Errors print to stderr with exit 1; a result other than `null` prints to stdout.
 
-`ipc.rs`:
+`ipc.rs`, over `burrow_core::ipc` (the socket, the line protocol, connection limits and stale sockets are
+Burrow's; DataBee keeps `IpcMessage`, its handler and its wording):
 
 - **Socket:** a Unix domain socket at `<config dir>/databee.sock`, with mode 0600 in a 0700 dir. `serve` drops
   peers with another uid.
@@ -261,22 +265,22 @@ each subcommand (`subcommand_outcome`).
   - one-way (a bare `IpcMessage`): answered with `ok\n` before it is handled. `try_forward` sends `launch`,
     `error`, `activate` and `quit` this way, so old and new processes understand each other; `scripts/dev/js.sh`
     sends `eval` this way.
-  - request (`IpcRequest {id, message}`, sent by `ipc::request`): answered once handled with one
-    `IpcReply {id, ok, result, error}` line. A reply that is not JSON or has another id is an error ("may be
-    older than this command"). `IpcReply::into_result` turns a reply into the `HandlerResult` the CLI and
-    `databee mcp` act on.
-  - Both client forms go through `ipc::send_line` (connect, write the line, read the answer line, 5 s read
-    timeout).
+  - request (`{id, message}`, sent by `ipc::request`): answered once handled with one
+    `{id, ok, result, error}` line; the error is a plain string. `ipc::request` returns the `HandlerResult`
+    the CLI and `databee mcp` act on. A reply that is not JSON or has another id is an error ("may be older
+    than this command", told apart by Burrow's `is_unusable_reply`).
+  - Both client forms wait 5 s (`ipc::TIMEOUT`) for the answer line.
 
-  Malformed, oversized or incomplete lines get no answer.
+  A line that is no message this build knows is answered with an error reply ("did not understand the
+  request"; `FnHandler::malformed`) and reaches no handler. Oversized or incomplete lines get no answer.
 - **`Forward` outcomes** of `try_forward`, and what `run` does with them:
-  - `Delivered`: exit 0 (2 for a CLI error);
+  - `Delivered`: exit 0;
   - `NoInstance` (socket missing or refused): start the app;
   - `Rejected` (no `ok`) or an error such as a timeout: print it and exit 2, so a hung instance never
     leads to a second one.
-- **Instance lock:** before starting, `run` takes an exclusive lock (`File::try_lock`) on `<config dir>/databee.lock` and
-  holds it for the process lifetime. A launch that finds it held polls `try_forward` for up to 5 s while
-  the holder starts up. When the lock can't be taken at all (an I/O error), the launch prints it and exits 2
+- **Instance lock:** before starting, `run` takes an exclusive lock (Burrow's `instance::lock`) on
+  `<config dir>/databee.lock` and holds it for the process lifetime. A launch that finds it held tries to
+  forward again for up to 5 s while the holder starts up. When the lock can't be taken at all (an I/O error), the launch prints it and exits 2
   instead of starting without it.
 - **Messages** (`IpcMessage`, tagged by `type`):
   - `launch {spec, password, savePassword}`
@@ -297,11 +301,11 @@ each subcommand (`subcommand_outcome`).
   `launch::queue_launches`: `LaunchQueue::push`, `launch` when it queued an event, then
   `window::bring_to_front` shows, unminimizes and focuses the window (not with `DATABEE_BACKGROUND=1`).
 - The launch `password` is a `Secret`: plain string on the wire (`connection::serialize_exposed`), redacted in
-  `IpcMessage`'s derived `Debug`. A malformed message is logged by serde's error category only (its text can
-  quote the input); a failed one-way message's error through `burrow_core::log_text::sanitize_log_text`.
+  `IpcMessage`'s derived `Debug`. A malformed message is logged by serde's error category and its length only
+  (its text can quote the input); a failed one-way message's error through `burrow_core::log_text::sanitize_log_text`.
 - **Connections:** at most 32 at once (`MAX_CONNECTIONS`); more are closed unread.
-- **Stale sockets:** `bind` removes a leftover socket only when connecting to it is refused; it refuses to
-  bind while a listener is alive.
+- **Stale sockets:** `bind` removes a leftover socket only when connecting to it is refused and the file is a
+  socket; it refuses to bind while a listener is alive.
 
 ### Deep links
 

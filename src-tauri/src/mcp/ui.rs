@@ -8,12 +8,11 @@ pub const NOT_RUNNING: &str = "DataBee is not running";
 
 pub async fn ask(socket: &Path, message: IpcMessage) -> Result<serde_json::Value, String> {
     let socket: PathBuf = socket.to_path_buf();
-    tokio::task::spawn_blocking(move || ipc::request(&socket, message))
+    tokio::task::spawn_blocking(move || ipc::request(&socket, &message))
         .await
         .map_err(|e| e.to_string())?
         .map_err(|e| format!("Could not reach DataBee: {e}"))?
         .ok_or_else(|| NOT_RUNNING.to_string())?
-        .into_result()
 }
 
 #[cfg(test)]
@@ -35,7 +34,7 @@ mod tests {
     async fn the_apps_error_is_returned_as_the_error() {
         let dir = tempdir().unwrap();
         let socket = dir.path().join("app.sock");
-        let listener = ipc::bind(&socket).unwrap();
+        let (listener, _lock) = ipc::bind_for_test(&socket);
         tokio::spawn(ipc::serve(listener, |_| async {
             Err::<serde_json::Value, String>("x".into())
         }));
@@ -49,7 +48,7 @@ mod tests {
     async fn the_apps_result_is_returned_as_the_value() {
         let dir = tempdir().unwrap();
         let socket = dir.path().join("app.sock");
-        let listener = ipc::bind(&socket).unwrap();
+        let (listener, _lock) = ipc::bind_for_test(&socket);
         tokio::spawn(ipc::serve(listener, |message| async move {
             match message {
                 IpcMessage::Command { id } => Ok(json!({"ran": id})),

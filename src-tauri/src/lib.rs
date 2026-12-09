@@ -47,7 +47,10 @@ mod window;
 
 use std::path::{Path, PathBuf};
 
+use std::os::unix::net::UnixListener;
+
 use burrow_core::fs::create_private_dir;
+use burrow_core::instance::InstanceLock;
 use tauri::{AppHandle, Manager};
 
 use crate::cli::CliOutcome;
@@ -111,8 +114,8 @@ fn seed_demo(state: &AppState) {
 }
 
 /// Without the socket the app still runs, only without single-instance handoff.
-fn start_ipc(handle: AppHandle, socket: &Path) {
-    let listener = match ipc::bind(socket) {
+fn start_ipc(handle: AppHandle, listener: std::io::Result<UnixListener>) {
+    let listener = match listener {
         Ok(listener) => listener,
         Err(e) => {
             log::warn!("Cannot listen on the IPC socket: {e}");
@@ -155,7 +158,7 @@ pub fn run() {
         ),
         Ok(CliOutcome::Mcp) => std::process::exit(mcp::run(&config_dir, socket)),
         Ok(CliOutcome::Quit) => {
-            instance::forward(&socket, &IpcMessage::Quit, 0);
+            instance::forward(&socket, &IpcMessage::Quit);
             fail("DataBee is not running");
         }
         Ok(CliOutcome::Status { json }) => instance::status(&socket, json),
@@ -185,11 +188,12 @@ pub fn run() {
     } else {
         &message
     };
-    let _instance_lock = instance::forward_or_lock(&config_dir, &socket, forwarded, 0);
+    let instance_lock = instance::forward_or_lock(&config_dir, &socket, forwarded);
 
     start_app(
         config_dir,
-        socket,
+        &socket,
+        &instance_lock,
         message,
         log_override,
         stored.log_level,
@@ -212,14 +216,18 @@ fn open_state(
     })
 }
 
+/// The socket is bound before the app is built, so a client connecting meanwhile waits instead of finding
+/// no instance; only the holder of `instance_lock` may bind it.
 fn start_app(
     config_dir: PathBuf,
-    socket: PathBuf,
+    socket: &Path,
+    instance_lock: &InstanceLock,
     initial: IpcMessage,
     log_override: Option<LogLevel>,
     stored_level: LogLevel,
     hidden: bool,
 ) {
+    let listener = ipc::bind(socket, instance_lock);
     tauri::Builder::default()
         .manage(remote::Bridge::default())
         .plugin(burrow_tauri::log::private_log_dir())
@@ -253,7 +261,7 @@ fn start_app(
             if !hidden {
                 window::show_main(app.handle());
             }
-            start_ipc(app.handle().clone(), &socket);
+            start_ipc(app.handle().clone(), listener);
             deep_link::listen(app.handle());
             health::watch::start(app.handle());
             Ok(())

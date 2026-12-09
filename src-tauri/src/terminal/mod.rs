@@ -156,9 +156,9 @@ fn write_printout(printout: &Printout) {
 }
 
 fn active_address(socket: &Path) -> Result<Option<String>, String> {
-    match ipc::request(socket, IpcMessage::Current) {
+    match ipc::request(socket, &IpcMessage::Current) {
         Ok(None) => Ok(None),
-        Ok(Some(reply)) => Ok(reply.into_result()?.as_str().map(str::to_owned)),
+        Ok(Some(outcome)) => Ok(outcome?.as_str().map(str::to_owned)),
         Err(e) => Err(format!("Could not reach the running DataBee instance: {e}")),
     }
 }
