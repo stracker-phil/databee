@@ -5,33 +5,15 @@ import { DEFAULT_PIN_ROWS, pinChoice, pinOf, type PinChoice } from "../lib/pins"
 import { useStore } from "../state/store";
 import { Modal } from "./Modal";
 import { PopUpButton } from "./PopUpButton";
+import { ConfirmSheet } from "./ConfirmSheet";
 import { CONNECT_TITLE_ID, ConnectForm } from "./ConnectScreen";
 import { ActionSheet } from "./object/ActionSheet";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { SnapshotsDialog } from "./SnapshotsDialog";
 
-function ConfirmDialog({ title, message, confirmLabel, onConfirm }: { title: string; message: string; confirmLabel: string; onConfirm: () => void }) {
+function ConfirmDialog(props: { title: string; message: string; confirmLabel: string; onConfirm: () => void }) {
   const close = useStore((s) => s.closeDialog);
-  return (
-    <Modal onClose={close} labelledBy="confirm-title">
-      <h2 id="confirm-title">{title}</h2>
-      <p className="muted" style={{ margin: 0 }}>{message}</p>
-      <div className="actions">
-        <button data-stage="dialog:cancel" className="btn" onClick={close}>Cancel</button>
-        <button
-          data-stage="dialog:confirm"
-          className="btn btn-danger"
-          autoFocus
-          onClick={() => {
-            close();
-            onConfirm();
-          }}
-        >
-          {confirmLabel}
-        </button>
-      </div>
-    </Modal>
-  );
+  return <ConfirmSheet {...props} onClose={close} />;
 }
 
 function PromptDialog({ title, value, onSubmit }: { title: string; value: string; onSubmit: (v: string) => void }) {

@@ -155,7 +155,10 @@ mod tests {
     }
 
     async fn touch(dir: &Path, spec: &ConnectionSpec) -> String {
-        RecentsStore::open(dir).touch(spec).await.unwrap()
+        RecentsStore::open(dir)
+            .touch(spec, Vec::new())
+            .await
+            .unwrap()
     }
 
     fn query_favorite(id: &str, name: &str, scope: Option<&str>, sql: &str) -> Value {

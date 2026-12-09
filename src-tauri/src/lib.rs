@@ -148,7 +148,7 @@ fn seed_demo(state: &AppState) {
         return;
     }
     for (spec, _) in test_support::demo_connections() {
-        if let Err(e) = tauri::async_runtime::block_on(state.recents.touch(&spec)) {
+        if let Err(e) = tauri::async_runtime::block_on(state.touch_connection(&spec)) {
             log::warn!("Could not add the demo connection: {e}");
         }
     }
@@ -319,6 +319,8 @@ fn start_app(
             commands::take_launch_events,
             commands::list_recents,
             commands::remove_recent,
+            commands::connection_footprint,
+            commands::take_lost_recents,
             commands::rename_connection_slug,
             commands::list_history,
             commands::clear_history,

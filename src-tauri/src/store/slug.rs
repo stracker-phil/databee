@@ -45,6 +45,18 @@ pub fn default_slug(spec: &ConnectionSpec) -> String {
     }
 }
 
+/// The default slug of `spec`, numbered or not: a slug the user did not choose.
+pub fn is_default(slug: &str, spec: &ConnectionSpec) -> bool {
+    let base = default_slug(spec);
+    let Some(rest) = slug.strip_prefix(base.as_str()) else {
+        return false;
+    };
+    rest.is_empty()
+        || rest
+            .strip_prefix('-')
+            .is_some_and(|n| n.parse::<u32>().is_ok_and(|v| v >= 2 && v.to_string() == n))
+}
+
 /// `base`, or `base-2`, `base-3`, … when taken.
 pub fn unique(base: &str, taken: &[&str]) -> String {
     if !taken.contains(&base) {
@@ -118,6 +130,20 @@ mod tests {
     fn slugify_cuts_at_64_characters_without_a_trailing_hyphen() {
         assert_eq!(slugify(&"a".repeat(100)), "a".repeat(64));
         assert_eq!(slugify(&format!("{}-b", "a".repeat(63))), "a".repeat(63));
+    }
+
+    #[test]
+    fn only_the_default_slug_and_its_numbered_forms_count_as_default() {
+        let shop = spec(Some("Shop"), "127.0.0.1", None, Some("wp"));
+
+        for slug in ["shop", "shop-2", "shop-17"] {
+            assert!(is_default(slug, &shop), "{slug}");
+        }
+        for slug in [
+            "mine", "shop-1", "shop-02", "shop-x", "shopping", "shop-2-3",
+        ] {
+            assert!(!is_default(slug, &shop), "{slug}");
+        }
     }
 
     #[test]

@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use serde::Serialize;
 use ts_rs::TS;
 
+use super::Write;
 use super::changes::{Plan, PlannedRow};
 use crate::error::{AppError, AppResult};
 use crate::lock::MutexExt;
@@ -45,7 +46,7 @@ pub struct AppliedBatchInfo {
 pub struct AppliedBatch {
     pub id: BatchId,
     /// Undo statements, last applied plan first.
-    pub undo: Vec<String>,
+    pub undo: Vec<Write>,
     /// Every plan of the batch could be undone.
     pub can_undo: bool,
 }
@@ -71,7 +72,7 @@ impl Plans {
         let change = PlannedChange {
             id,
             description: plan.description.clone(),
-            statements: plan.statements.clone(),
+            statements: super::sql_of(&plan.statements),
             can_undo: !plan.undo.is_empty(),
             rows,
         };
@@ -159,8 +160,8 @@ mod tests {
     fn plan(name: &str, undo: &[&str]) -> Plan {
         Plan {
             description: format!("change {name}"),
-            statements: vec![format!("DO {name}")],
-            undo: undo.iter().map(ToString::to_string).collect(),
+            statements: vec![Write::unchecked(format!("DO {name}"))],
+            undo: undo.iter().map(|sql| Write::unchecked(*sql)).collect(),
         }
     }
 
@@ -309,7 +310,10 @@ mod tests {
 
         let undone = plans.take_undo(batch.id).unwrap();
 
-        assert_eq!(undone.undo, ["UNDO last 1", "UNDO last 2", "UNDO first"]);
+        assert_eq!(
+            super::super::sql_of(&undone.undo),
+            ["UNDO last 1", "UNDO last 2", "UNDO first"]
+        );
         assert!(undone.can_undo);
     }
 

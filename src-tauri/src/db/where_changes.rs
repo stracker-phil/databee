@@ -6,7 +6,7 @@
 use std::time::Duration;
 
 use super::changes::{Plan, generated_columns, reinsert_note, reinsert_sql, restore_literal};
-use super::{Database, Dialect, ResultSet};
+use super::{Database, Dialect, ResultSet, Write};
 use crate::error::{AppError, AppResult};
 
 /// More rows than this are refused: a plan this large cannot be reviewed.
@@ -127,9 +127,9 @@ fn build_update(
             .map(|(c, expr)| format!("{} = {expr}", dialect.quote_ident(c)))
             .collect::<Vec<_>>()
             .join(", ");
-        statements.push(format!(
-            "UPDATE {t} SET {assignments} WHERE {}",
-            keys.matching()
+        statements.push(Write::exact(
+            format!("UPDATE {t} SET {assignments} WHERE {}", keys.matching()),
+            before.rows.len() as u64,
         ));
         match restore_statements(dialect, &t, update, before, &keys) {
             Some(undo) => undo_steps.push(undo),
@@ -142,7 +142,8 @@ fn build_update(
     let (undo, note) = if binary {
         (Vec::new(), " (no undo: binary value)")
     } else {
-        (undo_steps.into_iter().rev().flatten().collect(), "")
+        let undo = undo_steps.into_iter().rev().flatten();
+        (undo.map(|sql| Write::exact(sql, 1)).collect(), "")
     };
     Ok(Plan {
         description: format!("Update {}{note}", counts.join(", ")),
@@ -221,8 +222,14 @@ fn build_delete(
             rows_text(&delete.table, rows.rows.len()),
             reinsert_note(rows)
         ),
-        statements: vec![format!("DELETE FROM {t} WHERE {}", keys.matching())],
-        undo: reinsert_sql(dialect, &t, rows, generated),
+        statements: vec![Write::exact(
+            format!("DELETE FROM {t} WHERE {}", keys.matching()),
+            rows.rows.len() as u64,
+        )],
+        undo: reinsert_sql(dialect, &t, rows, generated)
+            .into_iter()
+            .map(|sql| Write::exact(sql, 1))
+            .collect(),
     })
 }
 
@@ -314,7 +321,7 @@ impl Keys {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::db::{Cell, ColumnMeta, FakeDatabase};
+    use crate::db::{Cell, ColumnMeta, FakeDatabase, sql_of};
 
     const D: Dialect = Dialect::MYSQL;
 
@@ -338,6 +345,10 @@ mod tests {
 
     fn strings(values: &[&str]) -> Vec<String> {
         values.iter().map(|v| v.to_string()).collect()
+    }
+
+    fn writes(rows: u64, values: &[&str]) -> Vec<Write> {
+        values.iter().map(|v| Write::exact(*v, rows)).collect()
     }
 
     fn update(table: &str, key: &[&str], set: &[(&str, &str)]) -> RowsUpdate {
@@ -384,15 +395,24 @@ mod tests {
             plan,
             Plan {
                 description: "Update 2 orders rows, 1 posts row".into(),
-                statements: strings(&[
-                    "UPDATE `wp`.`orders` SET `status` = 'x' WHERE `id` IN ('1', '2')",
-                    "UPDATE `wp`.`posts` SET `post_status` = 'x' WHERE `ID` IN ('1')",
-                ]),
-                undo: strings(&[
-                    "UPDATE `wp`.`posts` SET `post_status` = 'c' WHERE `ID` = '1'",
-                    "UPDATE `wp`.`orders` SET `status` = 'a' WHERE `id` = '1'",
-                    "UPDATE `wp`.`orders` SET `status` = 'b' WHERE `id` = '2'",
-                ]),
+                statements: vec![
+                    Write::exact(
+                        "UPDATE `wp`.`orders` SET `status` = 'x' WHERE `id` IN ('1', '2')",
+                        2
+                    ),
+                    Write::exact(
+                        "UPDATE `wp`.`posts` SET `post_status` = 'x' WHERE `ID` IN ('1')",
+                        1
+                    ),
+                ],
+                undo: writes(
+                    1,
+                    &[
+                        "UPDATE `wp`.`posts` SET `post_status` = 'c' WHERE `ID` = '1'",
+                        "UPDATE `wp`.`orders` SET `status` = 'a' WHERE `id` = '1'",
+                        "UPDATE `wp`.`orders` SET `status` = 'b' WHERE `id` = '2'",
+                    ]
+                ),
             }
         );
     }
@@ -406,7 +426,7 @@ mod tests {
         let plan = build_update(D, "wp", &updates, &[before]).unwrap();
 
         assert_eq!(
-            plan.undo,
+            sql_of(&plan.undo),
             ["UPDATE `wp`.`orders` SET `a` = '', `b` = NULL WHERE `id` = '1'"]
         );
     }
@@ -442,11 +462,11 @@ mod tests {
 
         assert_eq!(plan.description, "Update 1 posts row");
         assert_eq!(
-            plan.statements,
+            sql_of(&plan.statements),
             ["UPDATE `wp`.`posts` SET `post_status` = 'x' WHERE `ID` IN ('7')"]
         );
         assert_eq!(
-            plan.undo,
+            sql_of(&plan.undo),
             ["UPDATE `wp`.`posts` SET `post_status` = 'c' WHERE `ID` = '7'"]
         );
     }
@@ -507,7 +527,7 @@ mod tests {
         let plan = build_update(D, "wp", &updates, &[before]).unwrap();
 
         assert_eq!(
-            plan.statements,
+            sql_of(&plan.statements),
             ["UPDATE `wp`.`orders` SET `blob` = 'x' WHERE `id` IN ('1')"]
         );
         assert!(plan.undo.is_empty());
@@ -525,13 +545,13 @@ mod tests {
         let plan = build_update(D, "wp", &updates, &[before]).unwrap();
 
         assert_eq!(
-            plan.statements,
+            sql_of(&plan.statements),
             [
                 "UPDATE `wp`.`rel` SET `v` = 'x' WHERE (`a` = '1' AND `b` = '2') OR (`a` = '3' AND `b` = '4')"
             ]
         );
         assert_eq!(
-            plan.undo,
+            sql_of(&plan.undo),
             [
                 "UPDATE `wp`.`rel` SET `v` = 'o' WHERE `a` = '1' AND `b` = '2'",
                 "UPDATE `wp`.`rel` SET `v` = 'p' WHERE `a` = '3' AND `b` = '4'",
@@ -546,7 +566,7 @@ mod tests {
         let plan = build_delete(D, "wp", &delete("rel", &["a", "b"]), &before, &[]).unwrap();
 
         assert_eq!(
-            plan.statements,
+            sql_of(&plan.statements),
             ["DELETE FROM `wp`.`rel` WHERE `a` = '1' AND `b` = '2'"]
         );
     }
@@ -559,7 +579,7 @@ mod tests {
         let plan = build_update(D, "wp", &updates, &[before]).unwrap();
 
         assert_eq!(
-            plan.statements,
+            sql_of(&plan.statements),
             ["UPDATE `wp`.`opts` SET `v` = 'x' WHERE `k` IN ('it''s')"]
         );
     }
@@ -596,11 +616,14 @@ mod tests {
             plan,
             Plan {
                 description: "Delete 2 people rows".into(),
-                statements: strings(&["DELETE FROM `wp`.`people` WHERE `id` IN ('1', '2')"]),
-                undo: strings(&[
-                    "INSERT INTO `wp`.`people` (`id`, `name`) VALUES ('1', 'ab')",
-                    "INSERT INTO `wp`.`people` (`id`, `name`) VALUES ('2', 'it''s')",
-                ]),
+                statements: writes(2, &["DELETE FROM `wp`.`people` WHERE `id` IN ('1', '2')"]),
+                undo: writes(
+                    1,
+                    &[
+                        "INSERT INTO `wp`.`people` (`id`, `name`) VALUES ('1', 'ab')",
+                        "INSERT INTO `wp`.`people` (`id`, `name`) VALUES ('2', 'it''s')",
+                    ]
+                ),
             }
         );
     }
@@ -649,7 +672,7 @@ mod tests {
             ["SELECT `id`, `status` FROM `wp`.`orders` WHERE (status = 'old') LIMIT 10001"]
         );
         assert_eq!(
-            plan.statements,
+            sql_of(&plan.statements),
             ["UPDATE `wp`.`orders` SET `status` = 'x' WHERE `id` IN ('1')"]
         );
     }

@@ -538,6 +538,29 @@ async fn renaming_a_connection_moves_all_its_projects() {
 }
 
 #[tokio::test]
+async fn removing_a_connection_deletes_its_projects_and_leaves_similar_slugs_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let kept = Project {
+        prefix: Some("k_".into()),
+        ..Project::new("older", "db")
+    };
+    let projects = vec![
+        Project::new("old", "db1"),
+        Project::new("old", "db2"),
+        kept.clone(),
+    ];
+    let store = store_with(dir.path(), projects).await;
+    assert_eq!(store.count_connection("old"), 2);
+
+    store.remove_connection("old").await.unwrap();
+
+    for store in [&store, &ProjectsStore::open(dir.path())] {
+        assert_eq!(store.count_connection("old"), 0);
+        assert_eq!(store.get("older", "db"), kept);
+    }
+}
+
+#[tokio::test]
 async fn renaming_a_connection_leaves_other_slugs_alone() {
     let dir = tempfile::tempdir().unwrap();
     let other = Project {

@@ -19,7 +19,7 @@ use crate::connection::ConnectionSpec;
 use crate::db::cell_cache::CellCache;
 use crate::db::classify::changes_schema;
 use crate::db::plans::{AppliedBatchInfo, BatchId, PlanId, Plans};
-use crate::db::{BrowsePage, BrowseRequest, CellLimit, Database, ExecuteResponse, browse};
+use crate::db::{BrowsePage, BrowseRequest, CellLimit, Database, ExecuteResponse, Write, browse};
 use crate::error::AppResult;
 use crate::health::{Guarded, SessionHealth};
 use crate::lock::RwLockExt;
@@ -178,22 +178,23 @@ impl Session {
         Ok(page)
     }
 
-    /// Applies pending plans in one transaction. On failure the plans stay pending for a retry.
+    /// Applies pending plans in one transaction. On failure, a statement that matched other rows
+    /// than planned included, nothing is written and the plans stay pending.
     pub async fn apply_plans(
         &self,
         ids: &[PlanId],
         timeout: Duration,
     ) -> AppResult<AppliedBatchInfo> {
         let plans = PutBack::new(self.plans.take(ids)?, |p| self.plans.restore(p));
-        let statements: Vec<String> = plans
+        let statements: Vec<Write> = plans
             .get()
             .iter()
             .flat_map(|(_, plan)| plan.statements.iter().cloned())
             .collect();
         log::info!("Applying {} statements", statements.len());
         log::debug!("Applying on {}", self.spec.identity());
-        for sql in &statements {
-            log::trace!("SQL: {sql}");
+        for write in &statements {
+            log::trace!("SQL: {}", write.sql);
         }
         let affected = self.db.apply(&statements, timeout).await?;
         let batch = self.plans.record_applied(&plans.used());
@@ -204,7 +205,8 @@ impl Session {
         })
     }
 
-    /// Runs a batch's undo statements; on failure the batch stays undoable for a retry.
+    /// Runs a batch's undo statements in one transaction; on failure (a row that is gone
+    /// included) nothing is written and the batch stays undoable for a retry.
     pub async fn undo_batch(&self, batch_id: BatchId, timeout: Duration) -> AppResult<u64> {
         let batch = PutBack::new(self.plans.take_undo(batch_id)?, |b| {
             self.plans.restore_undo(b)
@@ -275,8 +277,8 @@ mod tests {
     fn plan(name: &str, undo: &[&str]) -> Plan {
         Plan {
             description: format!("change {name}"),
-            statements: vec![format!("DO {name}")],
-            undo: undo.iter().map(ToString::to_string).collect(),
+            statements: vec![Write::exact(format!("DO {name}"), 1)],
+            undo: undo.iter().map(|sql| Write::exact(*sql, 1)).collect(),
         }
     }
 
@@ -462,6 +464,50 @@ mod tests {
         assert_eq!(err.kind(), ErrorKind::InvalidInput);
         assert!(db.applied().is_empty());
         assert!(session.apply_plans(&[known.id], TIMEOUT).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn a_plan_whose_rows_changed_since_planning_fails_and_leaves_no_undoable_batch() {
+        let db = Arc::new(FakeDatabase::new());
+        let session = session_over(&db);
+        let a = session.plans.add(plan("a", &["UNDO a"]));
+        db.set_rows_matched(Some(0));
+
+        let err = session.apply_plans(&[a.id], TIMEOUT).await.unwrap_err();
+
+        assert_eq!(err.kind(), ErrorKind::Database);
+        assert!(err.to_string().contains("`DO a`"), "{err}");
+        db.set_rows_matched(None);
+        let retried = session.apply_plans(&[a.id], TIMEOUT).await.unwrap();
+        assert_eq!(retried.affected, 1);
+        session.undo_batch(retried.batch_id, TIMEOUT).await.unwrap();
+        assert_eq!(
+            session
+                .undo_batch(retried.batch_id, TIMEOUT)
+                .await
+                .unwrap_err()
+                .kind(),
+            ErrorKind::InvalidInput,
+            "only the successful apply left a batch to undo"
+        );
+    }
+
+    #[tokio::test]
+    async fn an_undo_whose_rows_are_gone_fails_and_the_batch_stays_undoable() {
+        let db = Arc::new(FakeDatabase::new());
+        let session = session_over(&db);
+        let a = session.plans.add(plan("a", &["UNDO a"]));
+        let info = session.apply_plans(&[a.id], TIMEOUT).await.unwrap();
+        db.set_rows_matched(Some(0));
+
+        let err = session
+            .undo_batch(info.batch_id, TIMEOUT)
+            .await
+            .unwrap_err();
+
+        assert!(err.to_string().contains("`UNDO a`"), "{err}");
+        db.set_rows_matched(None);
+        assert_eq!(session.undo_batch(info.batch_id, TIMEOUT).await.unwrap(), 1);
     }
 
     #[tokio::test]

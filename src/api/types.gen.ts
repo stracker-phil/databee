@@ -337,6 +337,11 @@ export type Comparison = { left: Document, right: Document,
 delta: DocDelta, };
 
 /**
+ * What a saved connection owns besides its entry, by count.
+ */
+export type ConnectionFootprint = { projects: number, snapshots: number, recentObjects: number, };
+
+/**
  * Everything needed to reach a database, except the password.
  */
 export type ConnectionSpec = { name?: string | null, host: string, port: number, socket?: string | null, user: string, database?: string | null, };

@@ -11,6 +11,7 @@ use tempfile::{TempDir, tempdir};
 use super::{ObjectActionKind, for_table, plan};
 use crate::address::Target;
 use crate::db::changes::Plan;
+use crate::db::{Write, sql_of};
 use crate::document::open;
 use crate::error::AppError;
 use crate::query::Ctx;
@@ -82,7 +83,7 @@ fn now_masked(statements: &[String]) -> Vec<String> {
 }
 
 async fn run(ctx: &Ctx<'_>, statements: &[&str]) {
-    let statements: Vec<String> = statements.iter().map(|s| s.to_string()).collect();
+    let statements: Vec<Write> = statements.iter().map(|s| Write::unchecked(*s)).collect();
     ctx.session.db.apply(&statements, TIMEOUT).await.unwrap();
 }
 
@@ -149,7 +150,7 @@ async fn retry_on_a_failed_action_plans_an_update_with_undo() {
             "{server}"
         );
         assert_eq!(
-            now_masked(&plan.statements),
+            now_masked(&sql_of(&plan.statements)),
             [format!(
                 "UPDATE {ACTIONS} SET `claim_id` = '0', `scheduled_date_gmt` = '<now>', \
                  `status` = 'pending' WHERE `action_id` IN ('1')"
@@ -157,7 +158,7 @@ async fn retry_on_a_failed_action_plans_an_update_with_undo() {
             "{server}"
         );
         assert_eq!(
-            plan.undo,
+            sql_of(&plan.undo),
             [format!(
                 "UPDATE {ACTIONS} SET `claim_id` = '0', `scheduled_date_gmt` = '2026-01-01 00:00:00', \
                  `status` = 'failed' WHERE `action_id` = '1'"
@@ -281,7 +282,7 @@ async fn set_status_on_an_hpos_order_writes_the_order_and_its_posts_copy_and_und
             "{server}"
         );
         assert_eq!(
-            now_masked(&plan.statements),
+            now_masked(&sql_of(&plan.statements)),
             [
                 "UPDATE `wp_write`.`wp_wc_orders` SET `date_updated_gmt` = '<now>', \
                  `status` = 'wc-completed' WHERE `id` IN ('4711')",
@@ -351,9 +352,10 @@ async fn delete_expired_transients_through_a_table_address_deletes_by_key_and_un
         assert_eq!(plan.statements.len(), 1, "{server}");
         assert!(
             plan.statements[0]
+                .sql
                 .starts_with("DELETE FROM `wp_write`.`wp_options` WHERE `option_id` IN ("),
             "{server}: {}",
-            plan.statements[0]
+            plan.statements[0].sql
         );
         assert!(plan.undo.len() >= 2, "{server}: {:?}", plan.undo);
         assert!(gone.is_empty(), "{server}: {gone:?}");
@@ -398,14 +400,14 @@ async fn set_autoload_plans_an_update_of_the_option_with_undo_to_the_old_value()
             "{server}"
         );
         assert_eq!(
-            plan.statements,
+            sql_of(&plan.statements),
             [format!(
                 "UPDATE `wp_write`.`wp_options` SET `autoload` = 'no' WHERE `option_id` IN ('{id}')"
             )],
             "{server}"
         );
         assert_eq!(
-            plan.undo,
+            sql_of(&plan.undo),
             [format!(
                 "UPDATE `wp_write`.`wp_options` SET `autoload` = 'yes' WHERE `option_id` = '{id}'"
             )],
@@ -503,7 +505,7 @@ async fn delete_logs_before_has_no_undo_and_its_description_carries_the_preview_
             "{server}"
         );
         assert_eq!(
-            plan.statements,
+            sql_of(&plan.statements),
             [
                 "DELETE FROM `wp_write`.wp_woocommerce_log WHERE timestamp < UTC_TIMESTAMP() \
               - INTERVAL 30 DAY AND ('zz-retention' IS NULL OR source = 'zz-retention')"

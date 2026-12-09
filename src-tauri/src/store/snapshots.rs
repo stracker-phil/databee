@@ -143,6 +143,28 @@ impl SnapshotStore {
         Ok(())
     }
 
+    pub fn count_connection(&self, slug: &str) -> usize {
+        self.index
+            .read(|items| items.iter().filter(|s| s.connection == slug).count())
+    }
+
+    /// Deletes every snapshot of the connection `slug`, index entries before files.
+    pub async fn remove_connection(&self, slug: &str) -> AppResult<()> {
+        let slug = slug.to_string();
+        let removed = self
+            .index
+            .update_async(move |items| {
+                let (gone, kept) = std::mem::take(items)
+                    .into_iter()
+                    .partition(|s| s.connection == slug);
+                *items = kept;
+                gone.into_iter().map(|s| s.id).collect::<Vec<_>>()
+            })
+            .await?;
+        self.remove_files(removed).await;
+        Ok(())
+    }
+
     /// Moves the snapshots of connection `old` to the slug `new`, addresses included.
     pub async fn rename_connection(&self, old: &str, new: &str) -> AppResult<()> {
         if old == new {
@@ -442,6 +464,35 @@ mod tests {
         assert_eq!(
             SnapshotStore::open(dir.path()).list("new", "wp", None),
             renamed
+        );
+    }
+
+    #[tokio::test]
+    async fn removing_a_connection_deletes_its_snapshots_and_their_files_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = SnapshotStore::open(dir.path());
+        let gone = store
+            .add("a".into(), &row("old", "wp", "1"), 1, status_doc("a"))
+            .await
+            .unwrap();
+        store
+            .add("b".into(), &row("old", "shop", "2"), 2, status_doc("a"))
+            .await
+            .unwrap();
+        let kept = store
+            .add("c".into(), &row("keep", "wp", "1"), 3, status_doc("a"))
+            .await
+            .unwrap();
+        assert_eq!(store.count_connection("old"), 2);
+
+        store.remove_connection("old").await.unwrap();
+
+        assert_eq!(store.count_connection("old"), 0);
+        assert!(!cells_file(dir.path(), &gone.id).exists());
+        assert!(cells_file(dir.path(), &kept.id).exists());
+        assert_eq!(
+            SnapshotStore::open(dir.path()).list("keep", "wp", None),
+            [kept]
         );
     }
 

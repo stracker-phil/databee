@@ -12,7 +12,7 @@ use crate::connection::{ConnectionSpec, Secret};
 use crate::db::mysql::MySqlSession;
 use crate::db::{
     BrowsePage, BrowseRequest, CellLimit, Database, DatabaseInfo, Dialect, ExecuteResponse,
-    ResultSet, TableInfo, TableKeys, TableStructure,
+    ResultSet, TableInfo, TableKeys, TableStructure, Write,
 };
 use crate::error::AppResult;
 use crate::lock::MutexExt;
@@ -202,11 +202,11 @@ impl Database for Counting {
         self.inner.fetch(sql, timeout).await
     }
 
-    async fn apply(&self, statements: &[String], timeout: Duration) -> AppResult<u64> {
-        for sql in statements {
-            self.log.push(sql.as_str());
+    async fn apply(&self, writes: &[Write], timeout: Duration) -> AppResult<u64> {
+        for write in writes {
+            self.log.push(write.sql.as_str());
         }
-        self.inner.apply(statements, timeout).await
+        self.inner.apply(writes, timeout).await
     }
 
     async fn ping(&self) -> AppResult<()> {

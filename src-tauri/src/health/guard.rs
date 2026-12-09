@@ -7,7 +7,7 @@ use async_trait::async_trait;
 use super::{SessionHealth, check};
 use crate::db::{
     BrowsePage, BrowseRequest, CellLimit, Database, DatabaseInfo, Dialect, ExecuteResponse,
-    ResultSet, TableInfo, TableKeys, TableStructure,
+    ResultSet, TableInfo, TableKeys, TableStructure, Write,
 };
 use crate::error::{AppError, AppResult};
 
@@ -134,9 +134,9 @@ impl Database for Guarded {
         self.observe(self.inner.fetch(sql, timeout).await)
     }
 
-    async fn apply(&self, statements: &[String], timeout: Duration) -> AppResult<u64> {
+    async fn apply(&self, writes: &[Write], timeout: Duration) -> AppResult<u64> {
         self.admit()?;
-        self.observe(self.inner.apply(statements, timeout).await)
+        self.observe(self.inner.apply(writes, timeout).await)
     }
 
     async fn ping(&self) -> AppResult<()> {
@@ -192,7 +192,7 @@ mod tests {
         let db = canned();
         let (session, _events) = registered(&db);
         go_down(&db, &session).await;
-        let sql = ["DELETE FROM t".to_string()];
+        let sql = [Write::unchecked("DELETE FROM t")];
         let request = BrowseRequest {
             database: "wp".into(),
             table: "t".into(),

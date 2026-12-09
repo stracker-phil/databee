@@ -5,7 +5,7 @@
 use std::time::Duration;
 
 use databee_lib::db::changes::{self, ChangeRequest};
-use databee_lib::db::{CellLimit, Database};
+use databee_lib::db::{CellLimit, Database, sql_of};
 use databee_lib::error::AppResult;
 
 mod common;
@@ -48,8 +48,8 @@ async fn edit_meta_value(host: &str, port: u16) -> AppResult<Outcome> {
 
     let outcome = Outcome {
         backslash_escapes: db.dialect().backslash_escapes,
-        statements: plan.statements,
-        undo: plan.undo,
+        statements: sql_of(&plan.statements),
+        undo: sql_of(&plan.undo),
         applied,
         restored,
     };
@@ -91,9 +91,11 @@ async fn set_cell_on_a_meta_value_with_quote_and_backslash_round_trips_under_no_
         assert!(!outcome.backslash_escapes, "{host}:{port}");
         assert_eq!(
             outcome.statements,
-            [
-                "UPDATE `wp_write`.`wp_postmeta` SET `meta_value` = 'it''s\\x' WHERE `meta_id` = '9303'"
-            ],
+            [format!(
+                "UPDATE `wp_write`.`wp_postmeta` SET `meta_value` = 'it''s\\x' WHERE `meta_id` = '9303' \
+                 AND CAST(`meta_value` AS CHAR) <=> '{}'",
+                original.replace('\'', "''")
+            )],
             "{host}:{port}"
         );
         assert_eq!(

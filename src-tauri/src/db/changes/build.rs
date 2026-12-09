@@ -1,11 +1,21 @@
 //! Pure builders that turn the state a planner fetched into a `Plan`.
 
-use super::restore::{reinsert_note, reinsert_sql, restore_undo, sql_value};
+use super::restore::{reinsert_note, reinsert_sql, restore_literal, restore_undo, sql_value};
 use super::{ChangeKey, Plan, key_filter};
-use crate::db::{ColumnInfo, Dialect, ResultSet};
+use crate::db::{ColumnInfo, Dialect, ResultSet, Write};
 use crate::error::{AppError, AppResult};
 
-/// `old` holds the edited column of every row the key matches.
+/// Statements that each touch exactly one row.
+fn one_row_each(statements: Vec<String>) -> Vec<Write> {
+    statements
+        .into_iter()
+        .map(|sql| Write::exact(sql, 1))
+        .collect()
+}
+
+/// `old` holds the edited column of every row the key matches. The update only matches the row
+/// while the cell still holds `old` (compared as the text it was read as), so an edit made since
+/// planning is never overwritten.
 pub(super) fn build_set_cell(
     dialect: Dialect,
     row: ChangeKey,
@@ -34,14 +44,23 @@ pub(super) fn build_set_cell(
         Some(filter.clone())
     };
     let (undo, note) = restore_undo(dialect, &t, column, &old.rows[0][0], undo_filter.as_deref());
+    let quoted = dialect.quote_ident(column);
+    let unchanged = match restore_literal(dialect, &old.rows[0][0]) {
+        Some(before) if column != key_column => {
+            format!(" AND CAST({quoted} AS CHAR) <=> {before}")
+        }
+        _ => String::new(),
+    };
     Ok(Plan {
         description: format!("{table}.{column} of {key_column} {key}{note}"),
-        statements: vec![format!(
-            "UPDATE {t} SET {} = {} WHERE {filter}",
-            dialect.quote_ident(column),
-            sql_value(dialect, value)
+        statements: vec![Write::exact(
+            format!(
+                "UPDATE {t} SET {quoted} = {} WHERE {filter}{unchanged}",
+                sql_value(dialect, value)
+            ),
+            1,
         )],
-        undo,
+        undo: one_row_each(undo),
     })
 }
 
@@ -70,11 +89,11 @@ pub(super) fn build_delete_row(
             "Delete {table} row {key_column} {key}{}",
             reinsert_note(rows)
         ),
-        statements: vec![format!(
-            "DELETE FROM {t} WHERE {} LIMIT 1",
-            row.filter(dialect)
+        statements: vec![Write::exact(
+            format!("DELETE FROM {t} WHERE {} LIMIT 1", row.filter(dialect)),
+            1,
         )],
-        undo: reinsert_sql(dialect, &t, rows, generated),
+        undo: one_row_each(reinsert_sql(dialect, &t, rows, generated)),
     })
 }
 
@@ -105,9 +124,12 @@ pub(super) fn build_duplicate_row(
     let t = row.table_ref(dialect);
     Ok(Plan {
         description: format!("Duplicate {table} row {key_column} {key}"),
-        statements: vec![format!(
-            "INSERT INTO {t} ({cols}) SELECT {cols} FROM {t} WHERE {}",
-            row.filter(dialect)
+        statements: vec![Write::exact(
+            format!(
+                "INSERT INTO {t} ({cols}) SELECT {cols} FROM {t} WHERE {}",
+                row.filter(dialect)
+            ),
+            1,
         )],
         undo: Vec::new(),
     })
@@ -131,9 +153,12 @@ pub(super) fn build_insert_row(
         .join(", ");
     Plan {
         description: format!("Insert into {table}"),
-        statements: vec![format!(
-            "INSERT INTO {} ({cols}) VALUES ({vals})",
-            dialect.table_ref(database, table)
+        statements: vec![Write::exact(
+            format!(
+                "INSERT INTO {} ({cols}) VALUES ({vals})",
+                dialect.table_ref(database, table)
+            ),
+            1,
         )],
         undo: Vec::new(),
     }
@@ -162,10 +187,13 @@ pub(super) fn build_add_row(
         .join(" AND ");
     Plan {
         description: format!("Add a {table} row"),
-        undo: vec![format!(
-            "DELETE FROM {} WHERE {same} ORDER BY {} DESC LIMIT 1",
-            dialect.table_ref(database, table),
-            dialect.quote_ident(key_column)
+        undo: vec![Write::exact(
+            format!(
+                "DELETE FROM {} WHERE {same} ORDER BY {} DESC LIMIT 1",
+                dialect.table_ref(database, table),
+                dialect.quote_ident(key_column)
+            ),
+            1,
         )],
         ..insert
     }
@@ -175,8 +203,8 @@ pub(super) fn build_add_row(
 mod tests {
     use super::super::testing::*;
     use super::*;
-    use crate::db::Cell;
     use crate::db::changes::generated_columns;
+    use crate::db::{Cell, sql_of};
     use crate::error::ErrorKind;
 
     #[test]
@@ -189,8 +217,14 @@ mod tests {
             plan,
             Plan {
                 description: "t.name of id 7".into(),
-                statements: vec!["UPDATE `wp`.`t` SET `name` = 'it''s' WHERE `id` = '7'".into()],
-                undo: vec!["UPDATE `wp`.`t` SET `name` = 'before' WHERE `id` = '7'".into()],
+                statements: vec![Write::exact(
+                    "UPDATE `wp`.`t` SET `name` = 'it''s' WHERE `id` = '7' AND CAST(`name` AS CHAR) <=> 'before'",
+                    1
+                )],
+                undo: vec![Write::exact(
+                    "UPDATE `wp`.`t` SET `name` = 'before' WHERE `id` = '7'",
+                    1
+                )],
             }
         );
     }
@@ -202,8 +236,10 @@ mod tests {
         let plan = build_set_cell(Dialect::MYSQL, ROW, "name", None, &old).unwrap();
 
         assert_eq!(
-            plan.statements,
-            ["UPDATE `wp`.`t` SET `name` = NULL WHERE `id` = '7'"]
+            sql_of(&plan.statements),
+            [
+                "UPDATE `wp`.`t` SET `name` = NULL WHERE `id` = '7' AND CAST(`name` AS CHAR) <=> 'before'"
+            ]
         );
     }
 
@@ -229,7 +265,7 @@ mod tests {
             .unwrap();
 
             assert_eq!(
-                plan.undo,
+                sql_of(&plan.undo),
                 [format!(
                     "UPDATE `wp`.`t` SET `name` = {literal} WHERE `id` = '7'"
                 )],
@@ -262,11 +298,11 @@ mod tests {
         let plan = build_set_cell(Dialect::MYSQL, ROW, "id", Some("8"), &old).unwrap();
 
         assert_eq!(
-            plan.statements,
+            sql_of(&plan.statements),
             ["UPDATE `wp`.`t` SET `id` = '8' WHERE `id` = '7'"]
         );
         assert_eq!(
-            plan.undo,
+            sql_of(&plan.undo),
             ["UPDATE `wp`.`t` SET `id` = '7' WHERE `id` = '8'"]
         );
     }
@@ -316,8 +352,14 @@ mod tests {
             plan,
             Plan {
                 description: "Delete t row id 7".into(),
-                statements: vec!["DELETE FROM `wp`.`t` WHERE `id` = '7' LIMIT 1".into()],
-                undo: vec!["INSERT INTO `wp`.`t` (`id`, `name`) VALUES ('7', 'a')".into()],
+                statements: vec![Write::exact(
+                    "DELETE FROM `wp`.`t` WHERE `id` = '7' LIMIT 1",
+                    1
+                )],
+                undo: vec![Write::exact(
+                    "INSERT INTO `wp`.`t` (`id`, `name`) VALUES ('7', 'a')",
+                    1
+                )],
             }
         );
     }
@@ -387,10 +429,10 @@ mod tests {
             plan,
             Plan {
                 description: "Duplicate t row id 7".into(),
-                statements: vec![
-                    "INSERT INTO `wp`.`t` (`name`, `slug`) SELECT `name`, `slug` FROM `wp`.`t` WHERE `id` = '7'"
-                        .into()
-                ],
+                statements: vec![Write::exact(
+                    "INSERT INTO `wp`.`t` (`name`, `slug`) SELECT `name`, `slug` FROM `wp`.`t` WHERE `id` = '7'",
+                    1
+                )],
                 undo: Vec::new(),
             }
         );
@@ -423,9 +465,10 @@ mod tests {
             plan,
             Plan {
                 description: "Insert into t".into(),
-                statements: vec![
-                    "INSERT INTO `wp`.`t` (`name`, `slug`) VALUES ('it''s', NULL)".into()
-                ],
+                statements: vec![Write::exact(
+                    "INSERT INTO `wp`.`t` (`name`, `slug`) VALUES ('it''s', NULL)",
+                    1
+                )],
                 undo: Vec::new(),
             }
         );
@@ -445,14 +488,14 @@ mod tests {
             plan,
             Plan {
                 description: "Add a t row".into(),
-                statements: vec![
-                    "INSERT INTO `wp`.`t` (`post_id`, `meta_key`, `meta_value`) VALUES ('7', 'it''s', NULL)"
-                        .into()
-                ],
-                undo: vec![
-                    "DELETE FROM `wp`.`t` WHERE `post_id` <=> '7' AND `meta_key` <=> 'it''s' AND `meta_value` <=> NULL ORDER BY `meta_id` DESC LIMIT 1"
-                        .into()
-                ],
+                statements: vec![Write::exact(
+                    "INSERT INTO `wp`.`t` (`post_id`, `meta_key`, `meta_value`) VALUES ('7', 'it''s', NULL)",
+                    1
+                )],
+                undo: vec![Write::exact(
+                    "DELETE FROM `wp`.`t` WHERE `post_id` <=> '7' AND `meta_key` <=> 'it''s' AND `meta_value` <=> NULL ORDER BY `meta_id` DESC LIMIT 1",
+                    1
+                )],
             }
         );
     }
@@ -469,7 +512,7 @@ mod tests {
         let plan = build_duplicate_row(Dialect::MYSQL, ROW, 1, &columns).unwrap();
 
         assert_eq!(
-            plan.statements,
+            sql_of(&plan.statements),
             [
                 "INSERT INTO `wp`.`t` (`created`, `updated`) SELECT `created`, `updated` FROM `wp`.`t` WHERE `id` = '7'"
             ]
@@ -498,7 +541,7 @@ mod tests {
             build_delete_row(Dialect::MYSQL, ROW, &rows, &generated_columns(&columns)).unwrap();
 
         assert_eq!(
-            plan.undo,
+            sql_of(&plan.undo),
             [
                 "INSERT INTO `wp`.`t` (`id`, `created`, `updated`) VALUES ('7', '2026-01-02 03:04:05', '2026-02-03 04:05:06')"
             ]

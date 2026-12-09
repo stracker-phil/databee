@@ -27,6 +27,7 @@ in `src-tauri/src/db_commands.rs`.
 | `db/safety.rs` | `destructive_reason` (which statements need confirmation) |
 | `db/changes/` | `ChangeRequest` (`setCell`, `deleteRow`, `duplicateRow`, `insertRow`, `addRow`) and `plan` (`mod.rs`), which reads the current values and has a pure builder (`build.rs`) turn them into a `Plan { description, statements, undo }`; `touched_rows` (`PlannedRow`, `RowEffect`); the restore and reinsert helpers the undo uses (`restore.rs`) |
 | `db/where_changes.rs` | `plan_update` and `plan_delete` for the rows a condition selects (`RowsUpdate`, `RowsDelete`; actions): the rows are read first, the statements name their keys, the undo restores each row; more than `MAX_ROWS` (10,000) is refused |
+| `db/write.rs` | `Write { sql, rows }`: a planned statement and the rows it must match; `Write::check` fails the transaction on another count, naming the statement |
 | `db/plans.rs` | `Plans` (`Session.plans`): planned changes kept by id until applied or discarded (`PlannedChange`, with the rows it touches: `add_touching`), and the last `MAX_BATCHES` (20) applied batches with their undo statements (`AppliedBatch`) |
 | `db/cell.rs` | `Cell`: decodes text-protocol bytes by column `Family`, computed once per result set from the type name; `CellLimit` cuts long text to a preview |
 | `db/cell_cache.rs` | `CellCache`: numbers result sets per session and keeps the full text of their `LongText` cells for `fetch_cell` |
@@ -453,6 +454,14 @@ apply by id, undo by batch; the page never sends SQL to execute ([ADR 0012](adr/
    at most 10,000, returns them with the plan (an action preview's old values), and refuses no match at all; the statements address exactly those rows by primary key,
    so a condition may read the table it changes. Undo restores each row's set columns by key, last step
    first, or re-inserts the deleted rows; a binary value means no undo. Updating a key column is refused.
+
+   Every statement of a plan is a `Write { sql, rows }` (`db/write.rs`): `rows` is how many rows it
+   matches when nothing changed since planning (1 for a row edit, delete, duplicate, insert and each undo
+   statement; the matched row count for `where_changes`; `None`, unchecked, for an action's free SQL). A
+   set-cell update also only matches while the cell still holds the value it was planned from
+   (`… AND CAST(col AS CHAR) <=> <old>`, left out for a key column or a binary value), so an edit made in
+   between is never overwritten. The MySQL connection reports matched rows (`CLIENT_FOUND_ROWS`), so an
+   update to an unchanged value still counts.
 3. The plan is stored in the session (`Session.plans`, `db/plans.rs`) under an id; the page receives a
    `PlannedChange { id, description, statements, canUndo, rows }`, where `statements` are for display only
    and `rows` (`ChangeRequest::touched_rows`: `PlannedRow { database, table, keyColumn, key, effect }`,
@@ -460,11 +469,14 @@ apply by id, undo by batch; the page never sends SQL to execute ([ADR 0012](adr/
    them; inserts and rule actions touch none. `discard_change` drops one. The pending tray lists each plan's description and statements as returned.
 4. `apply_changes(ids)` takes the plans (atomically: an unknown id fails and leaves every plan pending) and
    runs their statements in **one transaction** on a pool connection (`Database::apply`). This is atomic only
-   for transactional engines; MyISAM tables and implicit DDL commits are not covered. On failure (also a panic or
-   a dropped call: `session/mod.rs` `PutBack`) the plans stay pending for a retry; on success it returns
-   `{ batchId, affected, canUndo }`.
-5. `undo_batch(batchId)` replays the batch's undo statements, last plan first; on failure the batch stays
-   undoable the same way. The last 20 applied batches
+   for transactional engines; MyISAM tables and implicit DDL commits are not covered. A statement that
+   matches another number of rows than its `Write::rows` (the row changed or is gone) rolls the transaction
+   back with a `database` error that names the statement (`Write::check`), and no batch is recorded. On
+   failure (also a panic or a dropped call: `session/mod.rs` `PutBack`) the plans stay pending; on success it
+   returns `{ batchId, affected, canUndo }`.
+5. `undo_batch(batchId)` replays the batch's undo statements in one transaction, last plan first, with the
+   same row-count check (a row deleted since the apply fails the undo); on failure the batch stays
+   undoable the same way. Undo does not compare values, so it overwrites a change made after the apply. The last 20 applied batches
    are kept; a batch with a change that has no undo can't be undone. Plans and undo history die with the
    session.
 

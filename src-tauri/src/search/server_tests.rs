@@ -8,7 +8,7 @@ use tempfile::{TempDir, tempdir};
 
 use super::{PaletteHit, SECTION_CAP, search};
 use crate::address::{Address, Target};
-use crate::db::Database;
+use crate::db::{Database, Write};
 use crate::rules::catalog::PresetCatalog;
 use crate::rules::effective::RuleSources;
 use crate::rules::project::ProjectsStore;
@@ -340,7 +340,10 @@ async fn a_section_of_referencing_rows_is_capped_at_the_section_cap() {
             "INSERT INTO `{SCRATCH}`.`children` VALUES ({child}, 777001)"
         ));
     }
-    let teardown = [format!("DROP DATABASE IF EXISTS `{SCRATCH}`")];
+    let build: Vec<Write> = build.into_iter().map(Write::unchecked).collect();
+    let teardown = [Write::unchecked(format!(
+        "DROP DATABASE IF EXISTS `{SCRATCH}`"
+    ))];
 
     for (host, port) in servers() {
         let admin = connect_to(&host, port, "databee_test").await;

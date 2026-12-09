@@ -13,6 +13,7 @@ use crate::address::{Address, Target};
 use crate::db::browse::equals_sql;
 use crate::db::changes::{Plan, restore_literal};
 use crate::db::where_changes::{self, RowsDelete, RowsUpdate};
+use crate::db::{Write, sql_of};
 use crate::error::{AppError, AppResult};
 use crate::query::Ctx;
 use crate::rules::actions::{ActionEffect, ActionScope, DeleteSpec, SetValue, UpdateStep};
@@ -122,7 +123,7 @@ pub async fn planned(
         ActionEffect::Sql { sql, preview_sql } => {
             let plan = scope.free_sql(sql, preview_sql.as_deref()).await?;
             Planned {
-                sql: plan.statements.clone(),
+                sql: sql_of(&plan.statements),
                 plan,
                 rows: Vec::new(),
             }
@@ -360,7 +361,7 @@ impl Scope<'_> {
         };
         Ok(Plan {
             description: format!("free SQL on {} (no undo{preview})", self.action.rule.table),
-            statements: vec![statement],
+            statements: vec![Write::unchecked(statement)],
             undo: Vec::new(),
         })
     }
@@ -430,11 +431,11 @@ delete = { where = "name = ''" }
 
         assert_eq!(plan.description, "rename: Update 1 f_orders row");
         assert_eq!(
-            plan.statements,
+            sql_of(&plan.statements),
             ["UPDATE `wp`.`f_orders` SET `status` = 'it''s' WHERE `id` IN ('1')"]
         );
         assert_eq!(
-            plan.undo,
+            sql_of(&plan.undo),
             ["UPDATE `wp`.`f_orders` SET `status` = 'open' WHERE `id` = '1'"]
         );
     }
@@ -453,7 +454,7 @@ delete = { where = "name = ''" }
             .unwrap();
 
         assert_eq!(
-            plan.statements,
+            sql_of(&plan.statements),
             ["DELETE FROM `wp`.f_log WHERE msg = 'it''s'"]
         );
         assert!(plan.undo.is_empty());
@@ -551,7 +552,7 @@ delete = { where = "name = ''" }
             ]
         );
         assert_eq!(
-            planned.plan.statements,
+            sql_of(&planned.plan.statements),
             [
                 format!(
                     "UPDATE `wp`.`f_orders` SET `created_gmt` = '{now}', `status` = 'done' \
@@ -620,7 +621,7 @@ sql = "DELETE FROM {p}log WHERE order_id = {id}"
                 .unwrap();
 
             assert_eq!(
-                plan.statements,
+                sql_of(&plan.statements),
                 [format!(
                     "DELETE FROM `wp`.f_log WHERE order_id = {rendered}"
                 )],
@@ -644,7 +645,7 @@ sql = "DELETE FROM {p}log WHERE order_id = {id}"
 
         assert!(planned.rows.is_empty());
         assert_eq!(planned.sql, ["DELETE FROM `wp`.f_log WHERE msg = 'x'"]);
-        assert_eq!(planned.sql, planned.plan.statements);
+        assert_eq!(planned.sql, sql_of(&planned.plan.statements));
     }
 
     #[tokio::test]
@@ -669,7 +670,7 @@ sql = "DELETE FROM {p}log WHERE order_id = {id}"
 
         assert!(previews.take(older.id).is_err());
         let plan = previews.take(latest.id).unwrap();
-        assert_eq!(plan.statements, latest.sql);
+        assert_eq!(sql_of(&plan.statements), latest.sql);
         assert!(!latest.can_undo);
         assert!(previews.take(latest.id).is_err());
     }

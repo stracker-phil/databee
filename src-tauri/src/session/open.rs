@@ -61,7 +61,7 @@ pub async fn open(state: &AppState, args: OpenArgs) -> AppResult<Arc<Session>> {
         save_password(state.secrets.clone(), args.spec.account(), secret.clone()).await;
     }
     // Without the store the session still gets its default slug.
-    let slug = match state.recents.touch(&args.spec).await {
+    let slug = match state.touch_connection(&args.spec).await {
         Ok(slug) => slug,
         Err(e) => {
             log::warn!("Could not update recent connections: {e}");
@@ -474,7 +474,11 @@ mod tests {
     #[tokio::test]
     async fn an_opened_session_is_registered_under_the_saved_connections_slug() {
         let f = fixture(Arc::default());
-        f.state.recents.touch(&local_spec()).await.unwrap();
+        f.state
+            .recents
+            .touch(&local_spec(), Vec::new())
+            .await
+            .unwrap();
         f.state
             .recents
             .rename_slug(&local_spec().identity(), "mine")
@@ -495,7 +499,11 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
 
         let f = fixture(Arc::default());
-        f.state.recents.touch(&local_spec()).await.unwrap();
+        f.state
+            .recents
+            .touch(&local_spec(), Vec::new())
+            .await
+            .unwrap();
         f.state
             .recents
             .rename_slug(&local_spec().identity(), "mine")

@@ -847,10 +847,10 @@ async fn a_watch_reports_exactly_the_value_changed_in_wp_write() {
             .unwrap()
             .to_string();
         let set = |title: &str| {
-            format!(
+            crate::db::Write::unchecked(format!(
                 "UPDATE wp_write.wp_posts SET post_title = '{}' WHERE ID = 201",
                 title.replace('\'', "''")
-            )
+            ))
         };
         let changed = format!("{original} (watched)");
         let (before, _) = capture(&session, &address, rig.sources(), TIMEOUT)

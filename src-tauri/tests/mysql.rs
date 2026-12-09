@@ -5,10 +5,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use databee_lib::connection::Secret;
-use databee_lib::db::Database;
 use databee_lib::db::cell_cache::CellCache;
 use databee_lib::db::mysql::MySqlSession;
 use databee_lib::db::{BrowseRequest, Cell, CellLimit, FilterKind, FilterMode, ForeignKey};
+use databee_lib::db::{Database, Write};
 use databee_lib::error::ErrorKind;
 
 mod common;
@@ -1010,8 +1010,8 @@ async fn apply_rolls_back_the_first_statement_when_the_second_fails() {
         let err = s
             .apply(
                 &[
-                    "INSERT INTO apply_rollback_probe VALUES (1)".to_string(),
-                    "INSERT INTO apply_rollback_probe VALUES (1)".to_string(),
+                    Write::unchecked("INSERT INTO apply_rollback_probe VALUES (1)"),
+                    Write::unchecked("INSERT INTO apply_rollback_probe VALUES (1)"),
                 ],
                 TIMEOUT,
             )

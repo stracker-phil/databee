@@ -14,6 +14,7 @@ pub mod plans;
 pub mod safety;
 mod types;
 pub mod where_changes;
+mod write;
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -25,6 +26,7 @@ pub use dialect::{Dialect, escape_like};
 #[cfg(any(test, feature = "test-util"))]
 pub use fake::FakeDatabase;
 pub use types::*;
+pub use write::{Write, sql_of};
 
 use crate::connection::{ConnectionSpec, Secret};
 use crate::error::AppResult;
@@ -66,8 +68,9 @@ pub trait Database: Send + Sync {
     ) -> AppResult<BrowsePage>;
     /// One read-only query off the editor connection; text cells come back in full.
     async fn fetch(&self, sql: &str, timeout: Duration) -> AppResult<ResultSet>;
-    /// Runs the statements in one transaction; returns the affected row count.
-    async fn apply(&self, statements: &[String], timeout: Duration) -> AppResult<u64>;
+    /// Runs the statements in one transaction; returns the affected row count. A statement that
+    /// matches other rows than it planned rolls the whole transaction back (`Write::check`).
+    async fn apply(&self, writes: &[Write], timeout: Duration) -> AppResult<u64>;
     /// A cheap, bounded check that the server still answers. Connections that are busy count as
     /// alive; an idle editor connection that is gone is replaced with its session state restored.
     async fn ping(&self) -> AppResult<()>;

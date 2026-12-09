@@ -38,6 +38,9 @@ function useBackendEvents() {
     // Re-installing applies the user's keybinding overrides, which arrive with the settings.
     void loadSettings().then(() => (installCommands(), drainLaunches()));
     void loadAccents();
+    void api.takeLostRecents().then((backup) => {
+      if (backup) toast("error", `connections.json could not be read and was moved to ${backup}; the saved connections start empty`);
+    });
     const reloadSettings = () => void loadSettings().then(() => setOverrides(useStore.getState().keybindings));
     const unlisten = [
       api.onSettingsChanged(reloadSettings),

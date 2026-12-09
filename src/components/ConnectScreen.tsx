@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Database, Trash2 } from "lucide-react";
-import { api, type AppError, type ConnectionSpec, type RecentConnection } from "../api";
+import { api, type AppError, type ConnectionFootprint, type ConnectionSpec, type RecentConnection } from "../api";
+import { ConfirmSheet } from "./ConfirmSheet";
 import { relativeTime } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";
 import { fail, useStore } from "../state/store";
@@ -60,6 +61,20 @@ function recentSubtitle(recent: RecentConnection) {
 
 const NO_RECENTS: RecentConnection[] = [];
 
+const counted = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+
+/** What goes along with a removed connection, as a sentence; `null` when it owns nothing. */
+function footprintText({ projects, snapshots, recentObjects }: ConnectionFootprint): string | null {
+  const parts = [
+    projects > 0 && (projects === 1 ? "its project rules" : `its project rules for ${projects} databases`),
+    snapshots > 0 && counted(snapshots, "snapshot"),
+    recentObjects > 0 && counted(recentObjects, "recent object"),
+  ].filter((part): part is string => !!part);
+  if (parts.length === 0) return null;
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  return `${list[0].toUpperCase()}${list.slice(1)} go too.`;
+}
+
 export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; error?: AppError }) {
   const defaultPort = useStore((s) => s.settings?.defaultPort ?? 3306);
   const connect = useStore((s) => s.connect);
@@ -89,10 +104,23 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
     void submit(result, form.password, form.savePassword);
   };
 
+  const [confirming, setConfirming] = useState<{ recent: RecentConnection; message: string } | null>(null);
+
   const removeRecent = async (identity: string) => {
     try {
       await api.removeRecent(identity);
       setRemoved((ids) => [...ids, identity]);
+    } catch (e) {
+      fail(e, "Could not remove the recent connection");
+    }
+  };
+
+  /** A connection that owns projects, snapshots or recent objects is removed only after asking. */
+  const askToRemove = async (recent: RecentConnection) => {
+    try {
+      const message = footprintText(await api.connectionFootprint(recent.identity));
+      if (message) setConfirming({ recent, message });
+      else await removeRecent(recent.identity);
     } catch (e) {
       fail(e, "Could not remove the recent connection");
     }
@@ -180,13 +208,22 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
                 </div>
               </div>
             </button>
-            <button type="button" className="icon-btn" aria-label={`Remove ${r.identity}`} onClick={() => void removeRecent(r.identity)}>
+            <button type="button" className="icon-btn" aria-label={`Remove ${r.identity}`} onClick={() => void askToRemove(r)}>
               <Trash2 size="1rem" />
             </button>
           </div>
         ))}
         {recents.length > 0 && <div className="hint" style={{ padding: "8px" }}>Click to edit, double-click to connect.</div>}
       </aside>
+      {confirming && (
+        <ConfirmSheet
+          title={`Remove ${recentTitle(confirming.recent.spec)}?`}
+          message={confirming.message}
+          confirmLabel="Remove"
+          onConfirm={() => void removeRecent(confirming.recent.identity)}
+          onClose={() => setConfirming(null)}
+        />
+      )}
     </div>
   );
 }

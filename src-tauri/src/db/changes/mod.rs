@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::browse::equals_sql;
-use super::{ColumnEquals, Database, Dialect};
+use super::{ColumnEquals, Database, Dialect, Write};
 use crate::error::AppResult;
 use build::{
     build_add_row, build_delete_row, build_duplicate_row, build_insert_row, build_set_cell,
@@ -135,9 +135,9 @@ impl ChangeRequest {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Plan {
     pub description: String,
-    pub statements: Vec<String>,
+    pub statements: Vec<Write>,
     /// Restores the previous state; empty when a change can't be undone automatically.
-    pub undo: Vec<String>,
+    pub undo: Vec<Write>,
 }
 
 /// A row addressed by a unique key column.
@@ -283,7 +283,7 @@ async fn plan_duplicate_row(
 mod tests {
     use super::testing::{result, text};
     use super::*;
-    use crate::db::{Cell, FakeDatabase};
+    use crate::db::{Cell, FakeDatabase, sql_of};
     use crate::error::ErrorKind;
 
     const TIMEOUT: Duration = Duration::from_secs(1);
@@ -392,7 +392,7 @@ mod tests {
         let plan = plan(&db, &request, TIMEOUT).await.unwrap();
 
         assert_eq!(
-            plan.undo,
+            sql_of(&plan.undo),
             ["DELETE FROM `wp`.`t` WHERE `name` <=> 'a' ORDER BY `id` DESC LIMIT 1"]
         );
         assert!(db.queries().is_empty());
@@ -471,8 +471,14 @@ mod tests {
             plan,
             Plan {
                 description: "t.name of id 7".into(),
-                statements: vec!["UPDATE `wp`.`t` SET `name` = 'x' WHERE `id` = '7'".into()],
-                undo: vec!["UPDATE `wp`.`t` SET `name` = 'before' WHERE `id` = '7'".into()],
+                statements: vec![Write::exact(
+                    "UPDATE `wp`.`t` SET `name` = 'x' WHERE `id` = '7' AND CAST(`name` AS CHAR) <=> 'before'",
+                    1
+                )],
+                undo: vec![Write::exact(
+                    "UPDATE `wp`.`t` SET `name` = 'before' WHERE `id` = '7'",
+                    1
+                )],
             }
         );
         assert_eq!(
@@ -502,7 +508,7 @@ mod tests {
         let plan = plan(&db, &request, TIMEOUT).await.unwrap();
 
         assert_eq!(
-            plan.statements,
+            sql_of(&plan.statements),
             ["INSERT INTO `wp`.`t` (`name`) VALUES ('a')"]
         );
         assert!(db.queries().is_empty());
@@ -545,7 +551,7 @@ mod tests {
         let plan = plan(&db, &request, TIMEOUT).await.unwrap();
 
         assert_eq!(
-            plan.undo,
+            sql_of(&plan.undo),
             ["INSERT INTO `wp`.`t` (`id`, `name`) VALUES ('7', 'a')"]
         );
     }

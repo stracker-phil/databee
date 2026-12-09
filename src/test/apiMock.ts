@@ -61,6 +61,8 @@ export function createApiMock(): typeof realApi {
     takeLaunchEvents: vi.fn().mockResolvedValue([]),
     listRecents: vi.fn().mockResolvedValue([]),
     removeRecent: vi.fn().mockResolvedValue(undefined),
+    connectionFootprint: vi.fn().mockResolvedValue({ projects: 0, snapshots: 0, recentObjects: 0 }),
+    takeLostRecents: vi.fn().mockResolvedValue(null),
     renameConnectionSlug: vi.fn().mockResolvedValue(undefined),
     resolveAddress: vi.fn(async (_s, text): Promise<Resolved> => ({ address: parseAddress(text), exists: true })),
     connect: vi.fn().mockResolvedValue(session),

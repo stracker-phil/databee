@@ -95,6 +95,17 @@ describe("App", () => {
     expect(screen.queryByText(/\[object Object\]/)).not.toBeInTheDocument();
   });
 
+  it("tells the owner once when the saved connections could not be read", async () => {
+    vi.clearAllMocks();
+    mocked.takeLostRecents.mockResolvedValueOnce("connections.json.20261201T100000.corrupt");
+    render(<App />);
+    expect(
+      await screen.findByText(
+        "connections.json could not be read and was moved to connections.json.20261201T100000.corrupt; the saved connections start empty",
+      ),
+    ).toBeInTheDocument();
+  });
+
   describe("connection health", () => {
     const down = { state: "down", since: 1_700_000_000_000, error: "Connection refused", retryAt: 1_700_000_030_000 } as const;
 

@@ -23,7 +23,7 @@ use self::timeouts::{connect_within, pooled_within, query_within};
 use super::browse::{browse_sql, columns_filter, page_limit};
 use super::{
     BrowsePage, BrowseRequest, CellLimit, Database, DatabaseInfo, Dialect, ExecuteResponse,
-    ResultSet, TableInfo, TableKeys, TableStructure,
+    ResultSet, TableInfo, TableKeys, TableStructure, Write,
 };
 use crate::connection::{ConnectionSpec, Secret};
 use crate::error::{AppError, AppResult};
@@ -345,17 +345,22 @@ impl Database for MySqlSession {
     }
 
     /// Runs the statements in one transaction (all or nothing for transactional tables).
-    async fn apply(&self, statements: &[String], timeout: Duration) -> AppResult<u64> {
+    async fn apply(&self, writes: &[Write], timeout: Duration) -> AppResult<u64> {
         use sqlx::Connection;
         let commit_sent = AtomicBool::new(false);
         let applied = pooled_within(timeout, &self.meta, &self.killer, async |conn| {
             let mut tx = conn.begin().await?;
             let mut affected = 0;
-            for sql in statements {
-                affected += sqlx::raw_sql(AssertSqlSafe(sql.clone()))
+            for write in writes {
+                // The connection reports matched rows (CLIENT_FOUND_ROWS), so an UPDATE that
+                // writes an unchanged value still counts.
+                let rows = sqlx::raw_sql(AssertSqlSafe(write.sql.clone()))
                     .execute(&mut *tx)
                     .await?
                     .rows_affected();
+                // Dropping the transaction unsent rolls it back.
+                write.check(rows)?;
+                affected += rows;
             }
             commit_sent.store(true, Ordering::SeqCst);
             tx.commit().await?;

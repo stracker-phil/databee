@@ -50,6 +50,11 @@ where
         }
     }
 
+    /// On `JsonFile::take_moved_aside`.
+    pub fn take_moved_aside(&self) -> Option<String> {
+        self.inner.file.take_moved_aside()
+    }
+
     pub fn read<R>(&self, f: impl FnOnce(&T) -> R) -> R {
         f(&self.inner.value.read_unpoisoned())
     }

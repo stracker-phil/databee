@@ -25,6 +25,7 @@ import type {
   LaunchEvent,
   RemoteEvent,
   RecentConnection,
+  ConnectionFootprint,
   Resolved,
   SessionInfo,
   Settings,
@@ -88,7 +89,12 @@ export const api = {
   /** Runs a command of the catalog that runs in Rust (`bus::run_command`). */
   runCommand: (id: string) => invoke<void>("run_command", { id }),
   listRecents: () => invoke<RecentConnection[]>("list_recents"),
+  /** Removes the saved connection with its projects, snapshots and recent objects. */
   removeRecent: (identity: string) => invoke<void>("remove_recent", { identity }),
+  /** What `removeRecent` deletes along with the connection. */
+  connectionFootprint: (identity: string) => invoke<ConnectionFootprint>("connection_footprint", { identity }),
+  /** The backup's file name, once, when the saved connections could not be read at startup. */
+  takeLostRecents: () => invoke<string | null>("take_lost_recents"),
   /** Rust validates the slug (`[a-z0-9-]`, unique among saved connections) and renames open sessions too. */
   renameConnectionSlug: (identity: string, slug: string) => invoke<void>("rename_connection_slug", { identity, slug }),
 

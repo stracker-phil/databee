@@ -1,6 +1,10 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use serde::Serialize;
+use ts_rs::TS;
+
+use crate::connection::ConnectionSpec;
 use crate::db::{Connector, MySqlConnector};
 use crate::error::AppResult;
 use crate::launch::LaunchQueue;
@@ -17,6 +21,16 @@ use crate::store::recents::RecentsStore;
 use crate::store::settings::{LogLevel, SettingsStore};
 use crate::store::snapshots::SnapshotStore;
 use crate::store::ui_state::UiStateStore;
+
+/// What a saved connection owns besides its entry, by count.
+#[derive(Serialize, Debug, Clone, Copy, Default, PartialEq, Eq, TS)]
+#[ts(export, export_to = "src/api/types.gen.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct ConnectionFootprint {
+    pub projects: usize,
+    pub snapshots: usize,
+    pub recent_objects: usize,
+}
 
 pub struct AppState {
     pub settings: SettingsStore,
@@ -75,6 +89,61 @@ impl AppState {
             presets: &self.presets,
             projects: &self.projects,
         }
+    }
+
+    /// Saves the connection as most recent (`RecentsStore::touch`); the list's cap keeps every
+    /// connection whose slug owns projects, snapshots or recent objects.
+    pub async fn touch_connection(&self, spec: &ConnectionSpec) -> AppResult<String> {
+        let owners = self
+            .recents
+            .list()
+            .into_iter()
+            .map(|r| r.slug)
+            .filter(|slug| self.footprint_of(slug) != ConnectionFootprint::default())
+            .collect();
+        self.recents.touch(spec, owners).await
+    }
+
+    /// What goes with the saved connection `identity` when it is removed.
+    pub fn connection_footprint(&self, identity: &str) -> ConnectionFootprint {
+        self.recents
+            .slug_of(identity)
+            .map(|slug| self.footprint_of(&slug))
+            .unwrap_or_default()
+    }
+
+    fn footprint_of(&self, slug: &str) -> ConnectionFootprint {
+        ConnectionFootprint {
+            projects: self.projects.count_connection(slug),
+            snapshots: self.snapshots.count_connection(slug),
+            recent_objects: self.recent_objects.count_connection(slug),
+        }
+    }
+
+    /// Removes the saved connection with its window state, projects, snapshots and recent
+    /// objects, so a later connection with the same slug starts clean. Only the saved connection
+    /// must go: a store that fails keeps its entries, logged.
+    pub async fn remove_connection(&self, identity: &str) -> AppResult<()> {
+        let slug = self.recents.slug_of(identity);
+        self.recents.remove(identity).await?;
+        let Some(slug) = slug else {
+            return self.ui_state.forget(identity).await;
+        };
+        let removals = [
+            ("window state", self.ui_state.forget(identity).await),
+            ("projects", self.projects.remove_connection(&slug).await),
+            (
+                "recent objects",
+                self.recent_objects.remove_connection(&slug).await,
+            ),
+            ("snapshots", self.snapshots.remove_connection(&slug).await),
+        ];
+        for (store, removed) in removals {
+            if let Err(e) = removed {
+                log::warn!("The {store} of the removed connection were not deleted: {e}");
+            }
+        }
+        Ok(())
     }
 
     /// Renames the saved connection's slug; open sessions of it take the new slug right away and
@@ -161,7 +230,7 @@ mod tests {
     }
 
     async fn saved_with_recent_object(state: &AppState, database: &str) -> String {
-        let slug = state.recents.touch(&spec(database)).await.unwrap();
+        let slug = state.touch_connection(&spec(database)).await.unwrap();
         state
             .recent_objects
             .remember(
@@ -233,5 +302,90 @@ mod tests {
 
         assert_eq!(state.recents.list()[0].slug, "mine");
         assert_eq!(state.recent_objects.get("mine", "wp").len(), 1);
+    }
+
+    #[tokio::test]
+    async fn the_footprint_counts_what_a_saved_connection_owns() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = open_state(dir.path());
+        let slug = saved_with_recent_object(&state, "wp").await;
+        state
+            .projects
+            .set_accent(&slug, "wp", Some("teal".into()))
+            .await
+            .unwrap();
+
+        let footprint = state.connection_footprint(&spec("wp").identity());
+
+        assert_eq!(
+            footprint,
+            ConnectionFootprint {
+                projects: 1,
+                snapshots: 0,
+                recent_objects: 1,
+            }
+        );
+        assert_eq!(
+            state.connection_footprint("nobody@nowhere"),
+            ConnectionFootprint::default()
+        );
+    }
+
+    #[tokio::test]
+    async fn removing_a_connection_deletes_what_it_owns_so_a_new_one_starts_clean() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = open_state(dir.path());
+        let slug = saved_with_recent_object(&state, "wp").await;
+        saved_with_recent_object(&state, "shop").await;
+        state
+            .projects
+            .set_accent(&slug, "wp", Some("teal".into()))
+            .await
+            .unwrap();
+
+        state
+            .remove_connection(&spec("wp").identity())
+            .await
+            .unwrap();
+
+        assert_eq!(state.recents.list().len(), 1);
+        assert_eq!(state.projects.count_connection(&slug), 0);
+        let again = state.touch_connection(&spec("wp")).await.unwrap();
+        assert_eq!(again, slug);
+        assert_eq!(
+            state.connection_footprint(&spec("wp").identity()),
+            ConnectionFootprint::default()
+        );
+        assert_eq!(
+            state
+                .connection_footprint(&spec("shop").identity())
+                .recent_objects,
+            1
+        );
+    }
+
+    #[tokio::test]
+    async fn new_connections_never_push_out_one_that_owns_data() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = open_state(dir.path());
+        state.touch_connection(&spec("plain")).await.unwrap();
+        saved_with_recent_object(&state, "owner").await;
+
+        for i in 0..25 {
+            state
+                .touch_connection(&spec(&format!("db{i}")))
+                .await
+                .unwrap();
+        }
+
+        let databases: Vec<_> = state
+            .recents
+            .list()
+            .into_iter()
+            .map(|r| r.spec.database.unwrap())
+            .collect();
+        assert_eq!(databases.len(), 20);
+        assert!(databases.contains(&"owner".to_string()));
+        assert!(!databases.contains(&"plain".to_string()));
     }
 }

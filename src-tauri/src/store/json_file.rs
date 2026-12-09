@@ -2,12 +2,14 @@ use std::fs;
 use std::io::Write;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::error::{AppError, AppResult};
+use crate::lock::MutexExt;
 
 /// A file's name for the log: never its folder, which sits under the owner's home.
 pub fn file_name(path: &Path) -> std::borrow::Cow<'_, str> {
@@ -36,6 +38,8 @@ pub struct JsonFile {
     poisoned: AtomicBool,
     /// The file belongs to another process (the running app): never moved aside, never saved.
     read_only: bool,
+    /// The backup's file name after a broken file was moved aside, until someone takes it.
+    moved_aside: Mutex<Option<String>>,
 }
 
 impl JsonFile {
@@ -44,6 +48,7 @@ impl JsonFile {
             path: path.into(),
             poisoned: AtomicBool::new(false),
             read_only: false,
+            moved_aside: Mutex::default(),
         }
     }
 
@@ -58,6 +63,11 @@ impl JsonFile {
 
     pub fn path(&self) -> &Path {
         &self.path
+    }
+
+    /// The backup's file name if `load` moved a broken file aside; `None` after the first call.
+    pub fn take_moved_aside(&self) -> Option<String> {
+        self.moved_aside.lock_unpoisoned().take()
     }
 
     pub fn load<T: DeserializeOwned + Default>(&self) -> T {
@@ -85,11 +95,14 @@ impl JsonFile {
     fn quarantine(&self, reason: &str) {
         let backup = self.backup_path();
         match fs::rename(&self.path, &backup) {
-            Ok(()) => log::warn!(
-                "{} is {reason}; moved to {}",
-                file_name(&self.path),
-                file_name(&backup)
-            ),
+            Ok(()) => {
+                log::warn!(
+                    "{} is {reason}; moved to {}",
+                    file_name(&self.path),
+                    file_name(&backup)
+                );
+                *self.moved_aside.lock_unpoisoned() = Some(file_name(&backup).into_owned());
+            }
             Err(e) => {
                 log::error!(
                     "{} is {reason} and cannot be moved aside ({}); it will not be saved over",

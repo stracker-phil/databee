@@ -10,7 +10,7 @@ use async_trait::async_trait;
 use super::browse::browse_sql;
 use super::{
     BrowsePage, BrowseRequest, CellLimit, Database, DatabaseInfo, Dialect, ExecuteResponse,
-    ResultSet, StatementFailure, TableInfo, TableKeys, TableStructure,
+    ResultSet, StatementFailure, TableInfo, TableKeys, TableStructure, Write,
 };
 use crate::error::{AppError, AppResult};
 use crate::lock::MutexExt;
@@ -27,6 +27,8 @@ pub struct FakeDatabase {
     schema: Mutex<BTreeMap<(String, String), TableStructure>>,
     unreachable: Mutex<Option<AppError>>,
     apply_hangs: AtomicBool,
+    /// Rows every applied statement matches; `None`: what it planned (unchecked ones match 1).
+    rows_matched: Mutex<Option<u64>>,
 }
 
 impl Default for FakeDatabase {
@@ -47,12 +49,18 @@ impl FakeDatabase {
             schema: Mutex::default(),
             unreachable: Mutex::default(),
             apply_hangs: AtomicBool::new(false),
+            rows_matched: Mutex::default(),
         }
     }
 
     /// `true`: `apply` records its statements, then never completes, until a test drops the call.
     pub fn set_apply_hangs(&self, hangs: bool) {
         self.apply_hangs.store(hangs, Ordering::SeqCst);
+    }
+
+    /// `Some(n)`: every applied statement matches `n` rows, as if the data changed since planning.
+    pub fn set_rows_matched(&self, rows: Option<u64>) {
+        *self.rows_matched.lock_unpoisoned() = rows;
     }
 
     /// `Some(error)`: `ping` and `reconnect` fail with it, as if the server had stopped.
@@ -279,12 +287,19 @@ impl Database for FakeDatabase {
         self.respond(sql)
     }
 
-    async fn apply(&self, statements: &[String], _timeout: Duration) -> AppResult<u64> {
-        self.applied.lock_unpoisoned().push(statements.to_vec());
+    async fn apply(&self, writes: &[Write], _timeout: Duration) -> AppResult<u64> {
+        self.applied.lock_unpoisoned().push(super::sql_of(writes));
         if self.apply_hangs.load(Ordering::SeqCst) {
             std::future::pending::<()>().await;
         }
-        Ok(statements.len() as u64)
+        let forced = *self.rows_matched.lock_unpoisoned();
+        let mut affected = 0;
+        for write in writes {
+            let rows = forced.or(write.rows).unwrap_or(1);
+            write.check(rows)?;
+            affected += rows;
+        }
+        Ok(affected)
     }
 
     async fn ping(&self) -> AppResult<()> {
@@ -366,8 +381,8 @@ impl Database for Arc<FakeDatabase> {
         (**self).fetch(sql, timeout).await
     }
 
-    async fn apply(&self, statements: &[String], timeout: Duration) -> AppResult<u64> {
-        (**self).apply(statements, timeout).await
+    async fn apply(&self, writes: &[Write], timeout: Duration) -> AppResult<u64> {
+        (**self).apply(writes, timeout).await
     }
 
     async fn ping(&self) -> AppResult<()> {
@@ -474,13 +489,35 @@ mod tests {
     #[tokio::test]
     async fn apply_records_statement_batches_in_order() {
         let db = FakeDatabase::new();
-        let first = vec!["UPDATE a SET x = 1".to_string()];
-        let second = vec!["DELETE FROM b".to_string(), "DELETE FROM c".to_string()];
+        let first = vec![Write::exact("UPDATE a SET x = 1", 1)];
+        let second = vec![
+            Write::exact("DELETE FROM b", 3),
+            Write::unchecked("DELETE FROM c"),
+        ];
 
         assert_eq!(db.apply(&first, TIMEOUT).await.unwrap(), 1);
-        assert_eq!(db.apply(&second, TIMEOUT).await.unwrap(), 2);
+        assert_eq!(db.apply(&second, TIMEOUT).await.unwrap(), 4);
 
-        assert_eq!(db.applied(), vec![first, second]);
+        assert_eq!(
+            db.applied(),
+            vec![
+                vec!["UPDATE a SET x = 1".to_string()],
+                vec!["DELETE FROM b".to_string(), "DELETE FROM c".to_string()],
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn apply_fails_when_a_statement_matches_other_rows_than_planned() {
+        let db = FakeDatabase::new();
+        db.set_rows_matched(Some(0));
+
+        let err = db
+            .apply(&[Write::exact("DELETE FROM b WHERE id = 1", 1)], TIMEOUT)
+            .await
+            .unwrap_err();
+
+        assert!(err.to_string().contains("DELETE FROM b WHERE id = 1"));
     }
 
     fn structure(primary_key: &[&str], foreign_keys: Vec<ForeignKey>) -> TableStructure {

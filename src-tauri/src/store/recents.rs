@@ -39,6 +39,20 @@ fn fill_slugs(mut recents: Vec<RecentConnection>) -> Vec<RecentConnection> {
     recents
 }
 
+/// Drops the oldest entries beyond `MAX_RECENTS`, but never one with a slug the user chose or
+/// one in `owners` (slugs that own projects, snapshots or recent objects): the slug lives only
+/// here, so dropping it would orphan them. With every entry protected the list grows past the cap.
+fn cap(items: &mut Vec<RecentConnection>, owners: &[String]) {
+    let mut i = items.len();
+    while items.len() > MAX_RECENTS && i > 1 {
+        i -= 1;
+        let entry = &items[i];
+        if slug::is_default(&entry.slug, &entry.spec) && !owners.contains(&entry.slug) {
+            items.remove(i);
+        }
+    }
+}
+
 fn taken_slugs<'a>(items: &'a [RecentConnection], except_identity: &str) -> Vec<&'a str> {
     items
         .iter()
@@ -94,9 +108,14 @@ impl RecentsStore {
         recents
     }
 
+    /// The backup's file name once, if `connections.json` could not be read and was moved aside.
+    pub fn take_lost_index(&self) -> Option<String> {
+        self.store.take_moved_aside()
+    }
+
     /// Moves the connection to the top, replacing its entries on other ports or sockets; returns its
-    /// slug, which a known or moved connection keeps.
-    pub async fn touch(&self, spec: &ConnectionSpec) -> AppResult<String> {
+    /// slug, which a known or moved connection keeps. `owners` are the slugs `cap` keeps.
+    pub async fn touch(&self, spec: &ConnectionSpec, owners: Vec<String>) -> AppResult<String> {
         let spec = spec.clone();
         self.store
             .update_async(move |items| {
@@ -113,7 +132,7 @@ impl RecentsStore {
                         slug: slug.clone(),
                     },
                 );
-                items.truncate(MAX_RECENTS);
+                cap(items, &owners);
                 slug
             })
             .await
@@ -140,6 +159,15 @@ impl RecentsStore {
                 Ok(std::mem::replace(&mut entry.slug, slug))
             })
             .await?
+    }
+
+    pub fn slug_of(&self, identity: &str) -> Option<String> {
+        self.store.read(|items| {
+            items
+                .iter()
+                .find(|r| r.identity == identity)
+                .map(|r| r.slug.clone())
+        })
     }
 
     pub async fn remove(&self, identity: &str) -> AppResult<()> {
@@ -191,9 +219,9 @@ mod tests {
     async fn most_recent_comes_first_without_duplicates() {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
-        store.touch(&spec("a")).await.unwrap();
-        store.touch(&spec("b")).await.unwrap();
-        store.touch(&spec("a")).await.unwrap();
+        store.touch(&spec("a"), Vec::new()).await.unwrap();
+        store.touch(&spec("b"), Vec::new()).await.unwrap();
+        store.touch(&spec("a"), Vec::new()).await.unwrap();
         assert_eq!(dbs(&store), ["a", "b"]);
     }
 
@@ -202,17 +230,99 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
         for i in 0..25 {
-            store.touch(&spec(&format!("db{i}"))).await.unwrap();
+            store
+                .touch(&spec(&format!("db{i}")), Vec::new())
+                .await
+                .unwrap();
         }
         assert_eq!(store.list().len(), 20);
         assert_eq!(dbs(&store)[0], "db24");
+    }
+
+    async fn fill_past_the_cap(store: &RecentsStore, owners: &[&str]) {
+        let owners: Vec<String> = owners.iter().map(ToString::to_string).collect();
+        for i in 1..=25 {
+            store
+                .touch(&spec(&format!("db{i}")), owners.clone())
+                .await
+                .unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn the_cap_keeps_a_connection_with_a_chosen_slug() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = RecentsStore::open(dir.path());
+        store.touch(&spec("oldest"), Vec::new()).await.unwrap();
+        store
+            .rename_slug(&spec("oldest").identity(), "mine")
+            .await
+            .unwrap();
+
+        fill_past_the_cap(&store, &[]).await;
+
+        assert_eq!(store.list().len(), 20);
+        assert_eq!(store.list().last().unwrap().slug, "mine");
+        assert!(!dbs(&store).contains(&"db1".to_string()));
+    }
+
+    #[tokio::test]
+    async fn the_cap_keeps_a_connection_whose_slug_owns_data() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = RecentsStore::open(dir.path());
+        let owner = store.touch(&spec("oldest"), Vec::new()).await.unwrap();
+
+        fill_past_the_cap(&store, &[&owner]).await;
+
+        assert_eq!(store.list().len(), 20);
+        assert_eq!(dbs(&store).last().unwrap(), "oldest");
+        assert_eq!(dbs(&store)[0], "db25");
+    }
+
+    #[tokio::test]
+    async fn the_list_grows_past_the_cap_when_every_entry_is_protected() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = RecentsStore::open(dir.path());
+        let mut owners = Vec::new();
+        for i in 1..=22 {
+            let slug = slug::default_slug(&spec(&format!("db{i}")));
+            owners.push(slug);
+            store
+                .touch(&spec(&format!("db{i}")), owners.clone())
+                .await
+                .unwrap();
+        }
+
+        assert_eq!(store.list().len(), 22);
+    }
+
+    #[test]
+    fn a_broken_index_is_reported_once_with_its_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("connections.json"), "[ not json").unwrap();
+
+        let store = RecentsStore::open(dir.path());
+
+        let backup = store.take_lost_index().unwrap();
+        assert!(backup.starts_with("connections.json."), "{backup}");
+        assert!(dir.path().join(&backup).exists());
+        assert_eq!(store.take_lost_index(), None);
+        assert!(store.list().is_empty());
+    }
+
+    #[test]
+    fn a_readable_index_is_not_reported() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("connections.json"), "[]").unwrap();
+
+        assert_eq!(RecentsStore::open(dir.path()).take_lost_index(), None);
     }
 
     #[tokio::test]
     async fn list_fills_the_account_from_the_spec() {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
-        store.touch(&spec("a")).await.unwrap();
+        store.touch(&spec("a"), Vec::new()).await.unwrap();
 
         assert_eq!(store.list()[0].account, "root@127.0.0.1:3306");
     }
@@ -252,7 +362,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
 
-        let slug = store.touch(&spec("wp")).await.unwrap();
+        let slug = store.touch(&spec("wp"), Vec::new()).await.unwrap();
 
         assert_eq!(slug, "127-0-0-1-3306-wp");
         assert_eq!(slugs(&store), [slug]);
@@ -267,8 +377,8 @@ mod tests {
             ..spec("db")
         };
 
-        let first = store.touch(&spec("db")).await.unwrap();
-        let second = store.touch(&other_port).await.unwrap();
+        let first = store.touch(&spec("db"), Vec::new()).await.unwrap();
+        let second = store.touch(&other_port, Vec::new()).await.unwrap();
 
         assert_eq!(first, "127-0-0-1-3306-db");
         assert_eq!(second, "127-0-0-1-3307-db");
@@ -279,9 +389,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
 
-        let first = store.touch(&named("Shop", "a")).await.unwrap();
-        let second = store.touch(&named("Shop", "b")).await.unwrap();
-        let third = store.touch(&named("Shop", "c")).await.unwrap();
+        let first = store.touch(&named("Shop", "a"), Vec::new()).await.unwrap();
+        let second = store.touch(&named("Shop", "b"), Vec::new()).await.unwrap();
+        let third = store.touch(&named("Shop", "c"), Vec::new()).await.unwrap();
 
         assert_eq!([first, second, third], ["shop", "shop-2", "shop-3"]);
     }
@@ -290,13 +400,13 @@ mod tests {
     async fn touching_a_known_connection_keeps_its_renamed_slug() {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
-        store.touch(&spec("a")).await.unwrap();
+        store.touch(&spec("a"), Vec::new()).await.unwrap();
         store
             .rename_slug(&spec("a").identity(), "mine")
             .await
             .unwrap();
 
-        let slug = store.touch(&spec("a")).await.unwrap();
+        let slug = store.touch(&spec("a"), Vec::new()).await.unwrap();
 
         assert_eq!(slug, "mine");
         assert_eq!(slugs(&store), ["mine"]);
@@ -337,7 +447,7 @@ mod tests {
     async fn renaming_a_slug_stores_it_and_survives_a_reopen() {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
-        store.touch(&spec("a")).await.unwrap();
+        store.touch(&spec("a"), Vec::new()).await.unwrap();
 
         store
             .rename_slug(&spec("a").identity(), "my-shop")
@@ -352,7 +462,7 @@ mod tests {
     async fn renaming_a_slug_returns_the_old_one() {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
-        let first = store.touch(&spec("a")).await.unwrap();
+        let first = store.touch(&spec("a"), Vec::new()).await.unwrap();
 
         let old = store
             .rename_slug(&spec("a").identity(), "mine")
@@ -371,7 +481,7 @@ mod tests {
     async fn renaming_a_slug_to_its_own_current_value_is_accepted() {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
-        let slug = store.touch(&spec("a")).await.unwrap();
+        let slug = store.touch(&spec("a"), Vec::new()).await.unwrap();
 
         store
             .rename_slug(&spec("a").identity(), &slug)
@@ -385,8 +495,8 @@ mod tests {
     async fn renaming_to_an_invalid_or_taken_slug_or_for_an_unknown_identity_is_rejected() {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
-        store.touch(&named("Shop", "a")).await.unwrap();
-        store.touch(&named("Blog", "b")).await.unwrap();
+        store.touch(&named("Shop", "a"), Vec::new()).await.unwrap();
+        store.touch(&named("Blog", "b"), Vec::new()).await.unwrap();
         let before = slugs(&store);
         let identity = named("Shop", "a").identity();
 
@@ -414,10 +524,10 @@ mod tests {
     async fn a_named_connection_on_a_new_port_replaces_the_old_entry_and_keeps_its_slug() {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
-        let first = store.touch(&named("Shop", "wp")).await.unwrap();
+        let first = store.touch(&named("Shop", "wp"), Vec::new()).await.unwrap();
 
         let second = store
-            .touch(&on_port(named("Shop", "wp"), 3307))
+            .touch(&on_port(named("Shop", "wp"), 3307), Vec::new())
             .await
             .unwrap();
 
@@ -433,13 +543,13 @@ mod tests {
     async fn a_named_connection_moved_to_a_socket_keeps_its_slug() {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
-        store.touch(&named("Shop", "wp")).await.unwrap();
+        store.touch(&named("Shop", "wp"), Vec::new()).await.unwrap();
         let socket = ConnectionSpec {
             socket: Some("/run/mysqld/mysqld.sock".into()),
             ..named("Shop", "wp")
         };
 
-        let slug = store.touch(&socket).await.unwrap();
+        let slug = store.touch(&socket, Vec::new()).await.unwrap();
 
         assert_eq!(slug, "shop");
         let recents = store.list();
@@ -454,14 +564,14 @@ mod tests {
     async fn a_renamed_slug_survives_the_connection_moving_to_a_new_port() {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
-        store.touch(&named("Shop", "wp")).await.unwrap();
+        store.touch(&named("Shop", "wp"), Vec::new()).await.unwrap();
         store
             .rename_slug(&named("Shop", "wp").identity(), "my-shop")
             .await
             .unwrap();
 
         let slug = store
-            .touch(&on_port(named("Shop", "wp"), 3307))
+            .touch(&on_port(named("Shop", "wp"), 3307), Vec::new())
             .await
             .unwrap();
 
@@ -505,7 +615,7 @@ mod tests {
         let store = RecentsStore::open(dir.path());
 
         let slug = store
-            .touch(&on_port(named("Shop", "wp"), 3309))
+            .touch(&on_port(named("Shop", "wp"), 3309), Vec::new())
             .await
             .unwrap();
 
@@ -542,7 +652,7 @@ mod tests {
         let store = RecentsStore::open(dir.path());
 
         let slug = store
-            .touch(&on_port(named("Shop", "wp"), 3308))
+            .touch(&on_port(named("Shop", "wp"), 3308), Vec::new())
             .await
             .unwrap();
 
@@ -584,9 +694,12 @@ mod tests {
         for (what, other, expected) in cases {
             let dir = tempfile::tempdir().unwrap();
             let store = RecentsStore::open(dir.path());
-            store.touch(&named("Shop", "wp")).await.unwrap();
+            store.touch(&named("Shop", "wp"), Vec::new()).await.unwrap();
 
-            let slug = store.touch(&on_port(other, 3307)).await.unwrap();
+            let slug = store
+                .touch(&on_port(other, 3307), Vec::new())
+                .await
+                .unwrap();
 
             assert_eq!(slug, expected, "{what}");
             assert_eq!(slugs(&store), [expected, "shop"], "{what}");
@@ -597,8 +710,11 @@ mod tests {
     async fn unnamed_connections_on_different_ports_stay_separate_entries() {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
-        store.touch(&spec("wp")).await.unwrap();
-        store.touch(&on_port(spec("wp"), 3307)).await.unwrap();
+        store.touch(&spec("wp"), Vec::new()).await.unwrap();
+        store
+            .touch(&on_port(spec("wp"), 3307), Vec::new())
+            .await
+            .unwrap();
 
         assert_eq!(slugs(&store), ["127-0-0-1-3307-wp", "127-0-0-1-3306-wp"]);
     }
@@ -607,11 +723,17 @@ mod tests {
     async fn touching_the_same_named_connection_again_keeps_its_slug_and_a_single_entry() {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
-        store.touch(&named("Shop", "wp")).await.unwrap();
-        store.touch(&named("Shop", "other")).await.unwrap();
+        store.touch(&named("Shop", "wp"), Vec::new()).await.unwrap();
+        store
+            .touch(&named("Shop", "other"), Vec::new())
+            .await
+            .unwrap();
 
-        let again = store.touch(&named("Shop", "other")).await.unwrap();
-        let first_again = store.touch(&named("Shop", "wp")).await.unwrap();
+        let again = store
+            .touch(&named("Shop", "other"), Vec::new())
+            .await
+            .unwrap();
+        let first_again = store.touch(&named("Shop", "wp"), Vec::new()).await.unwrap();
 
         assert_eq!([again, first_again], ["shop-2", "shop"]);
         assert_eq!(slugs(&store), ["shop", "shop-2"]);
@@ -621,8 +743,8 @@ mod tests {
     async fn removal_persists() {
         let dir = tempfile::tempdir().unwrap();
         let store = RecentsStore::open(dir.path());
-        store.touch(&spec("a")).await.unwrap();
-        store.touch(&spec("b")).await.unwrap();
+        store.touch(&spec("a"), Vec::new()).await.unwrap();
+        store.touch(&spec("b"), Vec::new()).await.unwrap();
         store.remove(&spec("a").identity()).await.unwrap();
         assert_eq!(dbs(&RecentsStore::open(dir.path())), ["b"]);
     }

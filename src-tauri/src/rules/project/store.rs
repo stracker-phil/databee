@@ -248,6 +248,24 @@ impl ProjectsStore {
         })
     }
 
+    /// Projects of the connection `slug`, one per database.
+    pub fn count_connection(&self, slug: &str) -> usize {
+        self.store.read(|file| {
+            file.projects
+                .values()
+                .filter(|p| p.connection == slug)
+                .count()
+        })
+    }
+
+    /// Deletes the projects of the connection `slug`, for a removed connection.
+    pub async fn remove_connection(&self, slug: &str) -> AppResult<()> {
+        let slug = slug.to_string();
+        self.store
+            .update_async(move |file| file.projects.retain(|_, p| p.connection != slug))
+            .await
+    }
+
     /// Moves every project of the connection `old` to `new` after a slug rename. A project
     /// already stored under `new` belongs to no saved connection (slugs are unique) and gives way.
     pub async fn rename_connection(&self, old: &str, new: &str) -> AppResult<()> {

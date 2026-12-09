@@ -56,6 +56,26 @@ impl RecentObjectsStore {
             .await
     }
 
+    /// Rows remembered for any database of the connection `slug`.
+    pub fn count_connection(&self, slug: &str) -> usize {
+        let prefix = format!("{slug}/");
+        self.store.read(|items| {
+            items
+                .iter()
+                .filter(|(key, _)| key.starts_with(&prefix))
+                .map(|(_, recent)| recent.len())
+                .sum()
+        })
+    }
+
+    /// Forgets every `<slug>/…` entry, for a removed connection.
+    pub async fn remove_connection(&self, slug: &str) -> AppResult<()> {
+        let prefix = format!("{slug}/");
+        self.store
+            .update_async(move |items| items.retain(|key, _| !key.starts_with(&prefix)))
+            .await
+    }
+
     /// Moves every `<old>/…` entry to the new slug after a slug rename.
     pub async fn rename_connection(&self, old: &str, new: &str) -> AppResult<()> {
         if old == new {
@@ -203,5 +223,23 @@ mod tests {
         assert_eq!(addresses(&store, "new", "db2"), ["b"]);
         assert_eq!(addresses(&store, "older", "db1"), ["c"]);
         assert!(store.get("old", "db1").is_empty());
+    }
+
+    #[tokio::test]
+    async fn removing_a_connection_forgets_its_lists_and_leaves_similar_slugs_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = RecentObjectsStore::open(dir.path());
+        store.remember("old", "db1", "a".into(), 1).await.unwrap();
+        store.remember("old", "db2", "b".into(), 2).await.unwrap();
+        store.remember("old", "db2", "c".into(), 3).await.unwrap();
+        store.remember("older", "db1", "d".into(), 4).await.unwrap();
+        assert_eq!(store.count_connection("old"), 3);
+
+        store.remove_connection("old").await.unwrap();
+
+        for store in [&store, &RecentObjectsStore::open(dir.path())] {
+            assert_eq!(store.count_connection("old"), 0);
+            assert_eq!(addresses(store, "older", "db1"), ["d"]);
+        }
     }
 }

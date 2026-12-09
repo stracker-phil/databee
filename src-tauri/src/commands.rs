@@ -6,7 +6,7 @@ use crate::error::{AppError, AppResult};
 use crate::folders;
 use crate::launch::LaunchEvent;
 use crate::menu;
-use crate::state::AppState;
+use crate::state::{AppState, ConnectionFootprint};
 use crate::store::history::HistoryEntry;
 use crate::store::keybindings::Keybindings;
 use crate::store::recents::RecentConnection;
@@ -177,8 +177,18 @@ pub fn list_recents(state: State<'_, AppState>) -> Vec<RecentConnection> {
 
 #[tauri::command]
 pub async fn remove_recent(state: State<'_, AppState>, identity: String) -> AppResult<()> {
-    state.recents.remove(&identity).await?;
-    state.ui_state.forget(&identity).await
+    state.remove_connection(&identity).await
+}
+
+#[tauri::command]
+pub fn connection_footprint(state: State<'_, AppState>, identity: String) -> ConnectionFootprint {
+    state.connection_footprint(&identity)
+}
+
+/// The backup's file name once, if the saved connections could not be read at startup.
+#[tauri::command]
+pub fn take_lost_recents(state: State<'_, AppState>) -> Option<String> {
+    state.recents.take_lost_index()
 }
 
 #[tauri::command]

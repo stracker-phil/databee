@@ -112,6 +112,34 @@ describe("ConnectScreen", () => {
       expect(screen.queryByRole("button", { name: "Connect to Shop" })).not.toBeInTheDocument();
     });
 
+    it("asks first when it owns data, naming what goes with it", async () => {
+      mocked.connectionFootprint.mockResolvedValueOnce({ projects: 1, snapshots: 3, recentObjects: 1 });
+      render(<ConnectScreen />);
+      await userEvent.click(await screen.findByRole("button", { name: `Remove ${session.identity}` }));
+
+      const sheet = await screen.findByRole("dialog");
+      expect(sheet).toHaveTextContent("Its project rules, 3 snapshots and 1 recent object go too.");
+      expect(mocked.removeRecent).not.toHaveBeenCalled();
+
+      await userEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(mocked.removeRecent).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Connect to Shop" })).toBeInTheDocument();
+    });
+
+    it("removes it with its data once confirmed", async () => {
+      mocked.connectionFootprint.mockResolvedValueOnce({ projects: 2, snapshots: 0, recentObjects: 0 });
+      render(<ConnectScreen />);
+      await userEvent.click(await screen.findByRole("button", { name: `Remove ${session.identity}` }));
+
+      const sheet = await screen.findByRole("dialog");
+      expect(sheet).toHaveTextContent("Its project rules for 2 databases go too.");
+      await userEvent.click(within(sheet).getByRole("button", { name: "Remove" }));
+
+      expect(mocked.removeRecent).toHaveBeenCalledWith(session.identity);
+      expect(screen.queryByRole("button", { name: "Connect to Shop" })).not.toBeInTheDocument();
+    });
+
     it("keeps it and shows an error toast when the backend fails", async () => {
       mocked.removeRecent.mockRejectedValueOnce({ kind: "io", message: "disk full", code: null });
       render(

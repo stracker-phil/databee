@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use databee_lib::db::changes::{ChangeRequest, Plan, plan};
 use databee_lib::db::mysql::MySqlSession;
-use databee_lib::db::{Cell, Database};
+use databee_lib::db::{Cell, Database, Write};
 use databee_lib::decode::edit::{NewValue, edit_serialized};
 use databee_lib::decode::php;
 
@@ -25,7 +25,7 @@ async fn scalar(db: &MySqlSession, sql: &str) -> Option<String> {
     rs.rows.first().and_then(|r| text(&r[0]))
 }
 
-async fn apply(db: &MySqlSession, statements: &[String]) {
+async fn apply(db: &MySqlSession, statements: &[Write]) {
     db.apply(statements, TIMEOUT).await.unwrap();
 }
 
@@ -139,7 +139,9 @@ async fn duplicating_a_row_inserts_a_copy_with_a_new_auto_increment_id() {
         let ids: Vec<Option<String>> = rs.rows.iter().map(|r| text(&r[0])).collect();
         apply(
             &db,
-            &["DELETE FROM wp_write.wp_postmeta WHERE meta_key = 'zz_duplicate_me' AND meta_id <> 9302".into()],
+            &[Write::unchecked(
+                "DELETE FROM wp_write.wp_postmeta WHERE meta_key = 'zz_duplicate_me' AND meta_id <> 9302",
+            )],
         )
         .await;
         let copy = (Some("123".to_string()), Some("v".to_string()));
@@ -175,7 +177,9 @@ async fn inserting_a_row_writes_null_for_a_missing_value() {
         .await;
         apply(
             &db,
-            &["DELETE FROM wp_write.wp_postmeta WHERE meta_key = 'zz_inserted'".into()],
+            &[Write::unchecked(
+                "DELETE FROM wp_write.wp_postmeta WHERE meta_key = 'zz_inserted'",
+            )],
         )
         .await;
         assert_eq!(
