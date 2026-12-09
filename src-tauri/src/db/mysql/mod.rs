@@ -1,8 +1,11 @@
+mod apply;
 mod editor;
 mod introspect;
 mod keys;
 mod kill;
 mod meta_rows;
+mod options;
+mod recovery;
 mod script;
 mod session_state;
 mod timeouts;
@@ -13,10 +16,11 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use sqlx::AssertSqlSafe;
-use sqlx::mysql::{MySqlConnectOptions, MySqlConnection, MySqlPool, MySqlPoolOptions};
+use sqlx::mysql::{MySqlPool, MySqlPoolOptions};
 
 use self::editor::EditorConnection;
 use self::kill::Killer;
+use self::options::{connect_options, with_database};
 use self::script::{ScriptOutcome, run_script};
 use self::session_state::SessionState;
 use self::timeouts::{connect_within, pooled_within, query_within};
@@ -31,8 +35,6 @@ use crate::error::{AppError, AppResult};
 const META_POOL_SIZE: u32 = 3;
 /// Rows a metadata or planning read may return.
 const MAX_FETCH_ROWS: usize = 50_000;
-/// A server that takes longer to answer a ping counts as gone (at most the connect timeout).
-const PING_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// One logical connection: a dedicated "editor" connection that keeps session state
 /// (`USE`, variables, transactions) for user queries, plus a small pool for metadata
@@ -48,32 +50,6 @@ pub struct MySqlSession {
     /// From a fresh connection's `sql_mode`, the server default the metadata pool shares.
     backslash_escapes: AtomicBool,
     server_version: String,
-}
-
-/// Without TLS support compiled in, `caching_sha2_password` fetches the server's RSA key in
-/// plain text; sqlx has no switch to refuse that, so it is only safe on loopback or sockets.
-fn connect_options(spec: &ConnectionSpec, password: Option<&Secret>) -> MySqlConnectOptions {
-    let mut options = MySqlConnectOptions::new()
-        .username(&spec.user)
-        // Keep server defaults: a SQL client must not alter sql_mode or time_zone.
-        .pipes_as_concat(false)
-        .no_engine_substitution(false)
-        .timezone(None);
-    options = match &spec.socket {
-        Some(socket) => options.socket(socket),
-        None => options.host(&spec.host).port(spec.port),
-    };
-    if let Some(password) = password {
-        options = options.password(password.expose());
-    }
-    options
-}
-
-fn with_database(options: &MySqlConnectOptions, database: Option<&str>) -> MySqlConnectOptions {
-    match database {
-        Some(db) => options.clone().database(db),
-        None => options.clone(),
-    }
 }
 
 impl MySqlSession {
@@ -116,30 +92,6 @@ impl MySqlSession {
         })
     }
 
-    /// After a timeout the abandoned connection is mid-result: kill it server-side and start
-    /// fresh. A lost connection is rebuilt; other errors leave it as is. A timeout comes back
-    /// telling the UI whether the editor session (temporary tables, variables, open
-    /// transactions) went with the replaced connection.
-    async fn recover_editor(&self, error: AppError, conn: &mut MySqlConnection) -> AppError {
-        match error {
-            AppError::Timeout { limit, .. } => {
-                if let Err(e) = self.editor.kill_connection().await {
-                    log::warn!("Could not kill the timed-out editor thread: {e}");
-                }
-                AppError::Timeout {
-                    limit,
-                    session_reset: self.reconnect_or_log(conn).await,
-                }
-            }
-            AppError::Connection(_) => {
-                log::warn!("Editor connection lost, reconnecting");
-                self.reconnect_or_log(conn).await;
-                error
-            }
-            other => other,
-        }
-    }
-
     /// The script already ran (and may have committed), so a failed probe must not lose it.
     /// Returns the current database.
     fn remember_state(&self, probe: AppResult<SessionState>) -> Option<String> {
@@ -152,59 +104,6 @@ impl MySqlSession {
             Err(e) => {
                 log::warn!("Could not read the session state after a query: {e}");
                 self.current_database()
-            }
-        }
-    }
-
-    fn ping_timeout(&self) -> Duration {
-        self.connect_timeout.min(PING_TIMEOUT)
-    }
-
-    /// COM_PING on a pool connection. When every pool connection is busy, the server is
-    /// answering queries, which proves more than a ping would, so none is waited for.
-    async fn ping_pool(&self) -> AppResult<()> {
-        // Taken at once or not at all: waiting in line behind queued queries would time the ping out
-        // on a server that is only busy.
-        let idle = self.meta.try_acquire();
-        if idle.is_none() && self.meta.size() >= META_POOL_SIZE {
-            return Ok(());
-        }
-        connect_within(self.ping_timeout(), async {
-            let mut conn = match idle {
-                Some(conn) => conn,
-                None => self.meta.acquire().await?,
-            };
-            sqlx::Connection::ping(&mut *conn).await?;
-            Ok(())
-        })
-        .await
-    }
-
-    /// Pings the editor connection and replaces it when it is gone, its session state restored.
-    async fn ping_editor(&self, conn: &mut MySqlConnection) -> AppResult<()> {
-        let ping = async { Ok(sqlx::Connection::ping(&mut *conn).await?) };
-        if connect_within(self.ping_timeout(), ping).await.is_ok() {
-            return Ok(());
-        }
-        log::warn!("Editor connection lost, reconnecting");
-        let dialect = self.editor.reconnect(conn).await?;
-        self.backslash_escapes
-            .store(dialect.backslash_escapes, Ordering::SeqCst);
-        Ok(())
-    }
-
-    /// Reconnects after a failed run. The run's own error is what the user sees; a failed
-    /// reconnect only leaves the broken connection for the next run to replace.
-    async fn reconnect_or_log(&self, conn: &mut MySqlConnection) -> bool {
-        match self.editor.reconnect(conn).await {
-            Ok(dialect) => {
-                self.backslash_escapes
-                    .store(dialect.backslash_escapes, Ordering::SeqCst);
-                true
-            }
-            Err(e) => {
-                log::warn!("Could not reconnect the editor connection: {e}");
-                false
             }
         }
     }
@@ -346,38 +245,7 @@ impl Database for MySqlSession {
 
     /// Runs the statements in one transaction (all or nothing for transactional tables).
     async fn apply(&self, writes: &[Write], timeout: Duration) -> AppResult<u64> {
-        use sqlx::Connection;
-        let commit_sent = AtomicBool::new(false);
-        let applied = pooled_within(timeout, &self.meta, &self.killer, async |conn| {
-            let mut tx = conn.begin().await?;
-            let mut affected = 0;
-            for write in writes {
-                // The connection reports matched rows (CLIENT_FOUND_ROWS), so an UPDATE that
-                // writes an unchanged value still counts.
-                let rows = sqlx::raw_sql(AssertSqlSafe(write.sql.clone()))
-                    .execute(&mut *tx)
-                    .await?
-                    .rows_affected();
-                // Dropping the transaction unsent rolls it back.
-                write.check(rows)?;
-                affected += rows;
-            }
-            commit_sent.store(true, Ordering::SeqCst);
-            tx.commit().await?;
-            Ok(affected)
-        })
-        .await;
-        match applied {
-            Err(AppError::Timeout { .. }) if commit_sent.load(Ordering::SeqCst) => {
-                Err(AppError::Database {
-                    message:
-                        "Timed out after COMMIT was sent; whether the changes were saved is unknown"
-                            .into(),
-                    code: None,
-                })
-            }
-            other => other,
-        }
+        apply::in_transaction(&self.meta, &self.killer, writes, timeout).await
     }
 
     /// Runs a read query on the metadata pool and returns its (last) result set.
@@ -404,55 +272,5 @@ impl Database for MySqlSession {
         self.ping_pool().await?;
         let mut conn = connect_within(self.connect_timeout, self.editor.lock()).await?;
         self.ping_editor(&mut conn).await
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn spec(socket: Option<&str>) -> ConnectionSpec {
-        ConnectionSpec {
-            name: None,
-            host: "db.test".into(),
-            port: 3307,
-            socket: socket.map(Into::into),
-            user: "dev".into(),
-            database: None,
-        }
-    }
-
-    #[test]
-    fn socket_in_the_spec_is_used_instead_of_host_and_port() {
-        let options = connect_options(&spec(Some("/tmp/mysql.sock")), None);
-        assert_eq!(
-            options.get_socket().and_then(|p| p.to_str()),
-            Some("/tmp/mysql.sock")
-        );
-    }
-
-    #[test]
-    fn without_a_socket_host_and_port_come_from_the_spec() {
-        let options = connect_options(&spec(None), None);
-        assert_eq!(options.get_host(), "db.test");
-        assert_eq!(options.get_port(), 3307);
-        assert!(options.get_socket().is_none());
-    }
-
-    #[test]
-    fn username_comes_from_the_spec() {
-        let options = connect_options(&spec(None), Some(&Secret::new("pw")));
-        assert_eq!(options.get_username(), "dev");
-    }
-
-    #[test]
-    fn connect_options_select_no_database_until_one_is_given() {
-        let options = connect_options(&spec(None), None);
-        assert_eq!(options.get_database(), None);
-        assert_eq!(
-            with_database(&options, Some("wp")).get_database(),
-            Some("wp")
-        );
-        assert_eq!(with_database(&options, None).get_database(), None);
     }
 }

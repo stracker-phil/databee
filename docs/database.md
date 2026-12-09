@@ -11,7 +11,10 @@ in `src-tauri/src/db_commands.rs`.
 | `db/types.rs` | Shared DTOs (`ColumnMeta` with its `origin`, `ResultSet` with its `id`, `kinds`, `serialized` and the IPC-skipped `full_texts`, `ExecuteResponse` with its `failure: StatementFailure`, `TableInfo`, `TableStructure`, `BrowseRequest` with its IPC-skipped `columns`, `FilterMode`, `BrowsePage` with `table` and `keys`, `AppliedFilter`, `FilterKind`) |
 | `db/dialect.rs` | `Dialect { backslash_escapes }` (`Dialect::MYSQL`, or `from_sql_mode`): `quote_ident` (backticks), `sql_string`, `like` / `like_contains`, `table_ref`, `system_schemas`; `escape_like` |
 | `db/browse.rs` | `browse_sql` (the table view's paged SELECT plus the filter it applied), `text_search`, `page_limit`, `MAX_PAGE_ROWS` |
-| `db/mysql/mod.rs` | `MySqlSession`, the only driver, implementing `Database`: the metadata pool, the editor connection, `connect_options`. It owns all I/O. |
+| `db/mysql/mod.rs` | `MySqlSession`, the only driver, implementing `Database`: the metadata pool and the editor connection. It owns all I/O. |
+| `db/mysql/options.rs` | `connect_options` (socket or host and port, user, password; server defaults left alone) and `with_database` |
+| `db/mysql/recovery.rs` | `MySqlSession::recover_editor` (kill and replace the editor connection after a timeout or a lost connection), `ping_pool` and `ping_editor` (bounded by `PING_TIMEOUT`) |
+| `db/mysql/apply.rs` | `in_transaction`: the writes of `Database::apply` in one transaction on a pool connection, and the "timed out after COMMIT" error |
 | `db/mysql/editor.rs` | `EditorConnection`: the editor connection's lock (`lock`, `try_lock`), thread id, session state (as it opened and as the last probe found it: current database, kept variables), `reconnect` (restores both), `kill_query` and `kill_connection` |
 | `db/mysql/session_state.rs` | `SessionState` (database and the `KEPT` session variables), `read` (one probe query), `restore_sql` (the `SET` of the variables a lost connection had changed) |
 | `db/mysql/kill.rs` | `Killer`: `KILL QUERY <id>` or `KILL <id>` on a one-off connection, for any server thread id; `spawn_kill_query` fires one in the background |

@@ -210,7 +210,10 @@ connects, through `openFromOutside` in `src/state/outside.ts`).
 
 ## CLI and single-instance handoff
 
-`cli.rs` (clap derive):
+`cli/` (clap derive): `mod.rs` has `parse` (argv to a `CliOutcome`) and `help_for`; `args.rs` the clap
+definitions (`Args`, `CliCommand`); `launch.rs` the connection request (`Launch`, `build_launch`: URL, flags,
+password sources and defaults); `connection_url.rs` the URL (`parse_url`); `subcommand.rs` the outcome of
+each subcommand (`subcommand_outcome`).
 
 - **URL:** `mysql://` or `mariadb://user[:pw]@host[:port][/db][?socket=path]`, percent-decoded.
 - **Flags:** `-H/--host`, `-P/--port`, `-S/--socket`, `-u/--user`, `-d/--database`, and `-n/--name` for the UI

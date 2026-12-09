@@ -10,10 +10,10 @@ use sqlx::{AssertSqlSafe, ConnectOptions};
 use tokio::sync::{MappedMutexGuard, MutexGuard};
 
 use super::kill::{KillTarget, Killer};
+use super::options::with_database;
 use super::script::{scalar, thread_id};
 use super::session_state::{self, SessionState, restore_sql};
 use super::timeouts::connect_within;
-use super::with_database;
 use crate::db::Dialect;
 use crate::error::{AppError, AppResult};
 use crate::lock::MutexExt;

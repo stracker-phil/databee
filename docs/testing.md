@@ -116,7 +116,7 @@ keep typing in the terminal. They are macOS-only (zsh, Swift, `screencapture`, a
 | `scripts/dev/screenshot.sh out.png` | captures the debug app's window (never the release app), also while it is in the background or on another Space |
 | `scripts/dev/e2e.sh [database] [table]` | opens a table tab (default `wp_test` `wp_options`) and clicks the WHERE filter's mode toggle and the table's sidebar row twice each, measuring the sidebar, toolbar, main area, first grid row and the clicked control; exits 1 on 1px of drift. Start the debug app on the fixture first |
 | `scripts/dev/screenshot-looks.sh <dir>` | captures the main window in every color scheme (`<dir>/<scheme>.png`) and puts the theme and schemes back |
-| `scripts/app-pids.sh` | sourced by `install.sh` and `stop-app.sh`: `app_pids <path/to/databee>` lists the release or debug app's processes by name, skipping CLI calls (`mcp`, `status`, `quit`, `command`) |
+| `scripts/app-pids.sh` | sourced by `install.sh` and `stop-app.sh`: `app_pids <path/to/databee>` lists the release or debug app's processes by name, skipping the CLI client subcommands in its `clients` list (`mcp`, `command`, `commands`, `quit`, `query`, `connections`, `status`, `help`); `open`, `show` and `focus` start the app when none runs, so they count. A test in `cli/mod.rs` checks that every clap subcommand is in one of the two groups |
 
 The store is available as `window.databee` in the debug bundle: `bun run build:app` sets
 `VITE_DEV_HOOKS=1` at build time, and `main.tsx` exposes the store only then. A release build
