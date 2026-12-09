@@ -18,6 +18,24 @@ structure): [frontend.md](frontend.md#styling).
 - Icons appear in chrome buttons and fields. In data only two kinds: a table's configured icon (`[[icon]]`) before
   its name and before references to it, and the passive click indicator on hover.
 
+## Variations from the family
+
+This page follows the family design language (the `burrow` plugin's `app-blueprint` skill, `references/ux.md`)
+except where DataBee's job differs. Each variation and where it is recorded:
+
+| Variation | Family | Record |
+|---|---|---|
+| Editor color schemes with accents, bundled Geist and JetBrains Mono, mono for every value | native look: system font, two native palettes | [ADR 0035](adr/0035-databee-keeps-its-own-look.md), [0024](adr/0024-color-schemes.md) |
+| Text size as two free pixel sizes (UI and data) | Small / Medium / Large | [ADR 0044](adr/0044-text-size-stays-two-pixel-sizes.md) |
+| The scheme pop-up instead of tiles; no System accent swatch | scheme tiles, System first | [ADR 0054](adr/0054-appearance-keeps-a-scheme-pop-up-and-no-system-accent.md) |
+| No Privacy & Data page | a generic Settings page | [ADR 0055](adr/0055-there-is-no-privacy-and-data-page.md) |
+| The page formats a database value's relative time, UTC and local text itself | the platform formats dates | [ADR 0056](adr/0056-the-page-formats-database-times-itself.md) |
+| `--motion-highlight` 1600ms and DataBee's Reduce motion values; the spinner slows instead of stopping | Burrow's motion tokens | [Motion](#motion) |
+
+Where DataBee does not yet do what the family describes (popover exit fades, height animation, the removed-row
+gray in its own lists, menu search and submenus, the skeleton, an empty state's clear button), the section says
+so; those are gaps, not variations.
+
 ## Stable controls
 
 Adopted from Taskboard (2026-11-03), for every control, list and popover (`.claude/rules/stable-controls.md`):
@@ -30,8 +48,24 @@ Adopted from Taskboard (2026-11-03), for every control, list and popover (`.clau
 - **Controls keep their size.** A toggle shows its state in color and outline, never by adding an icon or text
   that changes its width. Buttons that only sometimes apply keep their slot, invisible, so their neighbors
   don't move. New controls appear where the row has free room, not where they push others aside.
+- **Hovering never moves anything.** Hover changes color only, never layout, scroll position or order. A cut-off
+  name that shows whole on hover (the sidebar) is an overlay above the row, not a wider row.
+- **A removed row keeps its place, grayed.** Where DataBee shows database rows, a row that went away stays where
+  it was in `--text-muted`, struck through: in live mode until `x`, in a table tab's live check until Refresh,
+  and a row pending deletion until the plan is applied or discarded. Not yet in DataBee's own lists: removing a
+  watched value, a snapshot or a recent connection takes its row out at once.
 - **Nothing jumps; things move.** See Motion. A window resize may move things at once.
 - **Folding into "…" follows the window width only**, never the content of the moment.
+- **Stable in time.** A view of one thing is keyed by it: each tab's panel by its tab id (`Tabs.tsx`), a table
+  tab's Data and Structure views by database and table (`TableTab.tsx`), so a draft, a scroll position or an
+  open editor never shows under another table. A table tab keeps its loaded page while the next one loads; a
+  failed part shows its error in its place and goes with it. The palette's row hits keep the previous search's
+  hits while the next one loads (`useRowHits`, `keepData`).
+- **One action, one run.** A held key never repeats a write: Burrow's key handler swallows auto-repeat for every
+  command outside `REPEATABLE` (`commands/index.ts`: zoom, back and forward, next and previous tab, the column
+  stack's moves). Writes are queued as plans and applied once: while an apply runs, Apply and Undo are disabled
+  and ⌘S does nothing (`changes.ts` `applying`), whether it came from the button, the key or the palette. A
+  second ⌘⌫ on a row pending deletion takes the delete back instead of queuing it again.
 
 ## Motion
 
@@ -40,18 +74,50 @@ duration appears anywhere else (`src/styles/motion.test.ts` scans the CSS and th
 
 | Token | Value | Used for |
 |---|---|---|
-| `--motion-fast` | 120ms | hover and press, overlays, menus, popovers and the palette appearing |
+| `--motion-fast` | 120ms | hover and press, popovers and the palette appearing |
 | `--motion-base` | 150ms | fades, toggles (the settings switch), popover exit |
-| `--motion-slow` | 200ms | expand and collapse, sheets (`.dialog`) entering |
+| `--motion-slow` | 200ms | sheets (`.dialog`) entering, menus and toasts rising in |
 | `--motion-highlight` | 1600ms | a changed value (the live flash) or a found Settings row fading back |
 | `--motion-spin` | 900ms | one turn of the busy spinner |
 
 Easing is `--ease-out` (things arriving) or `--ease-in-out` (things moving). With macOS's Reduce motion, movement
 becomes instant, fades shorten to 80ms and the spinner slows down. A container with `.motion-off` shows a new
-state at once where a glide would mislead. A view switch is instant. When a change first needs a glide or an
-exit animation, it ports the helper it needs from Taskboard's `src/lib/motion.ts` (`useGlide`, `usePresence`,
-`useHeightGlide`).
+state at once where a glide would mislead. A view switch is instant.
 
+The family's popovers rise in and fade out (`usePresence`, inert while leaving), and expand and collapse
+animate height (`useHeightGlide`) while what is below glides. DataBee does neither yet: menus, popovers, the
+palette and sheets fade or rise in, but close at once, and a collapsed section band or a tree node folds at
+once. When a change adds an exit or a height animation, it takes the helper from `@burrow/ui` (`usePresence`,
+`useGlide`, `useHeightGlide`, `useListGlide`); none is ported.
+
+Burrow's `@burrow/ui` styles declare the same tokens in `@layer burrow`; DataBee's `motion.css` is unlayered,
+so its values win. They differ from Burrow's in three places: `--motion-highlight` is 1600ms (Burrow 1200ms,
+so a changed value stays readable while it fades), and under Reduce motion `--motion-fast` and
+`--motion-slow` are 1ms and `--motion-base` 80ms (Burrow: base as fast, slow 0ms). `--motion-spin` keeps
+the spinner turning under Reduce motion, slower (2400ms), instead of stopping, so a running query still shows
+that it runs; DataBee had it before Burrow took it. Burrow's `--motion-pulse` and `--motion-delay` (a
+skeleton) are unused (see [Overlays](#overlays)).
+
+
+## Scrollbars
+
+None are styled ([ADR 0032](adr/0032-native-overlay-scrollbars.md)): every scroll box keeps macOS's overlay
+scrollbars, shown only while scrolling (with "Show scroll bars: Automatically"). No `::-webkit-scrollbar` rule
+exists, because one makes WebKit draw a permanent bar. A bar takes no room, so nothing reserves a gutter and
+content never shifts when it starts to scroll. A scroll box starts below its title row, never under the traffic
+lights.
+
+Every scroll box carries one of Burrow's classes, and only these set overflow:
+
+| Class | Scrolls | Used by |
+|---|---|---|
+| `.scroller` | both ways (`overflow: auto`), in its own stacking context (`isolation: isolate`) | panes (`.object`, `.readout`, `.project`, `.structure`, `.value-body`), grids, the sidebar's lists, the palette list, the pending tray, the connect screen; a box narrows it with `overflow-x: hidden` (`.object` scrolls only down) |
+| `.scroller--x` (with `.scroller`) | sideways only | wide document tables (`.wide-table`), the tab bar |
+| `.scroller--bare` (with `.scroller--x`) | sideways, without a bar | the tab bar |
+
+WebKit keeps a nested scroller's bar with its own layers only inside its own stacking context, so overlays never
+render inside a scroll box: menus and `Modal` portal to `body`. No other selector sets `overflow: auto | scroll`
+or `scrollbar-width`; `styles/scroll.test.ts` runs Burrow's `scrollRuleProblems` over every stylesheet.
 
 ## Surfaces
 
@@ -313,13 +379,15 @@ composing (`nativeEvent.isComposing`): that Enter confirms the composition, not 
 
 ## Overlays
 
-Palette, peek, popovers, context menus, toasts and dialogs: `--control` background, 1px `--field-line` border,
-10px radius, `--shadow-popover` (a glow with zero offset, no 3D lift). Modal dialogs and the palette sit over
+Palette, peek, popovers and dialogs: `--control` background, 1px `--field-line` border, 10px radius,
+`--shadow-popover` (a glow with zero offset, no 3D lift). Menus and toasts are Burrow's and take its look:
+`--panel-bg`, `--shadow-popover`, menus with a 1px `--border` border, `--radius-lg` and 26px rows
+(`--menu-row-h`). Modal dialogs and the palette sit over
 `--scrim`. Overlays take `Esc` first. Palette results use the row anatomy; the active one is `--sel` with a
 2px accent bar on the left, and command shortcuts show as key caps. A section's label (`.palette-section`, small
 `--text-muted` text) is a list item of its own above the section's first result. Context menus use the UI font wherever they
-open (grid, document, sidebar); the hovered or keyboard-focused item is `--accent` with `--text-on-accent` text,
-disabled items `--text-muted`, separators a 1px `--hairline`. An item that runs a command shows its key on the right in
+open (grid, document, sidebar); the highlighted item, by pointer or keys, is filled with `--menu-highlight` (the
+accent) with `--text-on-accent` text, disabled items `--text-muted` and `aria-disabled`, separators a hairline. An item that runs a command shows its key on the right in
 `--text-muted` while the command's scope is active. Contents:
 
 - grid cell (`cellMenu` in `grid/cellMenu.ts`): Copy value; Edit value and Set to NULL when editable; for a
@@ -329,9 +397,38 @@ disabled items `--text-muted`, separators a 1px `--hairline`. An item that runs 
   show the `object.*` keys), its rows being the value's group;
 - sidebar table (`tableMenu` in `Sidebar.tsx`): Open data, Show structure, New query: SELECT …, Copy name.
 
-Menus move with ↑↓ (wrapping), Home and End; a letter jumps to the next item starting with it; Enter or Space
-chooses, Esc closes and returns the focus to the opener. A press outside, a scroll, leaving the window or resizing
-it closes them too.
+Every menu is Burrow's (`openMenu`, drawn by the one `MenuHost` per window). Menus move with ↑↓ (wrapping),
+Home and End; a letter jumps to the next item starting with it; Enter or Space chooses, Esc closes and returns
+the focus to the opener. A press outside, a scroll, leaving the window or resizing it closes them too. While a
+menu is open the window's own keys rest, so a bare letter jumps in the menu instead of running a command. Rows
+carry ARIA `menuitem`, or `menuitemradio` / `menuitemcheckbox` for a choice (a pop-up button's options);
+the menu is `menu`. Burrow's menus also open submenus with → and close them with ←, and take a search field for
+long lists (`openMenu`'s `search`); DataBee uses neither yet: no menu has a submenu, and the long pickers (tables,
+columns, databases) list every choice without a search field.
+
+**Toasts** (Burrow's `Toasts`, one stack per window, bottom right, newest on top) dismiss themselves: success
+after 2.5 s, info 4 s, error 8 s, one with an action 10 s. The same message while it shows counts up (×3) and
+starts its time again; the time runs only while the window shows, so a toast from a CLI or MCP call waits for
+the owner. An error toast reads "Something went wrong" with the message under Details, and is written to the log
+(`state/slices/ui.ts` `toast`).
+
+**Sheets** (`Modal`, `confirm`, `prompt`) take Esc first, trap Tab and return the focus to the opener. A press on
+the scrim cancels a sheet, as Cancel and Esc do; no DataBee sheet holds out for an answer
+(`dismissOnScrim={false}`). A question that loses something says what goes in its text: removing a recent
+connection that owns project rules, snapshots or recent objects lists them ("Its project rules and 2 snapshots
+go too."; one that owns nothing goes without asking), reassigning a shortcut names the command that loses its
+key, and a destructive statement shows Rust's reason. What stays is left to Cancel, which keeps everything; no
+question names it.
+
+**Loading** never blanks a view that has content: a table tab keeps its page while the next one loads (the
+Reload button spins), the palette keeps its row hits, the Status page draws its groups before the values
+arrive. A view with nothing to show yet says `Loading…` in its place at once (a table tab's first page, a
+database's tables in the sidebar, the Project page, a comparison, a peek); there is no skeleton and no 250 ms
+wait before it, as the family has.
+
+**Empty states** say why in a few words: `No matching tables` or `No tables`, `No changes: this database uses the
+presets as shipped.`, `No problems found.`, `No saved connections yet.`, `no watched values`. None offers a
+button to clear its narrowing yet; the filter field that narrowed it sits beside it.
 
 **Pop-up buttons** (`PopUpButton`) replace native selects, which ignore the color schemes: the current choice
 and a chevron in the field frame, as wide as the widest choice so a new choice never resizes it. A click, Space,
@@ -382,10 +479,19 @@ same page.
   scrolled to the row and washes it in the accent once (`--motion-highlight`), again on every pick. A first Esc
   clears the search; nothing matching shows "No Results".
 - **Pages:** Appearance (Theme Automatic/Light/Dark, the light and dark scheme pop-ups, accent, row padding,
-  panes, sizes, fonts), Shortcuts; Queries, Display, Connections; Presentations (Stage), Status (version and build,
-  the log level, the open connections with their health; a value copies on a click), About (the name, version,
+  panes, sizes, fonts), Shortcuts; Queries, Display, Connections; Presentations (Stage), Status, About (the name, version,
   Data with Show Data Folder, Logs with Open Log Folder, license, source). There is no Privacy & Data page: DataBee keeps no data of its own beyond settings,
-  saved connections, projects and the query history, all in the data folder About opens.
+  saved connections, projects and the query history, all in the data folder About opens
+  ([ADR 0055](adr/0055-there-is-no-privacy-and-data-page.md)).
+- **Appearance** picks each mode's scheme from a pop-up grouped Light and Dark, not from tiles, and the accent
+  from nine swatches without the family's System swatch ([ADR 0054](adr/0054-appearance-keeps-a-scheme-pop-up-and-no-system-accent.md)).
+- **Status** shows what Rust reports (`diagnostics.rs` `app_status`) through Burrow's `DiagnosticsGroups`: the log
+  level, Build (Version, Kind) and Open connections, one row per session with its health. Values only, in plain
+  words (`Connected`, `Reconnecting…`, `Down: <error>`); a tone icon only for ok, warning and error, none for
+  info. A click copies the value with a toast, and a clipboard icon shows on hover where the tone icon was. A
+  group without rows says so (`No open connections.`); Refresh reads the health again.
+- **Destructive actions** in Settings ask in an alertdialog sheet (Burrow's `confirm`); today the only one is
+  reassigning a taken shortcut. Removing a connection lives on the connect screen and asks the same way.
 - **Text size** is two pixel fields (UI size and Data size, also ⌘= / ⌘- / ⌘0), not the family's
   Small/Medium/Large: a data tool sets the grid and the chrome apart ([ADR 0044](adr/0044-text-size-stays-two-pixel-sizes.md)).
 - While the window is in the background, its current page turns gray (`window-blurred`), like an inactive macOS
@@ -520,17 +626,7 @@ value, else the current address. The Hover column is what the status bar shows.
   as a pane (⌘W closes the tab). ⌥⌘↩ opens the active pane's row (a value column's: the row it came from) as a
   tab of its own, not a preview, and leaves the current tab as it is; a tab rooted at that row is reused. It is
   offered for every pane whose row is not the tab's first row. Back and forward restore the stack each address had.
-- **Scrollbars:** none styled ([ADR 0032](adr/0032-native-overlay-scrollbars.md)). Every scroll box keeps
-  macOS's overlay scrollbars, shown only while scrolling (with "Show scroll bars: Automatically"); no
-  `::-webkit-scrollbar` rule exists, because one makes WebKit draw a permanent bar. A bar takes no room, so
-  nothing reserves a gutter and content never shifts when it starts to scroll. Every scroll box carries
-  Burrow's `.scroller` class: `overflow: auto` (a box narrows it with `overflow-x: hidden`, e.g. `.object`
-  scrolls only down) and its own stacking context (`isolation: isolate`), because WebKit keeps a nested
-  scroller's bar with its own layers only then; overlays therefore never render inside one (menus and `Modal`
-  portal to `body`). `.scroller--x` scrolls sideways only (`.wide-table`); the tab bar adds `.scroller--bare`
-  and scrolls sideways without a bar. No other selector sets `overflow: auto | scroll` or `scrollbar-width`
-  (`styles/scroll.test.ts`, Burrow's `scrollRuleProblems`). A scroll box starts below its title row, never
-  under the traffic lights.
+- **Scrollbars:** see [Scrollbars](#scrollbars).
 - **Wide tables:** document tables of related rows, events and changes scroll sideways in their own box with
   their header (`WideTable.tsx`, `.wide-table`); only that box scrolls, never the pane. A primary-key first
   column stays pinned on the opaque row background and carries the change mark (`.wide-table.pinned`,
@@ -751,6 +847,19 @@ column keys act only while the keyboard focus is in the stack (or nowhere), so t
 keep their arrow keys; the ⌥⌘ and ⇧⌘ pane keys act from anywhere in an object tab, except while text is edited. A key and its arrow are two commands (`object.down`, `object.downArrow`), each
 rebindable. Labels are written as macOS writes them, the same on the page and in the menu: modifiers in the
 order ⌃⌥⇧⌘, then the key, `↩` for Enter and `Space` for the space bar (`⇧⌘K`, `⌥↩`).
+
+Page keys run on Burrow's registry (`handlePageKeydown`, `keyVerdict`), which decides for every key press:
+
+- **Window keys rest under an overlay.** While a sheet, popover, menu or the palette is open, only Settings, the
+  shortcut overview and zoom run (`ABOVE_OVERLAYS` in `commands/index.ts`); every other key belongs to the
+  overlay. Native menu items follow the same rule (`runMenuCommand`).
+- **A held key never repeats a write.** Auto-repeat runs only the commands in `REPEATABLE` (zoom, back and
+  forward, next and previous tab, the column stack's moves); for any other command the repeats are swallowed.
+- **Return that confirms composed text is not a command.** A key press during IME composition is the input
+  method's; text fields ignore that Enter too ([Inputs](#inputs)).
+- **Esc closes the topmost overlay only**: a menu in a sheet before the sheet, a nested sheet before the one
+  under it (Burrow's overlay registry, `isTopOverlay`). Only with no overlay open does Esc reach `columns.close`.
+- Return or Space on a focused button, link or option activates it, even when a command is bound to that key.
 
 | Key | Scope | Action |
 |---|---|---|
