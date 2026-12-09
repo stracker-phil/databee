@@ -53,7 +53,7 @@ The page side lives in `src/stage/`:
 
 | File | Responsibility |
 |---|---|
-| `install.ts` | `installStage(window)`, called once per window from `installModules()` (`src/modules.ts`): registers the Presentations Settings page (`registerStageSettingsPage`) and, in the main window only, starts the hooks (`installStageHooks`) |
+| `install.tsx` | `installStage(window)`, called once per window from `installModules()` (`src/modules.ts`): registers the Presentations Settings page (`registerStageSettingsPage`) and, in the main window only, starts the hooks (`installStageHooks`) |
 | `api.ts` | `stageApi`, the module's only `invoke`/`listen` caller: `status`, `settings`, `updateSettings`, `newToken` (`plugin:stage|…`), the `stage:collect`, `stage:info` and `stage:act` subscriptions (`onCollect`, `onInfo`, `onAct`) and the replies `anchors` (the caller passes the page id), `done`, `info` |
 | `apiMock.ts` | `createStageApiMock()` (Burrow's `mockApi`) for tests that mock `./api` (status running, settings with `token-123`), and `stageEvents` for the `stage:*` events |
 | `types.gen.ts` | ts-rs output for the Stage types in `src-tauri/src/stage/` (`#[ts(export_to = "src/stage/types.gen.ts")]`); regenerate with `bun run types`, never edit |
@@ -159,12 +159,9 @@ One verb, for example `act kind=click anchor=toolbar:settings`:
     `hit:<address>` (a row hit; label `<table> #<key>`), `address:<address>`, `table:<name>`, `saved:<origin>:<id>` (a saved query), `cmd:<id>`,
     `recent:<title>`, and the switch items of ⇧⌘P (`components/palette/useSwitchItems.ts`)
     `connection:<identity>` and `database:<name>`; holding ⌥ shows the selected hit's `peek`
-  - in the Settings window, which the hook does not collect (only `main` answers Stage), so `describe` does
-    not list them: `settings:<page>`, `settings-nav` with `settings-nav:<page>` (list `settings-nav`),
-    `settings:close`, `settings:slug:<identity>` (a connection's slug field), `queries:live-interval` on
-    Settings → Queries, and `appearance:<control>` on Settings → Appearance (`theme`, `light-scheme`, `dark-scheme`, `row-padding`, `max-panes`,
-    `ui-size`, `data-size`, `font-ui`, `font-mono`); segment buttons add `:<option>`, accent swatches are
-    `appearance:accent:<id>` (list `appearance:accent`)
+  - the Settings window, which the hook does not collect (only `main` answers Stage), carries Burrow's anchors
+    instead of `data-stage`: each page's nav button `data-page="<page>"` and each row and titled group
+    `data-anchor="<row id>"` (the ids of the pages' `rows`, e.g. `appearance-theme`, `queries-live-interval`)
   - `value:<table>.<column>:<key>` for values that act on click or reveal (primary keys, references, enums,
     serialized data, secrets) and have a provenance (list `values`; label: the raw value); the hover
     indicator of what a click does is decorative and no anchor
@@ -182,6 +179,10 @@ One verb, for example `act kind=click anchor=toolbar:settings`:
   - `statusbar:theme`, `statusbar:dock`: Settings → Appearance; `statusbar:connection`: `toolbar:connection`;
     `statusbar:site`: the `site_url` pinned query.
   - `settings:wordpress`, `settings-nav:wordpress`: the WordPress settings page is gone.
+  - `settings:<page>`, `settings-nav`, `settings-nav:<page>`, `settings:close`, `settings:slug:<identity>`,
+    `queries:live-interval`, `appearance:<control>` and `appearance:accent:<id>` in the Settings window:
+    `data-page="<page>"` on the nav button and `data-anchor` on the row (Burrow's Settings window, never
+    collected by the hook).
   - `inspector`, `inspector:close` and the `view.inspectorDock` command: values open as value columns
     (`value-column:close`); `main.ui.inspector` is `main.ui.valueColumn`.
   - WordPress mode with its entity pages, list screens, options screen, dashboard and snapshot screen: the

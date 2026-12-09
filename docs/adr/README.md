@@ -54,7 +54,7 @@ Daybook, TimeTracker, Launcher) names the app and its record. The numbers in thi
 | [0039](0039-every-release-gets-a-new-version.md) | Every release gets a new version; a major one needs the owner's approval | Accepted (2026-11-11) |
 | [0040](0040-one-tooltip-host-per-window.md) | One tooltip host per window | Accepted (2026-11-12) |
 | [0041](0041-motion-tokens-and-text-contrast.md) | Motion tokens and text contrast in every scheme | Accepted (2026-11-12) |
-| [0042](0042-settings-is-a-searchable-window-one-key-per-command.md) | Settings is a window of its own that finds every row; one key per command | Accepted (2026-11-12) |
+| [0042](0042-settings-is-a-searchable-window-one-key-per-command.md) | Settings is a window of its own that finds every row; one key per command | Accepted (2026-11-12); amended by [0052](0052-the-shortcuts-page-filters-removes-and-refuses.md) |
 | [0043](0043-the-status-bar-stays.md) | The status bar stays | Accepted (2026-11-12) |
 | [0044](0044-text-size-stays-two-pixel-sizes.md) | Text size stays two pixel sizes | Accepted (2026-11-12) |
 | [0045](0045-pop-up-buttons-and-one-menu-panel.md) | Pop-up buttons and one menu panel | Accepted (2026-11-12) |
@@ -64,3 +64,4 @@ Daybook, TimeTracker, Launcher) names the app and its record. The numbers in thi
 | [0049](0049-outside-callers-never-write-on-their-own.md) | Outside callers never write on their own | Accepted (2026-11-27) |
 | [0050](0050-the-cli-runs-read-only-sql-on-its-own.md) | The CLI runs read-only SQL in its own process | Accepted (2026-12-04) |
 | [0051](0051-process-files-databee-keeps-apart-from-the-family-template.md) | Process files DataBee keeps apart from the family template | Proposed (2026-12-09) |
+| [0052](0052-the-shortcuts-page-filters-removes-and-refuses.md) | The Shortcuts page filters, removes and refuses | Accepted (2026-12-09) |

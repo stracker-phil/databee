@@ -6,18 +6,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
-import { api } from "../../api";
-import { registerSettingsPage } from "../../registry/settingsPages";
+import { api, TEXT_SIZES } from "../../api";
+import { registerSettingsPage, type RegisteredSettingsPage } from "../../registry/settingsPages";
 import { resetStore, useStore } from "../../state/store";
 import { connectedStore, settings } from "../../test/fixtures";
 import { renderWithHosts as render } from "../../test/render";
-import { Group, Switch } from "./controls";
 import { SettingsWindow, type SettingsRequest } from "./SettingsWindow";
 
 const mocked = vi.mocked(api, true);
 const scrollIntoView = vi.fn();
 
-/** The window with the request state its host keeps (a new object per request); `onOpen` sees every page or row the user picks. */
+/** The window with the request state its host keeps (a new object per request); `onOpen` sees every page the user picks. */
 function renderWindow(initial?: string) {
   const onOpen = vi.fn();
   function Host() {
@@ -40,6 +39,7 @@ const nav = () => screen.getByRole("navigation", { name: "Settings pages" });
 const search = () => screen.getByLabelText("Search Settings");
 const goTo = (page: string) => userEvent.click(within(nav()).getByRole("button", { name: page }));
 const rowOf = (label: string) => screen.getByLabelText(label).closest("[data-anchor]")!;
+const refusal = (message: string) => ({ kind: "invalid", message, code: null, account: null });
 
 describe("SettingsWindow", () => {
   beforeEach(() => {
@@ -98,14 +98,6 @@ describe("SettingsWindow", () => {
       expect(within(nav()).queryByRole("button", { name: "Display" })).not.toBeInTheDocument();
     });
 
-    it("shows a row hit on two lines, the page and below it the row, named by both", async () => {
-      renderWindow();
-      await userEvent.type(search(), "dark");
-      const hit = within(nav()).getByRole("button", { name: "Dark scheme, Appearance" });
-      expect(within(hit).getByText("Appearance")).toBeInTheDocument();
-      expect(within(hit).getByText("Dark scheme")).toBeInTheDocument();
-    });
-
     it("says No Results when nothing matches", async () => {
       renderWindow();
       await userEvent.type(search(), "zzzz");
@@ -120,12 +112,12 @@ describe("SettingsWindow", () => {
       expect(screen.getByRole("heading", { name: "Queries" })).toBeInTheDocument();
     });
 
-    it("opens the row of the first hit on Enter", async () => {
+    it("opens the page of the first hit's row on Enter and washes the row", async () => {
       const onOpen = renderWindow();
       await userEvent.type(search(), "row limit{Enter}");
-      expect(onOpen).toHaveBeenLastCalledWith("queries-row-limit");
+      expect(onOpen).toHaveBeenLastCalledWith("queries");
       expect(screen.getByRole("heading", { name: "Queries" })).toBeInTheDocument();
-      expect(rowOf("Row limit")).toHaveClass("found");
+      expect(rowOf("Row limit")).toHaveAttribute("data-found");
     });
 
     it("opens no hit on an Enter that confirms an input method's composition", async () => {
@@ -136,33 +128,27 @@ describe("SettingsWindow", () => {
       expect(screen.getByRole("heading", { name: "Appearance" })).toBeInTheDocument();
     });
 
-    it("does nothing on Enter without a hit", async () => {
-      const onOpen = renderWindow();
-      await userEvent.type(search(), "zzzz{Enter}");
-      expect(onOpen).not.toHaveBeenCalled();
-    });
-
-    it("opens the page of a clicked row hit and highlights the row", async () => {
+    it("opens the page of a clicked row hit and washes the row", async () => {
       const onOpen = renderWindow("queries");
-      await userEvent.type(search(), "dark");
+      await userEvent.type(search(), "dark scheme");
       await userEvent.click(within(nav()).getByRole("button", { name: "Dark scheme, Appearance" }));
-      expect(onOpen).toHaveBeenCalledWith("appearance-dark-scheme");
+      expect(onOpen).toHaveBeenCalledWith("appearance");
       expect(screen.getByRole("heading", { name: "Appearance" })).toBeInTheDocument();
       const row = rowOf("Dark scheme");
-      expect(row).toHaveClass("found");
+      expect(row).toHaveAttribute("data-found");
       expect(scrollIntoView.mock.contexts).toContain(row);
     });
 
-    it("highlights the row again when the same hit is picked twice", async () => {
+    it("washes the row again when the same hit is picked twice", async () => {
       renderWindow();
-      await userEvent.type(search(), "dark");
+      await userEvent.type(search(), "dark scheme");
       const hit = () => within(nav()).getByRole("button", { name: "Dark scheme, Appearance" });
       await userEvent.click(hit());
       const row = rowOf("Dark scheme");
-      expect(row).toHaveClass("found");
-      row.classList.remove("found");
+      expect(row).toHaveAttribute("data-found");
+      row.removeAttribute("data-found");
       await userEvent.click(hit());
-      expect(row).toHaveClass("found");
+      expect(row).toHaveAttribute("data-found");
     });
 
     it("clears the search on a first Escape and brings the page list back", async () => {
@@ -174,77 +160,30 @@ describe("SettingsWindow", () => {
     });
   });
 
-  describe("rows", () => {
+  describe("opening at an id", () => {
     it("opens the page that holds a row id and scrolls the row into view", () => {
       renderWindow("queries-row-limit");
       expect(screen.getByRole("heading", { name: "Queries" })).toBeInTheDocument();
       expect(within(nav()).getByRole("button", { name: "Queries" })).toHaveAttribute("aria-current", "page");
       expect(scrollIntoView.mock.contexts).toContain(rowOf("Row limit"));
+      expect(rowOf("Row limit")).toHaveAttribute("data-found");
     });
 
-    it("highlights a group when its id is given", () => {
+    it("washes a group when its id is given", () => {
       renderWindow("appearance-layout");
-      expect(screen.getByRole("region", { name: "Layout" })).toHaveClass("found");
+      expect(screen.getByRole("region", { name: "Layout" })).toHaveAttribute("data-found");
     });
 
     it("does not scroll when a page id is given", () => {
       renderWindow("queries");
       expect(scrollIntoView).not.toHaveBeenCalled();
     });
-
-    it("reveals the anchor named by `under` while the row itself is not shown", () => {
-      registerSettingsPage({
-        id: "test-under",
-        group: "Test Group",
-        label: "Under",
-        icon: Blocks,
-        rows: [{ id: "under-row", title: "Hidden row", under: "under-group" }],
-        Body: () => (
-          <Group title="Shown group" anchor="under-group">
-            <p>Contents</p>
-          </Group>
-        ),
-      });
-      renderWindow("under-row");
-      expect(screen.getByRole("region", { name: "Shown group" })).toHaveClass("found");
-    });
-
-    describe("a row that waits under another row", () => {
-      const noop = () => {};
-      const register = (id: string, childShown: boolean) =>
-        registerSettingsPage({
-          id,
-          group: "Test Group",
-          label: id,
-          icon: Blocks,
-          rows: [{ id: `${id}-child`, title: "Child", under: `${id}-parent` }],
-          Body: () => (
-            <Group title="Waiting rows">
-              <Switch label="Parent" anchor={`${id}-parent`} checked onChange={noop} />
-              {childShown && <Switch label="Child" anchor={`${id}-child`} checked onChange={noop} />}
-            </Group>
-          ),
-        });
-
-      it("highlights only the row when it is shown", () => {
-        register("test-under-shown", true);
-        renderWindow("test-under-shown-child");
-        expect(rowOf("Child")).toHaveClass("found");
-        expect(rowOf("Parent")).not.toHaveClass("found");
-      });
-
-      it("highlights the row it waits under when the row is not shown", () => {
-        register("test-under-hidden", false);
-        renderWindow("test-under-hidden-child");
-        expect(rowOf("Parent")).toHaveClass("found");
-      });
-    });
   });
 
   describe("settings", () => {
     it("applies changes immediately, committing text fields on blur", async () => {
       renderWindow();
-      await userEvent.click(screen.getByRole("button", { name: "Dark" }));
+      await userEvent.click(within(screen.getByRole("group", { name: "Theme" })).getByRole("button", { name: "Dark" }));
       expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ theme: "dark" }));
       await goTo("Display");
       const nullLabel = screen.getByLabelText("NULL label");
@@ -258,7 +197,7 @@ describe("SettingsWindow", () => {
 
     it("saves quietly, without a Settings saved toast", async () => {
       renderWindow();
-      await userEvent.click(screen.getByRole("button", { name: "Dark" }));
+      await userEvent.click(within(screen.getByRole("group", { name: "Theme" })).getByRole("button", { name: "Dark" }));
       expect(mocked.updateSettings).toHaveBeenCalled();
       expect(screen.queryByText("Settings saved")).not.toBeInTheDocument();
     });
@@ -272,6 +211,45 @@ describe("SettingsWindow", () => {
       expect(toggle).not.toBeChecked();
       await userEvent.click(toggle);
       expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ tableLiveCheck: true }));
+    });
+
+    describe("text fields", () => {
+      it("keep a value Rust refuses, with Rust's message below, and send nothing else", async () => {
+        mocked.updateSettings.mockRejectedValueOnce(refusal("The label is too long."));
+        renderWindow("display");
+        const nullLabel = screen.getByLabelText("NULL label");
+        await userEvent.clear(nullLabel);
+        await userEvent.type(nullLabel, "far too long{Enter}");
+        expect(await screen.findByRole("alert")).toHaveTextContent("The label is too long.");
+        expect(nullLabel).toHaveValue("far too long");
+        expect(useStore.getState().settings?.nullLabel).toBe(settings().nullLabel);
+      });
+
+      it("bring the saved value back on Escape and drop the message", async () => {
+        mocked.updateSettings.mockRejectedValueOnce(refusal("The label is too long."));
+        renderWindow("display");
+        const nullLabel = screen.getByLabelText("NULL label");
+        await userEvent.clear(nullLabel);
+        await userEvent.type(nullLabel, "far too long{Enter}");
+        await screen.findByRole("alert");
+        await userEvent.keyboard("{Escape}");
+        expect(nullLabel).toHaveValue(settings().nullLabel);
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      });
+
+      it("save a typed mono font on Enter", async () => {
+        renderWindow();
+        await userEvent.type(screen.getByLabelText("Mono font"), "Fira Code{Enter}");
+        expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ fontMono: "Fira Code" }));
+      });
+
+      it("save null when the mono font is emptied", async () => {
+        resetStore({ settings: settings({ fontMono: "Fira Code" }) });
+        renderWindow();
+        await userEvent.clear(screen.getByLabelText("Mono font"));
+        await userEvent.keyboard("{Enter}");
+        expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ fontMono: null }));
+      });
     });
 
     describe("number fields", () => {
@@ -310,17 +288,29 @@ describe("SettingsWindow", () => {
         expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ liveIntervalSecs: 5 }));
       });
 
-      it("restore the saved value instead of committing an out-of-range one", async () => {
+      it("show the range and never send an out-of-range value to Rust", async () => {
         renderWindow();
         const uiSize = screen.getByLabelText("UI size");
         await userEvent.clear(uiSize);
-        await userEvent.type(uiSize, "99");
-        await userEvent.tab();
+        await userEvent.type(uiSize, "99{Enter}");
+        expect(await screen.findByRole("alert")).toHaveTextContent(`Enter a whole number from ${TEXT_SIZES.ui.min} to ${TEXT_SIZES.ui.max}.`);
         expect(mocked.updateSettings).not.toHaveBeenCalled();
-        expect(uiSize).toHaveValue(13);
+        await userEvent.keyboard("{Escape}");
+        expect(uiSize).toHaveValue(settings().uiFontSize);
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       });
 
-      it("preview a spinner step after a short pause", async () => {
+      it("keep a number Rust refuses, with Rust's message below", async () => {
+        mocked.updateSettings.mockRejectedValueOnce(refusal("Port 80 needs more rights."));
+        renderWindow("connections");
+        const port = screen.getByLabelText("Default port");
+        await userEvent.clear(port);
+        await userEvent.type(port, "80{Enter}");
+        expect(await screen.findByRole("alert")).toHaveTextContent("Port 80 needs more rights.");
+        expect(port).toHaveValue(80);
+      });
+
+      it("commit a spinner step after a short pause", async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
         try {
           renderWindow();
@@ -338,25 +328,45 @@ describe("SettingsWindow", () => {
   });
 
   describe("Appearance page", () => {
-    it("saves the accent", async () => {
-      renderWindow();
-      await userEvent.click(screen.getByRole("button", { name: "Accent gold" }));
-      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ accent: "gold" }));
+    describe("theme", () => {
+      it.each([
+        ["Automatic", "system", "dark"],
+        ["Light", "light", "dark"],
+        ["Dark", "dark", "light"],
+      ])("saves %s as the theme %s", async (name, theme, current) => {
+        resetStore({ settings: settings({ theme: current as "light" | "dark" }) });
+        renderWindow();
+        await userEvent.click(within(screen.getByRole("group", { name: "Theme" })).getByRole("button", { name }));
+        expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ theme }));
+      });
     });
 
-    describe("accent override note", () => {
-      beforeEach(() => connectedStore());
-
-      it("says the open database uses its own accent", () => {
-        useStore.setState({ accents: { "shop/db": "purple" } });
+    describe("accent", () => {
+      it("saves the picked hue", async () => {
         renderWindow();
-        expect(screen.getByText(/db uses its own: purple\./)).toBeInTheDocument();
+        await userEvent.click(within(screen.getByRole("radiogroup", { name: "Accent" })).getByRole("radio", { name: "Gold" }));
+        expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ accent: "gold" }));
       });
 
-      it("only mentions the Project page when the open database has none", () => {
+      it("offers no System swatch", () => {
         renderWindow();
-        expect(screen.getByText(/can override it on its Project page/)).toBeInTheDocument();
-        expect(screen.queryByText(/uses its own/)).not.toBeInTheDocument();
+        expect(within(screen.getByRole("radiogroup", { name: "Accent" })).queryByRole("radio", { name: "System" })).not.toBeInTheDocument();
+      });
+
+      describe("override note", () => {
+        beforeEach(() => connectedStore());
+
+        it("says the open database uses its own accent", () => {
+          useStore.setState({ accents: { "shop/db": "purple" } });
+          renderWindow();
+          expect(screen.getByText(/db uses its own: purple\./)).toBeInTheDocument();
+        });
+
+        it("only mentions the Project page when the open database has none", () => {
+          renderWindow();
+          expect(screen.getByText(/can override it on its Project page/)).toBeInTheDocument();
+          expect(screen.queryByText(/uses its own/)).not.toBeInTheDocument();
+        });
       });
     });
 
@@ -402,16 +412,6 @@ describe("SettingsWindow", () => {
       });
     });
 
-    it.each([
-      ["Dark", "dark", "light"],
-      ["Light", "light", "dark"],
-    ])("saves the %s theme", async (name, theme, current) => {
-      resetStore({ settings: settings({ theme: current as "light" | "dark" }) });
-      renderWindow();
-      await userEvent.click(screen.getByRole("button", { name }));
-      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ theme }));
-    });
-
     it("saves the row padding", async () => {
       renderWindow();
       await userEvent.click(within(screen.getByRole("group", { name: "Row padding" })).getByRole("button", { name: "1" }));
@@ -432,38 +432,21 @@ describe("SettingsWindow", () => {
       expect(within(group).getByRole("button", { name: "3" })).toHaveAttribute("aria-pressed", "true");
       expect(within(group).getByRole("button", { name: "2" })).toHaveAttribute("aria-pressed", "false");
     });
-
-    it("saves a typed mono font on Enter", async () => {
-      renderWindow();
-      await userEvent.type(screen.getByLabelText("Mono font"), "Fira Code{Enter}");
-      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ fontMono: "Fira Code" }));
-    });
-
-    it("does not save the mono font on an Enter that confirms an input method's composition", async () => {
-      renderWindow();
-      await userEvent.type(screen.getByLabelText("Mono font"), "Fira Code");
-      fireEvent.keyDown(screen.getByLabelText("Mono font"), { key: "Enter", isComposing: true });
-      expect(mocked.updateSettings).not.toHaveBeenCalled();
-      fireEvent.keyDown(screen.getByLabelText("Mono font"), { key: "Enter" });
-      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ fontMono: "Fira Code" }));
-    });
-
-    it("saves null when the mono font is emptied", async () => {
-      resetStore({ settings: settings({ fontMono: "Fira Code" }) });
-      renderWindow();
-      await userEvent.clear(screen.getByLabelText("Mono font"));
-      await userEvent.keyboard("{Enter}");
-      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ fontMono: null }));
-    });
   });
 
   describe("registered pages", () => {
+    const extra = (patch: Partial<RegisteredSettingsPage> & Pick<RegisteredSettingsPage, "id" | "title">): RegisteredSettingsPage => ({
+      group: "Test Group",
+      icon: <Blocks size="1rem" />,
+      component: () => null,
+      ...patch,
+    });
     const body = (text: string) => () => <p>{text}</p>;
 
-    it("lists a registered page in the nav under its group and renders its body", async () => {
-      registerSettingsPage({ id: "test-extra", group: "Test Group", label: "Extra", icon: Blocks, intro: "Extra intro", Body: body("Extra body") });
+    it("lists a registered page in the nav under its group and renders its intro and body", async () => {
+      registerSettingsPage(extra({ id: "test-extra", title: "Extra", intro: "Extra intro", component: body("Extra body") }));
       renderWindow();
-      expect(within(nav()).getByText("Test Group")).toBeInTheDocument();
+      expect(within(nav()).getByRole("group", { name: "Test Group" })).toBeInTheDocument();
       await goTo("Extra");
       expect(screen.getByRole("heading", { name: "Extra" })).toBeInTheDocument();
       expect(screen.getByText("Extra intro")).toBeInTheDocument();
@@ -471,8 +454,8 @@ describe("SettingsWindow", () => {
     });
 
     it("keeps one nav entry with the later definition when an id is registered twice", () => {
-      registerSettingsPage({ id: "test-twice", group: "Test Group", label: "Twice old", icon: Blocks, Body: body("Old body") });
-      registerSettingsPage({ id: "test-twice", group: "Test Group", label: "Twice new", icon: Blocks, Body: body("New body") });
+      registerSettingsPage(extra({ id: "test-twice", title: "Twice old", component: body("Old body") }));
+      registerSettingsPage(extra({ id: "test-twice", title: "Twice new", component: body("New body") }));
       renderWindow("test-twice");
       expect(within(nav()).getAllByRole("button", { name: /^Twice/ })).toHaveLength(1);
       expect(within(nav()).getByRole("button", { name: "Twice new" })).toBeInTheDocument();
@@ -483,12 +466,12 @@ describe("SettingsWindow", () => {
     it("adds a page registered while the window is open", () => {
       renderWindow();
       expect(screen.queryByRole("button", { name: "Late" })).not.toBeInTheDocument();
-      act(() => registerSettingsPage({ id: "test-late", group: "Test Group", label: "Late", icon: Blocks, Body: body("Late body") }));
+      act(() => registerSettingsPage(extra({ id: "test-late", title: "Late", component: body("Late body") })));
       expect(screen.getByRole("button", { name: "Late" })).toBeInTheDocument();
     });
 
     it("finds a registered page's rows in the search", async () => {
-      registerSettingsPage({ id: "test-rows", group: "Test Group", label: "Rows page", icon: Blocks, rows: [{ id: "test-rows-zebra", title: "Zebra stripes" }], Body: body("Rows body") });
+      registerSettingsPage(extra({ id: "test-rows", title: "Rows page", rows: [{ id: "test-rows-zebra", title: "Zebra stripes" }], component: body("Rows body") }));
       renderWindow();
       await userEvent.type(search(), "zebra");
       await userEvent.click(within(nav()).getByRole("button", { name: "Zebra stripes, Rows page" }));

@@ -272,6 +272,7 @@ fn start_app(
             commands::get_keybindings,
             commands::set_keybindings,
             menu::pause_menu_keys,
+            menu::check_shortcut,
             commands::get_ui_state,
             commands::set_ui_state,
             commands::open_log_folder,

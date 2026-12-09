@@ -1,14 +1,14 @@
 /** The core settings pages. Modules register their own pages from their install function. */
+import { AccentRow, AppearanceRow, Group, NumberField, Row, SegmentedControl, SegmentedRow, Switch, TextField, type SettingsRow } from "@burrow/ui";
 import { Activity, Info, Keyboard, Palette, Plug, SquareTerminal, Table2 } from "lucide-react";
 import { useId, type CSSProperties } from "react";
-import { BUNDLED_FONTS, SCHEMES, SETTINGS_LIMITS, TEXT_SIZES, type SchemeId } from "../../api";
+import { ACCENTS, BUNDLED_FONTS, SCHEMES, SETTINGS_LIMITS, TEXT_SIZES, type SchemeId } from "../../api";
 import { ROW_PADDING_PX, rowPaddingPx } from "../../lib/theme";
-import { registerSettingsPage, type SettingsPageProps, type SettingsRow } from "../../registry/settingsPages";
+import { registerSettingsPage, SETTINGS_ICON_SIZE } from "../../registry/settingsPages";
 import { selectActiveSession, selectDatabaseAccent, useStore } from "../../state/store";
-import { AccentSwatches } from "../Accent";
 import { ConnectionSlugs } from "./ConnectionSlugs";
 import { PopUpButton } from "../PopUpButton";
-import { Group, NumberField, Row, Segmented, SegmentedButtons, Switch, TextField } from "./controls";
+import { useSettingsForm } from "./form";
 import { shortcutRows } from "../../commands/shortcuts";
 import { ShortcutsPage } from "./ShortcutsPage";
 import { ABOUT_ROWS, AboutPage, STATUS_ROWS, StatusPage } from "./SystemPages";
@@ -32,13 +32,12 @@ function SchemePreview({ scheme, accent }: { scheme: SchemeId; accent: string })
 }
 
 /** The schemes of the slot's own kind come first. */
-function SchemeSelect({ label, anchor, dark, value, accent, stage, onChange }: {
+function SchemeSelect({ label, anchor, dark, value, accent, onChange }: {
   label: string;
   anchor: string;
   dark: boolean;
   value: SchemeId;
   accent: string;
-  stage: string;
   onChange: (id: SchemeId) => void;
 }) {
   const id = useId();
@@ -49,8 +48,6 @@ function SchemeSelect({ label, anchor, dark, value, accent, stage, onChange }: {
         <PopUpButton
           id={id}
           className="input"
-          data-stage={stage}
-          data-stage-label={label}
           value={value}
           options={[dark, !dark].map((groupDark) => ({
             caption: groupDark ? "Dark" : "Light",
@@ -73,30 +70,26 @@ function RowPaddingPreview({ step }: { step: number }) {
   );
 }
 
-/** The app's accent, the default of every database; says so when the open database has its own. */
-function AccentRow({ accent, onChange }: { accent: string; onChange: (accent: string) => void }) {
+/** The app's accent, the default of every database; says so when the open database has its own. No System swatch:
+ *  DataBee's schemes define the nine hues only. */
+function DefaultAccentRow({ accent, onChange }: { accent: string; onChange: (accent: string) => void }) {
   const session = useStore(selectActiveSession);
   const own = useStore((st) => (session ? selectDatabaseAccent(st, session.slug, session.database) : undefined));
   const description = "Keys, links, selection and focus. The default accent; a database can override it on its Project page."
     + (own && session?.database ? ` ${session.database} uses its own: ${own}.` : "");
-  return (
-    <Row label="Accent" description={description} anchor="appearance-accent">
-      <AccentSwatches value={accent} stage="appearance:accent" onChange={onChange} />
-    </Row>
-  );
+  return <AccentRow label="Accent" anchor="appearance-accent" description={description} hues={ACCENTS} withSystem={false} value={accent} onChange={onChange} />;
 }
 
-function AppearancePage({ s, set }: SettingsPageProps) {
+function AppearancePage() {
+  const { s, set, commit } = useSettingsForm();
   return (
     <>
       <Group title="Look" anchor="appearance-look">
-        <Segmented
+        <AppearanceRow
           label="Theme"
           anchor="appearance-theme"
-          description="Which scheme applies; System follows macOS."
-          options={["system", "light", "dark"] as const}
+          description="Which scheme applies; Automatic follows macOS."
           value={s.theme}
-          stage="appearance:theme"
           onChange={(theme) => set({ theme })}
         />
         <SchemeSelect
@@ -105,7 +98,6 @@ function AppearancePage({ s, set }: SettingsPageProps) {
           dark={false}
           value={toSchemeId(s.lightScheme)}
           accent={s.accent}
-          stage="appearance:light-scheme"
           onChange={(lightScheme) => set({ lightScheme })}
         />
         <SchemeSelect
@@ -114,17 +106,15 @@ function AppearancePage({ s, set }: SettingsPageProps) {
           dark
           value={toSchemeId(s.darkScheme)}
           accent={s.accent}
-          stage="appearance:dark-scheme"
           onChange={(darkScheme) => set({ darkScheme })}
         />
-        <AccentRow accent={s.accent} onChange={(accent) => set({ accent })} />
+        <DefaultAccentRow accent={s.accent} onChange={(accent) => set({ accent })} />
         <Row label="Row padding" description="Space above and below every row in grids and lists." anchor="appearance-row-padding">
           <div className="row-padding">
-            <SegmentedButtons
+            <SegmentedControl
               label="Row padding"
               options={ROW_PADDING_STEPS}
               value={String(s.rowPadding)}
-              stage="appearance:row-padding"
               onChange={(step) => set({ rowPadding: Number(step) })}
             />
             <RowPaddingPreview step={s.rowPadding} />
@@ -132,13 +122,12 @@ function AppearancePage({ s, set }: SettingsPageProps) {
         </Row>
       </Group>
       <Group title="Layout" anchor="appearance-layout">
-        <Segmented
+        <SegmentedRow
           label="Panes side by side"
           anchor="appearance-max-panes"
           description="Columns of an object tab shown next to each other at most; fewer when the window is narrow."
           options={MAX_PANES_STEPS}
           value={String(s.maxPanes)}
-          stage="appearance:max-panes"
           onChange={(step) => set({ maxPanes: Number(step) })}
         />
       </Group>
@@ -151,8 +140,7 @@ function AppearancePage({ s, set }: SettingsPageProps) {
           value={s.uiFontSize}
           min={TEXT_SIZES.ui.min}
           max={TEXT_SIZES.ui.max}
-          stage="appearance:ui-size"
-          onCommit={(uiFontSize) => set({ uiFontSize })}
+          onCommit={(uiFontSize) => commit({ uiFontSize })}
         />
         <NumberField
           label="Data size"
@@ -162,8 +150,7 @@ function AppearancePage({ s, set }: SettingsPageProps) {
           value={s.dataFontSize}
           min={TEXT_SIZES.data.min}
           max={TEXT_SIZES.data.max}
-          stage="appearance:data-size"
-          onCommit={(dataFontSize) => set({ dataFontSize })}
+          onCommit={(dataFontSize) => commit({ dataFontSize })}
         />
         <TextField
           label="UI font"
@@ -171,8 +158,7 @@ function AppearancePage({ s, set }: SettingsPageProps) {
           description="Any installed family; empty uses the bundled font."
           placeholder={BUNDLED_FONTS.ui}
           value={s.fontUi ?? ""}
-          stage="appearance:font-ui"
-          onCommit={(name) => set({ fontUi: name.trim() || null })}
+          onCommit={(name) => commit({ fontUi: name.trim() || null })}
         />
         <TextField
           label="Mono font"
@@ -180,42 +166,44 @@ function AppearancePage({ s, set }: SettingsPageProps) {
           description="Every database value. Any installed family; empty uses the bundled font."
           placeholder={BUNDLED_FONTS.mono}
           value={s.fontMono ?? ""}
-          stage="appearance:font-mono"
-          onCommit={(name) => set({ fontMono: name.trim() || null })}
+          onCommit={(name) => commit({ fontMono: name.trim() || null })}
         />
       </Group>
     </>
   );
 }
 
-function QueriesPage({ s, set }: SettingsPageProps) {
+function QueriesPage() {
+  const { s, set, commit } = useSettingsForm();
   return (
     <Group>
-      <NumberField anchor="queries-row-limit" label="Row limit" description="Rows fetched per query in the SQL editor." value={s.rowLimit} {...SETTINGS_LIMITS.rowLimit} onCommit={(rowLimit) => set({ rowLimit })} />
-      <NumberField anchor="queries-timeout" label="Query timeout" description="Queries running longer are stopped." suffix="s" value={s.queryTimeoutSecs} {...SETTINGS_LIMITS.queryTimeoutSecs} onCommit={(queryTimeoutSecs) => set({ queryTimeoutSecs })} />
-      <NumberField anchor="queries-live-interval" stage="queries:live-interval" label="Live interval" description="How often a live object reads its row again (w)." suffix="s" value={s.liveIntervalSecs} {...SETTINGS_LIMITS.liveIntervalSecs} onCommit={(liveIntervalSecs) => set({ liveIntervalSecs })} />
+      <NumberField anchor="queries-row-limit" label="Row limit" description="Rows fetched per query in the SQL editor." value={s.rowLimit} {...SETTINGS_LIMITS.rowLimit} onCommit={(rowLimit) => commit({ rowLimit })} />
+      <NumberField anchor="queries-timeout" label="Query timeout" description="Queries running longer are stopped." suffix="s" value={s.queryTimeoutSecs} {...SETTINGS_LIMITS.queryTimeoutSecs} onCommit={(queryTimeoutSecs) => commit({ queryTimeoutSecs })} />
+      <NumberField anchor="queries-live-interval" label="Live interval" description="How often a live object reads its row again (w)." suffix="s" value={s.liveIntervalSecs} {...SETTINGS_LIMITS.liveIntervalSecs} onCommit={(liveIntervalSecs) => commit({ liveIntervalSecs })} />
       <Switch anchor="queries-live-check" label="Live check in table tabs" description="The active table tab reads the rows it shows again every 4 s and marks those changed in the database." checked={s.tableLiveCheck} onChange={(tableLiveCheck) => set({ tableLiveCheck })} />
       <Switch anchor="queries-confirm-destructive" label="Confirm destructive statements" description="Ask before DROP, TRUNCATE and DELETE/UPDATE without WHERE." checked={s.confirmDestructive} onChange={(confirmDestructive) => set({ confirmDestructive })} />
     </Group>
   );
 }
 
-function DisplayPage({ s, set }: SettingsPageProps) {
+function DisplayPage() {
+  const { s, set, commit } = useSettingsForm();
   return (
     <Group>
-      <TextField anchor="display-null-label" label="NULL label" description="Shown in cells that hold NULL." value={s.nullLabel} onCommit={(nullLabel) => set({ nullLabel })} />
-      <NumberField anchor="display-max-cell-chars" label="Max characters per cell" description="Longer values are truncated in the grid." value={s.maxCellChars} {...SETTINGS_LIMITS.maxCellChars} onCommit={(maxCellChars) => set({ maxCellChars })} />
+      <TextField anchor="display-null-label" label="NULL label" description="Shown in cells that hold NULL." value={s.nullLabel} onCommit={(nullLabel) => commit({ nullLabel })} />
+      <NumberField anchor="display-max-cell-chars" label="Max characters per cell" description="Longer values are truncated in the grid." value={s.maxCellChars} {...SETTINGS_LIMITS.maxCellChars} onCommit={(maxCellChars) => commit({ maxCellChars })} />
       <Switch anchor="display-system-databases" label="Show system databases" description="mysql, sys, information_schema and performance_schema." checked={s.showSystemSchemas} onChange={(showSystemSchemas) => set({ showSystemSchemas })} />
     </Group>
   );
 }
 
-function ConnectionsPage({ s, set }: SettingsPageProps) {
+function ConnectionsPage() {
+  const { s, commit } = useSettingsForm();
   return (
     <>
       <Group title="New connections" anchor="connections-defaults">
-        <NumberField anchor="connections-timeout" label="Connect timeout" suffix="s" value={s.connectTimeoutSecs} {...SETTINGS_LIMITS.connectTimeoutSecs} onCommit={(connectTimeoutSecs) => set({ connectTimeoutSecs })} />
-        <NumberField anchor="connections-default-port" label="Default port" description="Used when a connection doesn't name one." value={s.defaultPort} {...SETTINGS_LIMITS.defaultPort} onCommit={(defaultPort) => set({ defaultPort })} />
+        <NumberField anchor="connections-timeout" label="Connect timeout" suffix="s" value={s.connectTimeoutSecs} {...SETTINGS_LIMITS.connectTimeoutSecs} onCommit={(connectTimeoutSecs) => commit({ connectTimeoutSecs })} />
+        <NumberField anchor="connections-default-port" label="Default port" description="Used when a connection doesn't name one." value={s.defaultPort} {...SETTINGS_LIMITS.defaultPort} onCommit={(defaultPort) => commit({ defaultPort })} />
       </Group>
       <ConnectionSlugs />
     </>
@@ -260,11 +248,16 @@ const CONNECTIONS_ROWS: SettingsRow[] = [
 ];
 
 export function registerCoreSettingsPages() {
-  registerSettingsPage({ id: "appearance", group: "Interface", label: "Appearance", icon: Palette, order: 10, intro: "How DataBee looks. Changes apply right away.", rows: APPEARANCE_ROWS, Body: AppearancePage });
-  registerSettingsPage({ id: "shortcuts", group: "Interface", label: "Shortcuts", icon: Keyboard, order: 20, intro: "Click a shortcut and press the new keys. Backspace unbinds, Escape cancels.", keywords: ["keys", "keyboard"], rows: shortcutRows, Body: ShortcutsPage });
-  registerSettingsPage({ id: "queries", group: "Database", label: "Queries", icon: SquareTerminal, order: 10, intro: "Limits and safety checks for the SQL editor and table views.", rows: QUERIES_ROWS, Body: QueriesPage });
-  registerSettingsPage({ id: "display", group: "Database", label: "Display", icon: Table2, order: 20, intro: "How values and schemas show up in grids, documents and the sidebar.", rows: DISPLAY_ROWS, Body: DisplayPage });
-  registerSettingsPage({ id: "connections", group: "Database", label: "Connections", icon: Plug, order: 30, intro: "Defaults for new connections, and the name each saved connection has in addresses.", rows: CONNECTIONS_ROWS, Body: ConnectionsPage });
-  registerSettingsPage({ id: "status", group: "System", label: "Status", icon: Activity, order: 20, intro: "This build, its log and the connections open now.", keywords: ["diagnostics", "logging"], rows: STATUS_ROWS, Body: StatusPage });
-  registerSettingsPage({ id: "about", group: "System", label: "About", icon: Info, order: 30, keywords: ["version", "license"], rows: ABOUT_ROWS, Body: AboutPage });
+  registerSettingsPage({ id: "appearance", group: "Interface", title: "Appearance", icon: <Palette size={SETTINGS_ICON_SIZE} />, order: 10, intro: "How DataBee looks. Changes apply right away.", rows: APPEARANCE_ROWS, component: AppearancePage });
+  registerSettingsPage({
+    id: "shortcuts", group: "Interface", title: "Shortcuts", icon: <Keyboard size={SETTINGS_ICON_SIZE} />, order: 20,
+    intro: "Click a shortcut and press the new keys. Backspace unbinds, Escape cancels.", keywords: ["keys", "keyboard"],
+    get rows() { return shortcutRows(); },
+    component: ShortcutsPage,
+  });
+  registerSettingsPage({ id: "queries", group: "Database", title: "Queries", icon: <SquareTerminal size={SETTINGS_ICON_SIZE} />, order: 10, intro: "Limits and safety checks for the SQL editor and table views.", rows: QUERIES_ROWS, component: QueriesPage });
+  registerSettingsPage({ id: "display", group: "Database", title: "Display", icon: <Table2 size={SETTINGS_ICON_SIZE} />, order: 20, intro: "How values and schemas show up in grids, documents and the sidebar.", rows: DISPLAY_ROWS, component: DisplayPage });
+  registerSettingsPage({ id: "connections", group: "Database", title: "Connections", icon: <Plug size={SETTINGS_ICON_SIZE} />, order: 30, intro: "Defaults for new connections, and the name each saved connection has in addresses.", rows: CONNECTIONS_ROWS, component: ConnectionsPage });
+  registerSettingsPage({ id: "status", group: "System", title: "Status", icon: <Activity size={SETTINGS_ICON_SIZE} />, order: 20, intro: "This build, its log and the connections open now.", keywords: ["diagnostics", "logging"], rows: STATUS_ROWS, component: StatusPage });
+  registerSettingsPage({ id: "about", group: "System", title: "About", icon: <Info size={SETTINGS_ICON_SIZE} />, order: 30, keywords: ["version", "license"], rows: ABOUT_ROWS, component: AboutPage });
 }

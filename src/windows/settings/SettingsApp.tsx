@@ -17,7 +17,6 @@ import "../../styles/schemes/solarized-light.css";
 import "@burrow/ui/styles.css";
 import "../../styles/theme.css";
 import "../../styles/app.css";
-import "../../styles/settings.css";
 
 /** The page Rust opened the window at (`?page=`); later pages arrive as `open_settings`. */
 function initialPage(): string | undefined {
@@ -41,14 +40,10 @@ function useOpenSettings(open: (id: string) => void) {
   }, [open]);
 }
 
-/** ⌘F focuses the search; ⌘W hides the window, and so does Esc unless a field or a recording shortcut takes it. */
+/** ⌘W hides the window, and so does Esc unless a field or a recording shortcut takes it; Burrow's window owns ⌘F. */
 function useWindowKeys() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey && e.key.toLowerCase() === "f") {
-        e.preventDefault();
-        document.querySelector<HTMLInputElement>(".settings-nav-search")?.focus();
-      }
       if (e.metaKey && e.key.toLowerCase() === "w") {
         e.preventDefault();
         void api.hideSettings();

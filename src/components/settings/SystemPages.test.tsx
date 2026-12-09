@@ -1,3 +1,4 @@
+import { Toasts } from "@burrow/ui";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +9,7 @@ import { api, LOG_LEVELS, type AppStatus, type StatusRow } from "../../api";
 import { resetStore } from "../../state/store";
 import { renderWithHosts as render } from "../../test/render";
 import { settings } from "../../test/settings";
-import { capitalize } from "./controls";
+import { capitalize } from "./form";
 import { SettingsWindow } from "./SettingsWindow";
 
 const mocked = vi.mocked(api, true);
@@ -39,7 +40,13 @@ const connection = (patch: Partial<StatusRow> = {}): StatusRow => ({
   ...patch,
 });
 
-const renderPage = (id: "status" | "about") => render(<SettingsWindow request={{ id }} onOpen={() => {}} />);
+const renderPage = (id: "status" | "about") =>
+  render(
+    <>
+      <SettingsWindow request={{ id }} onOpen={() => {}} />
+      <Toasts />
+    </>,
+  );
 
 describe("Status page", () => {
   beforeEach(() => {
@@ -64,10 +71,30 @@ describe("Status page", () => {
     });
   });
 
+  describe("copying a value", () => {
+    it("copies the value on a click and says what was copied", async () => {
+      renderPage("status");
+      await userEvent.click(await screen.findByRole("button", { name: "1.2.0" }));
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith("1.2.0");
+      expect(await screen.findByText("Copied Version")).toBeInTheDocument();
+    });
+  });
+
   describe("open connections", () => {
     it("says so when no connection is open", async () => {
       renderPage("status");
       expect(await screen.findByText("No open connections.")).toBeInTheDocument();
+    });
+
+    it("marks each connection's health with its tone's icon", async () => {
+      mocked.appStatus.mockResolvedValue(
+        status({ connections: [connection(), connection({ label: "blog", value: "Down: connection refused", tone: "error" })] }),
+      );
+      renderPage("status");
+      await screen.findByText("shop · wp");
+      const group = within(screen.getByRole("region", { name: "Open connections" }));
+      expect(group.getByRole("img", { name: "OK" })).toBeInTheDocument();
+      expect(group.getByRole("img", { name: "Error" })).toBeInTheDocument();
     });
 
     it("lists each connection with its server and health as Rust reports them", async () => {
@@ -81,7 +108,8 @@ describe("Status page", () => {
         }),
       );
       renderPage("status");
-      const group = within(await screen.findByRole("region", { name: "Open connections" }));
+      await screen.findByText("shop · wp");
+      const group = within(screen.getByRole("region", { name: "Open connections" }));
       expect(group.getByText("shop · wp")).toBeInTheDocument();
       expect(group.getByText("root@db.example.com · 11.4.2-MariaDB")).toBeInTheDocument();
       expect(group.getByText("Connected")).toBeInTheDocument();
@@ -158,12 +186,19 @@ describe("About page", () => {
     mocked.appStatus.mockResolvedValue(status());
   });
 
-  it("shows the version, the folders and the license", async () => {
+  it("shows the app's name, the version, the data folder's path and the license", async () => {
     renderPage("about");
     expect(await screen.findByText("1.2.0")).toBeInTheDocument();
+    expect(screen.getByText("DataBee")).toBeInTheDocument();
     expect(screen.getByText("~/Library/Application Support/com.example.databee")).toBeInTheDocument();
-    expect(screen.getByText("~/Library/Logs/com.example.databee")).toBeInTheDocument();
     expect(screen.getByText("MIT")).toBeInTheDocument();
+  });
+
+  it("offers the log folder without showing its path", async () => {
+    renderPage("about");
+    await screen.findByText("1.2.0");
+    expect(screen.getByText("Logs")).toBeInTheDocument();
+    expect(screen.queryByText("~/Library/Logs/com.example.databee")).not.toBeInTheDocument();
   });
 
   it.each([

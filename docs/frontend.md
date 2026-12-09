@@ -10,7 +10,7 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
    first render (the Settings window's `main.tsx` calls `installModules("settings")`, which skips the Stage
    listeners):
    1. `registerCoreSettingsPages()` (`components/settings/pages.tsx`).
-   2. `installStage()` (`src/stage/install.ts`): the Presentations Settings page and the Stage event
+   2. `installStage()` (`src/stage/install.tsx`): the Presentations Settings page and the Stage event
       listeners, which stay subscribed for the app's lifetime.
    3. `installCommands()`: `registerCoreScopes()`, then the command registry. It runs last so module scopes
       exist before their commands.
@@ -282,8 +282,12 @@ bindings are listed in [ux.md](ux.md#keys).
   for dead keys and for non-Latin characters it uses the physical key from `e.code` instead (`KeyK` → `K`,
   `Digit1` → `1`, `Minus` → `-`), so ⌥⌘K records as `Mod+Alt+K`; ⇧ with ⌘ or ⌃ on a digit keeps the digit
   (`Mod+Shift+1`).
-- **Overrides** come from `keybindings.json` (`null` unbinds). Settings → Shortcuts records new bindings and
-  flags conflicts in overlapping scopes (`bindingHolders`).
+- **Overrides** come from `keybindings.json` (`null` unbinds). Settings → Shortcuts is Burrow's `ShortcutsPage`
+  ([ADR 0052](adr/0052-the-shortcuts-page-filters-removes-and-refuses.md)): a filter on top, a recorder per
+  command with Reset and Remove in fixed slots, a key another command holds in an overlapping scope
+  (`bindingHolders`) moves only after Reassign, in one save, and a key a native menu item holds is refused with
+  the reason on the row (`api.checkShortcut`, Rust's `menu::shortcut_refusal`). While a key is recorded the menu's
+  keys rest (`api.pauseMenuKeys`).
 - **Palette** (`CommandPalette.tsx`, `components/palette/`) is the main navigation. Its sections, in order:
   Recent, row hits (an `Address` item for `databee://…`, then Rust's sections), Saved queries (`q:`), Connections and Databases (`c:`), Tables, Commands (those
   whose `when()` passes, plus the active object's rule actions, `objectActionCommands()`).
@@ -405,50 +409,63 @@ Binary and long text values show but cannot filter.
 
 Settings is a window of its own ([ADR 0042](adr/0042-settings-is-a-searchable-window-one-key-per-command.md)):
 `src/windows/settings/` (`index.html`, `main.tsx`, `SettingsApp.tsx`, the second Vite input) renders
-`components/settings/SettingsWindow.tsx`. `src/registry/settingsPages.ts` holds the pages.
+`components/settings/SettingsWindow.tsx`, a thin wrapper over Burrow's `SettingsWindow` (the page list with its
+search, the title strip, the page). `src/registry/settingsPages.ts` holds the pages in Burrow's `SettingsPage`
+shape and builds them into the window's array.
 
 ```ts
-interface SettingsRow { id, title, keywords?, under? }   // id = the row's (or group's) anchor
-interface SettingsPage { id, group, label, icon, intro?, Body, order?, keywords?, rows? }  // rows: a list or a function
+interface RegisteredSettingsPage extends SettingsPage { group: string; order?: number }  // Burrow's page, placed in its group
 registerSettingsPage(page)   // replaces a page with the same id
-settingsPages()              // by group (Interface, Database, System, then others by name), order, label
-resolveSettingsPage(id)      // a page id, else the page holding that row id, else the first page
-searchSettings(query)        // every matching page and row, best first (Burrow's `ranked`, shared with the palette)
-settingsGroups()             // the page list under its group headings
+settingsPages()              // the array the window takes: by group (Interface, Database, System, then others by name), order, title
+useSettingsPagesVersion()    // re-renders the caller when a page registers
 ```
 
-- `Body` gets `{ s, set }`: the current `Settings` and a patch function that saves quietly. A page with its
-  own settings file (Stage's Presentations page) ignores them and loads its own.
+- A page's `component` takes no props. Core pages read the loaded settings through `useSettingsForm()`
+  (`components/settings/form.ts`): `s`, `set(patch)` (a switch or a choice, saved quietly) and `commit(patch)`
+  (a field; resolves to Rust's message when `update_settings` refuses, store action `commitSettings`). A page with
+  its own settings file (Stage's Presentations page) loads its own. A page whose rows follow other state (the
+  Shortcuts page's registered commands) defines `rows` as a getter; Burrow reads it on every render.
+- Blocks and fields are Burrow's (`Group`, `Row`, `Switch`, `SegmentedRow`, `TextField`, `NumberField`). A field
+  commits on blur or ↩; a value Rust refuses stays in the field with Rust's message below it, Esc brings the saved
+  value back (D7), and a number outside its range never reaches Rust.
 - Every `Row` and titled `Group` has an `anchor` (`data-anchor`), which the page lists in `rows` with the same
   title, so the search finds it and `openSettings("<row id>")` opens the page scrolled to it and washed in the
-  accent once (`ScrollTarget`, a `RevealTarget` per request; `under` names what to reveal while the row isn't
-  shown). Rows that come from data (open connections, connection slugs) sit in a `Group list` and the search finds
-  the group. `components/settings/searchIndex.test.tsx` renders every page and fails when a shown anchor has no
-  entry, an entry isn't shown, or a title differs.
+  accent once (`resolveSettingsTarget` gives page and row; the wrapper passes Burrow a new `reveal` per request;
+  `under` names what to reveal while the row isn't shown). Rows that come from data (open connections, connection
+  slugs) sit in a `Group list` and the search finds the group. `components/settings/searchIndex.test.tsx` renders
+  every page and fails when a shown anchor has no entry, an entry isn't shown, or a title differs.
 - Opening: `openSettings(page?)` in the store (the ⌘, command, the toolbar button, Stage) calls Rust's
   `open_settings`; Rust builds the window on first use, else emits `open_settings` with the page to it.
-  Closing hides the window (Esc outside a field does too), so it reopens on its last page.
+  Closing hides the window (⌘W, and Esc outside a field or a recording shortcut), so it reopens on its last page.
 - State across windows: the Settings window loads its own settings into its own store. Rust emits
   `settings_changed` to every window after `update_settings` and `set_keybindings`; each window reloads its
   settings and keybinding overrides, so scheme, accent and text size apply in both at once. Rust tells the
   main page `settings_shown` (true or false), kept as `settingsWindow` for the Stage hook.
-- The window re-renders on registration (`useSettingsPagesVersion`), so a page may register after it opened.
-  Search: typing in the field above the page list (⌘F) replaces it with the ranked pages and rows (two-line
-  row hits); ↩ opens the first hit, a first Esc clears it; "No Results" when none matches. Burrow's `trackWindowFocus` dims the page list while the window is in the background (`window-blurred`).
-- The Stage hook lists `settingsPages()` as the settings window's sections and the `settings:open:<page>`
+- Search is Burrow's: typing in the field above the page list (⌘F) replaces it with the ranked pages and rows
+  (two-line row hits); ↩ opens the first hit, a first Esc clears it; "No Results" when none matches. Burrow's
+  `trackWindowFocus` grays the current page while the window is in the background (`window-blurred`).
+- Automation anchors: each page's nav button carries `data-page="<id>"` and each row `data-anchor` (Burrow's).
+  The Stage hook lists `settingsPages()` as the settings window's sections and the `settings:open:<page>`
   choices, so a registered page is reachable from Stage without further code. Stage opens and closes the
   window but reaches no anchor inside it.
-- `components/settings/`: `controls.tsx` (`Group`, `Row`, `Switch`, `Segmented`, `TextField`,
-  `NumberField`), `ShortcutsPage.tsx` (grouped by scope; a taken key asks first through `askConfirm` with Burrow's `reassignQuestion`; `shortcutRows`
-  for the search), `SystemPages.tsx` (Status: the log level, then the groups of Burrow `StatusRow`s that `api.appStatus` reports, Rust's `diagnostics::app_status`; About),
-  `pages.tsx` (`registerCoreSettingsPages()`: Appearance, Shortcuts, Queries, Display, Connections, Status,
-  About). Numeric bounds come from `SETTINGS_LIMITS` / `TEXT_SIZES`, the log levels from `LOG_LEVELS`.
+- `components/settings/`: `form.ts` (`useSettingsForm`, `capitalize`), `ShortcutsPage.tsx` (Burrow's `ShortcutsPage`
+  over the page commands grouped by scope; rows are anchored `shortcut:<command id>`, `shortcutRows` in
+  `commands/shortcuts.ts` for the search, each also found by its group's title),
+  `SystemPages.tsx` (Status: the log level, then the groups of Burrow `StatusRow`s that `api.appStatus` reports,
+  Rust's `diagnostics::app_status`, through Burrow's `DiagnosticsGroups`, so each value copies on a click with a
+  toast; a group without rows says so; About: Burrow's `AboutPage` with `DataFolderRow`, `LogFolderRow`, the
+  license and the source), `ConnectionSlugs.tsx`, `pages.tsx` (`registerCoreSettingsPages()`: Appearance,
+  Shortcuts, Queries, Display, Connections, Status, About). Appearance takes Burrow's `AppearanceRow` (Automatic,
+  Light, Dark) and `AccentRow` (`withSystem={false}`, DataBee's nine hues); the scheme pop-ups (`SchemeSelect`,
+  Burrow gap U8) and the free UI and data sizes (`NumberField`, gap U10,
+  [ADR 0044](adr/0044-text-size-stays-two-pixel-sizes.md)) stay DataBee's. Numeric bounds come from `SETTINGS_LIMITS` /
+  `TEXT_SIZES`, the log levels from `LOG_LEVELS`.
 
-Adding a page from a module: write the component next to the module's code (it may import the shared
-controls), then call `registerSettingsPage` from the module's install function:
+Adding a page from a module: write the component next to the module's code (Burrow's blocks and fields), then
+call `registerSettingsPage` from the module's install function:
 
-```ts
-registerSettingsPage({ id: "presentations", group: "System", label: "Presentations", icon: Presentation, order: 10, intro: "…", Body: PresentationsPage });
+```tsx
+registerSettingsPage({ id: "presentations", group: "System", title: "Presentations", icon: <Presentation size={SETTINGS_ICON_SIZE} />, order: 10, intro: "…", component: PresentationsPage });
 ```
 
 ### Workspace layout
@@ -996,7 +1013,7 @@ results. It reads the result's `kinds` and `serialized` cells and mirrors Rust's
   `window.databee.getState().openAddress("databee://…")`.
 - **Slug renames:** `renameConnectionSlug(identity, slug)` calls Rust, then rewrites `slug` on the sessions
   and the connection part of every address of their tabs. Settings → Connections lists the saved
-  connections with their slugs (`components/settings/ConnectionSlugs.tsx`, anchors `settings:slug:<identity>`).
+  connections with their slugs (`components/settings/ConnectionSlugs.tsx`; a slug Rust refuses stays in its field with the reason below it).
 
 ### Helpers and anchors
 
@@ -1205,19 +1222,19 @@ size). `html` keeps `line-height: normal` and synthesized italics against Burrow
 is `.command-palette`, since Burrow's `.palette` is its full-window overlay.
 
 `base.css` (scrollers, primitives), `layout.css`, `sidebar.css`, `tabs.css` (tabs, query tab), `grid.css`
-(grid, table tab, splitter, value column, status bar), `dialogs.css` (connect screen, dialogs),
-`settings-window.css`, `menus.css` (the mono menu's size, pop-up buttons, the toast stack's place, keyframes), `values.css` (value tree, values), `object.css`
+(grid, table tab, splitter, value column, status bar), `dialogs.css` (connect screen, dialogs, the switch, the Appearance previews),
+`menus.css` (the mono menu's size, pop-up buttons, the toast stack's place, keyframes), `values.css` (value tree, values), `object.css`
 (column stack, trail, value counts, peek, summary line, shortcut overview, object view), `project.css`,
-`readout.css`, `utilities.css`, `editing.css`, `palette.css` (palette, shortcuts settings) and `live.css` (live
+`readout.css`, `utilities.css`, `editing.css`, `palette.css` (palette) and `live.css` (live
 mode, table icons, live check, connection health), with `motion.css` (the duration tokens) first and `tooltip.css` (DataBee's type on Burrow's tooltip) last; each is sectioned with `/* ---------- name ---------- */`
-comments. The Settings window adds `styles/settings.css` after `app.css`. There
+comments. The Settings window's look is Burrow's (`settings/settings.css` in its styles). There
 are no CSS modules. Icons come from `lucide-react`. Token names, values and roles are in
 [ux.md](ux.md#color-schemes-and-tokens).
 
 - **Class names** follow Burrow's BEM convention (D2): a variant is a modifier (`.btn--primary`, `.btn--danger`,
   `.btn--tiny`, `.icon-btn--tiny`, `.input--mono`, `.popup-button--plain`, `.toast--error`, `.toast__title`), a
   state an attribute (`aria-selected` on tabs and palette rows, `data-active` and `data-quiet` on panes,
-  `data-recording` and `data-unbound` on shortcut fields), never a bare class.
+  `data-recording` and `data-unbound` on Burrow's shortcut recorder), never a bare class.
 - **Scroll boxes.** Every element that scrolls carries the `.scroller` class next to its own (e.g.
   `className="value-body scroller"`; `Modal` adds it to every sheet). Scrollbars are macOS's overlay bars;
   never add a `::-webkit-scrollbar` rule ([ADR 0032](adr/0032-native-overlay-scrollbars.md), ux.md Scrollbars).

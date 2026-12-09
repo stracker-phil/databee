@@ -118,7 +118,7 @@ Every interval, poll and debounce, in Rust and in the page. A hidden window stop
 | View state (`state/slices/viewState.ts`) | 500 ms after the last change | the view state changed | saves the UI state of a connection |
 | Toasts (Burrow's `Toasts`) | 2.5, 4 or 8 s | a toast shows and the window shows | dismisses it |
 | Tooltips (Burrow's `TooltipHost`) | the reveal delay | the pointer rests | shows the tooltip |
-| Settings steppers (`settings/controls.tsx`) | 300 ms after the last step | a stepper is pressed | commits the value |
+| Settings number steps (Burrow's `useDraft`) | 300 ms after the last step | a stepper is pressed | commits the value |
 | Stage status (`stage/PresentationsPage.tsx`) | 5 s | the Presentations page shows | refreshes the status |
 
 ## Data
@@ -224,7 +224,7 @@ code in its own folder and contributes to the core only through registries, so r
 folder and its install line. The core never imports a module; modules import the core.
 
 - **Frontend.** `src/modules.ts` is the install list: `installModules(window)` runs the core's install
-  (`registerCoreSettingsPages()`), then one call per module (`installStage(window)` from `src/stage/install.ts`),
+  (`registerCoreSettingsPages()`), then one call per module (`installStage(window)` from `src/stage/install.tsx`),
   then `installCommands()`. Each window calls it once before the first render: `main.tsx` for `main`,
   `src/windows/settings/main.tsx` with `"settings"`. The registries a module can add to:
   - store slices: `registerSlice(slice)` in `src/state/store.ts`, typed by augmenting `Store`;

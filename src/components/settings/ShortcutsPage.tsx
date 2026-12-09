@@ -1,103 +1,50 @@
-import { useState } from "react";
-import { RotateCcw } from "lucide-react";
-import type { Keybindings } from "../../api";
-import { bindingOf, chordLabel, chordOfEvent, formatBinding, reassignQuestion, type PageCommand } from "@burrow/ui";
-import { menuItemOf } from "../../commands/catalog";
-import {
-  defaultBinding, groupedCommands, holderOf, shortcutGroupAnchor, shortcutGroupTitle, shortcutRowAnchor, withBinding,
-} from "../../commands/shortcuts";
-import { useStore } from "../../state/store";
-import { askConfirm } from "../../lib/questions";
-import { Group, Row } from "./controls";
+import { bindingOf, ShortcutsPage as BurrowShortcutsPage, type ShortcutGroup, type ShortcutItem } from "@burrow/ui";
+import { api, type Keybindings } from "../../api";
+import { commandOfAnchor, defaultBinding, groupedCommands, holderOf, shortcutGroupTitle, shortcutRowAnchor, withBinding } from "../../commands/shortcuts";
+import { fail, useStore } from "../../state/store";
 
-function ShortcutField({ value, onChange }: { value: string | null; onChange: (binding: string | null) => void }) {
-  const [recording, setRecording] = useState(false);
-  return (
-    <button
-      type="button"
-      data-recording={recording || undefined}
-      data-unbound={(value === null && !recording) || undefined}
-      className="shortcut-field"
-      aria-label={recording ? "Press the new shortcut" : "Record shortcut"}
-      onClick={(e) => {
-        e.currentTarget.focus();
-        setRecording(true);
-      }}
-      onBlur={() => setRecording(false)}
-      onKeyDown={(e) => {
-        if (!recording) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.key === "Escape") {
-          setRecording(false);
-          return;
-        }
-        if (e.key === "Backspace" || e.key === "Delete") {
-          onChange(null);
-          setRecording(false);
-          return;
-        }
-        const chord = chordOfEvent(e);
-        if (!chord) return;
-        onChange(formatBinding(chord));
-        setRecording(false);
-      }}
-    >
-      {recording ? "Press keys…" : value ? chordLabel(value) : "unbound"}
-    </button>
-  );
+function shortcutGroups(bindings: Keybindings): ShortcutGroup[] {
+  return groupedCommands().map(({ scope, commands }) => ({
+    id: scope,
+    title: shortcutGroupTitle(scope),
+    rows: commands.map((command): ShortcutItem => ({
+      id: shortcutRowAnchor(command.id),
+      title: command.title,
+      binding: bindingOf(command.id, bindings),
+      defaultBinding: defaultBinding(command.id),
+    })),
+  }));
 }
 
-interface Takeover {
-  command: PageCommand;
-  holder: PageCommand;
-  binding: string;
+async function refusal(item: ShortcutItem, binding: string) {
+  try {
+    return (await api.checkShortcut(commandOfAnchor(item.id), binding)) ?? undefined;
+  } catch (e) {
+    fail(e, "Could not check the shortcut");
+    return undefined;
+  }
 }
 
-function ShortcutRow({ command, bindings, onAssign }: { command: PageCommand; bindings: Keybindings; onAssign: (command: PageCommand, binding: string | null) => void }) {
-  const current = bindingOf(command.id, bindings);
-  const changed = current !== defaultBinding(command.id);
-  return (
-    <Row label={command.title} anchor={shortcutRowAnchor(command.id)} description={menuItemOf(command.id) && changed ? "The menu shows the new shortcut after a restart." : undefined}>
-      <div className="shortcut-control">
-        {changed ? (
-          <button type="button" className="icon-btn icon-btn--tiny" aria-label={`Reset ${command.title}`} data-tooltip="Reset to default" onClick={() => onAssign(command, defaultBinding(command.id))}>
-            <RotateCcw size="0.846rem" />
-          </button>
-        ) : (
-          <span className="icon-btn icon-btn--tiny slot-hidden" aria-hidden="true" />
-        )}
-        <ShortcutField value={current} onChange={(binding) => onAssign(command, binding)} />
-      </div>
-    </Row>
-  );
-}
+const restMenuKeys = (recording: boolean) => void api.pauseMenuKeys(recording).catch((e) => fail(e, "Could not rest the menu's shortcuts"));
 
-/** Each command's shortcut, grouped by where it works; one key per command (a taken key moves after asking). */
+/** Burrow's page over the page commands, grouped by scope; Rust refuses keys a native menu item holds. */
 export function ShortcutsPage() {
   const bindings = useStore((s) => s.keybindings);
   const save = useStore((s) => s.saveKeybindings);
-  const assign = (command: PageCommand, binding: string | null) => {
-    const holder = binding ? holderOf(bindings, command.id, binding) : undefined;
-    if (binding && holder) return void reassign({ command, holder, binding });
-    void save(withBinding(bindings, command.id, binding));
+  const change = (item: ShortcutItem, binding: string | null, takenFrom: string[]) => {
+    const freed = takenFrom.reduce((next, holder) => withBinding(next, commandOfAnchor(holder), null), bindings);
+    void save(withBinding(freed, commandOfAnchor(item.id), binding));
   };
-  /** Asks before a key moves from the command that has it; Cancel and Esc keep both as they are. */
-  const reassign = async ({ command, holder, binding }: Takeover) => {
-    const question = reassignQuestion({ binding, command: command.title, holders: [holder.title] });
-    if (!(await askConfirm({ ...question, safe: true, defaultButton: "action" }))) return;
-    void save(withBinding(withBinding(bindings, holder.id, null), command.id, binding));
-  };
-
   return (
-    <>
-      {groupedCommands().map(({ scope, commands }) => (
-        <Group key={scope} title={shortcutGroupTitle(scope)} anchor={shortcutGroupAnchor(scope)}>
-          {commands.map((command) => (
-            <ShortcutRow key={command.id} command={command} bindings={bindings} onAssign={assign} />
-          ))}
-        </Group>
-      ))}
-    </>
+    <BurrowShortcutsPage
+      groups={shortcutGroups(bindings)}
+      holders={(item, binding) => {
+        const holder = holderOf(bindings, commandOfAnchor(item.id), binding);
+        return holder ? [{ id: shortcutRowAnchor(holder.id), title: holder.title }] : [];
+      }}
+      refuse={refusal}
+      onChange={change}
+      onRecordingChange={restMenuKeys}
+    />
   );
 }

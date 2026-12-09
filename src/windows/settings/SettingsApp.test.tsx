@@ -42,14 +42,14 @@ describe("SettingsApp", () => {
     it("opens the page of the row named by ?page= and highlights the row", async () => {
       await renderApp("?page=queries-row-limit");
       expect(screen.getByRole("heading", { name: "Queries" })).toBeInTheDocument();
-      expect(screen.getByLabelText("Row limit").closest("[data-anchor]")).toHaveClass("found");
+      expect(screen.getByLabelText("Row limit").closest("[data-anchor]")).toHaveAttribute("data-found");
     });
 
     it("opens the row Rust names in open_settings", async () => {
       await renderApp();
       apiEvents.emit("open_settings", "display-null-label");
       expect(screen.getByRole("heading", { name: "Display" })).toBeInTheDocument();
-      expect(screen.getByLabelText("NULL label").closest("[data-anchor]")).toHaveClass("found");
+      expect(screen.getByLabelText("NULL label").closest("[data-anchor]")).toHaveAttribute("data-found");
     });
 
     it("switches page when Rust sends open_settings", async () => {
@@ -87,7 +87,7 @@ describe("SettingsApp", () => {
 
     it("applies an accent saved in the window", async () => {
       await renderApp();
-      await userEvent.click(screen.getByRole("button", { name: "Accent gold" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Gold" }));
       await waitFor(() => expect(document.documentElement.dataset.accent).toBe("gold"));
     });
   });
@@ -124,9 +124,9 @@ describe("SettingsApp", () => {
       installCommands();
       await renderApp("?page=shortcuts");
       const paletteRow = () => within(screen.getByText("Command palette").closest("[data-anchor]") as HTMLElement);
-      await userEvent.click(paletteRow().getByRole("button", { name: "Record shortcut" }));
+      await userEvent.click(paletteRow().getByRole("button", { name: "Record shortcut for Command palette" }));
       await userEvent.keyboard("{Escape}");
-      expect(paletteRow().getByRole("button", { name: "Record shortcut" })).toHaveTextContent("⌘K");
+      expect(paletteRow().getByRole("button", { name: "Record shortcut for Command palette" })).toHaveTextContent("⌘K");
       expect(mocked.hideSettings).not.toHaveBeenCalled();
     });
 

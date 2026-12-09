@@ -1,7 +1,8 @@
 /** What Stage reads about DataBee: the main window's view and panels, its sheets, and a short state. */
 import { formatAddress } from "../lib/address";
 import type { StageInfoReply, StageRect, StageSurface } from "./types";
-import { resolveSettingsPage, settingsPages } from "../registry/settingsPages";
+import { resolveSettingsTarget } from "@burrow/ui";
+import { settingsPages } from "../registry/settingsPages";
 import { projectKey } from "../state/slices/project";
 import { hasValueColumn, selectActiveSession, selectActiveTab, selectSidebarHidden, useStore, type ObjectTab, type Tab } from "../state/store";
 import type { TabOfKind } from "../state/slices/tabs";
@@ -22,13 +23,13 @@ export function stageView(): string {
 
 /** The Settings pages as the settings window's sections, in nav order. */
 export function settingsSections(): { id: string; title: string }[] {
-  return settingsPages().map(({ id, label }) => ({ id, title: label }));
+  return settingsPages().map(({ id, title }) => ({ id, title }));
 }
 
 /** The page Settings was last opened at from this window, while it shows; Stage doesn't see the window's own page changes. */
 function settingsPage(): string | null {
   const { shown, page } = useStore.getState().settingsWindow;
-  return shown ? (resolveSettingsPage(page)?.id ?? null) : null;
+  return shown ? (resolveSettingsTarget(settingsPages(), page)?.page ?? null) : null;
 }
 
 /** The Settings window is in front of the main one; Stage reaches no anchor inside it, so it covers the page. */

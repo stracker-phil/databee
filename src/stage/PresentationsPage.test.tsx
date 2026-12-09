@@ -56,6 +56,16 @@ describe("PresentationsPage", () => {
     expect(mocked.updateSettings).toHaveBeenLastCalledWith({ enabled: true, port: 30000, token: "token-123" });
   });
 
+  it("keeps a port Rust refuses in the field with Rust's message below", async () => {
+    mocked.updateSettings.mockRejectedValueOnce({ kind: "invalid", message: "Port 30000 is reserved.", code: null, account: null });
+    render(<PresentationsPage />);
+    const port = await screen.findByLabelText("Port");
+    await userEvent.clear(port);
+    await userEvent.type(port, "30000{Enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Port 30000 is reserved.");
+    expect(port).toHaveValue(30000);
+  });
+
   it("names the port conflict when the API can't start", async () => {
     mocked.status.mockResolvedValue({ enabled: true, running: false, error: "Port 27184 is already used by another app.", url: "http://127.0.0.1:27184/v1/stage", registerCommand: "stage register http://127.0.0.1:27184/v1/stage --token t", lastRequest: null });
     render(<PresentationsPage />);

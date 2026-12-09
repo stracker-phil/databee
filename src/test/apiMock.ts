@@ -172,5 +172,7 @@ export function createApiMock() {
     getUiState: async () => EMPTY_UI_STATE,
     setUiState: async (_i, ui) => ui,
     setKeybindings: async (b) => b,
+    pauseMenuKeys: async () => undefined,
+    checkShortcut: async () => null,
   });
 }

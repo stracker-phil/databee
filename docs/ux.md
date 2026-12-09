@@ -157,8 +157,8 @@ DataBee takes `--radius-sm` (6px: buttons, fields, segmented controls, inline pa
 `--keycap-h` (18px, not 16px). Burrow's controls show their own focus ring where they style one (`.btn`: a
 3px `--focus-ring-color` ring); everything else takes Burrow's global 2px outline, 1px outside the element.
 
-**Accent:** Settings → Appearance → Look "Accent" picks the app accent from nine swatches (`AccentRow` in
-`settings/pages.tsx`); a database overrides it on its Project page, and the row names the open database's own
+**Accent:** Settings → Appearance → Look "Accent" picks the app accent from nine swatches (Burrow's `AccentRow` without the System
+swatch, in `settings/pages.tsx`); a database overrides it on its Project page, and the row names the open database's own
 accent when it has one.
 
 Status colors (`--success`, `--warning`, `--danger`, `--info` and their `-soft` variants), `--type-*`,
@@ -367,10 +367,12 @@ right, the page title as a drag strip and the page. Every change applies at once
 no Save and no ✕: closing (⌘W, the red light, or Esc outside a field) hides the window, which reopens on the
 same page.
 
-- **Layout** (the family's System Settings metrics): a 190px page list on `--window-bg`; the current page filled
-  with the accent; page title in the drag strip, an optional one-line intro below it; groups 24px apart, each a
-  13px semibold heading 16px in over an inset card (`--window-bg`, no border, 12px corners, 16px side padding) of
-  rows: label and description on the left, the control on the right, hairlines between them.
+- **Layout** is Burrow's `SettingsWindow` (the family's System Settings metrics, `--settings-*` tokens): a 190px
+  page list on `--window-bg`; the current page filled with the accent; page title in the drag strip, an optional
+  one-line intro below it; groups 24px apart, each a semibold heading over an inset card (`--fill-subtle`, no
+  border, rounded) of rows: label and description on the left, the control on the right, hairlines between them.
+- **Fields** commit on blur or ↩. A value Rust refuses stays in the field with Rust's message below it; Esc brings
+  the saved value back; a number outside its range says so below the field and is not saved.
 - **No headline repeats the one above it:** a page with one group (Queries, Display, About) leaves it without a
   heading; Shortcuts has no "Commands" group, its groups say where the keys work.
 - **Search** (⌘F) finds every row, not only pages: each page lists its rows (`rows`, by anchor) and a test fails
@@ -379,21 +381,26 @@ same page.
   letters in order); a row hit shows two lines, the page and the row's title. ↩ or a click opens the page
   scrolled to the row and washes it in the accent once (`--motion-highlight`), again on every pick. A first Esc
   clears the search; nothing matching shows "No Results".
-- **Pages:** Appearance, Shortcuts; Queries, Display, Connections; Presentations (Stage), Status (version and
-  build, the log level, the open connections with their health), About (version, Show Data Folder, Open Log
-  Folder, license, source). There is no Privacy & Data page: DataBee keeps no data of its own beyond settings,
+- **Pages:** Appearance (Theme Automatic/Light/Dark, the light and dark scheme pop-ups, accent, row padding,
+  panes, sizes, fonts), Shortcuts; Queries, Display, Connections; Presentations (Stage), Status (version and build,
+  the log level, the open connections with their health; a value copies on a click), About (the name, version,
+  Data with Show Data Folder, Logs with Open Log Folder, license, source). There is no Privacy & Data page: DataBee keeps no data of its own beyond settings,
   saved connections, projects and the query history, all in the data folder About opens.
 - **Text size** is two pixel fields (UI size and Data size, also ⌘= / ⌘- / ⌘0), not the family's
   Small/Medium/Large: a data tool sets the grid and the chrome apart ([ADR 0044](adr/0044-text-size-stays-two-pixel-sizes.md)).
-- While the window is in the background, its page list dims (`window-blurred`), like an inactive macOS window.
+- While the window is in the background, its current page turns gray (`window-blurred`), like an inactive macOS
+  window.
 
 ### Shortcuts
 
-One key per command. Rows are grouped by where the key works: Everywhere, With a database open, In a table tab,
-In the SQL editor, In an object tab (module scopes follow under their own label). Recording a key another
-command in an overlapping scope holds asks first ("⌘K is used by “…”"); Reassign moves the key as one change,
-Cancel and Esc keep both. Reset (↺) shows only while a row's key differs from its default and keeps its slot
-when hidden; recording the default key is a reset.
+Burrow's `ShortcutsPage` ([ADR 0052](adr/0052-the-shortcuts-page-filters-removes-and-refuses.md)). One key per
+command. A filter on top narrows the rows by title and group without reordering them. Rows are grouped by where
+the key works: Everywhere, With a database open, In a table tab, In the SQL editor, In an object tab (module
+scopes follow under their own label). Recording a key another command in an overlapping scope holds asks first
+("⌘K is used by “…”"); Reassign moves the key as one change, Cancel and Esc keep both. A key a native menu item
+holds (⌘Q, ⌘C, …) is refused with the reason on the row. Reset (↺) shows only while a row's key differs from its
+default, Remove (✕) only while it has a key; both keep their slot when hidden; recording the default key is a
+reset. While a key is recorded the menu bar's keys rest, so any key reaches the recorder.
 
 ## Value grammar
 

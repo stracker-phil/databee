@@ -70,6 +70,10 @@ export const api = {
   updateSettings: (settings: Settings) => invoke<Settings>("update_settings", { settings }),
   getKeybindings: () => invoke<Keybindings>("get_keybindings"),
   setKeybindings: (bindings: Keybindings) => invoke<Keybindings>("set_keybindings", { bindings }),
+  /** Rests the menu's keys while Settings records a shortcut, so a key the menu holds reaches the recorder. */
+  pauseMenuKeys: (recording: boolean) => invoke<void>("pause_menu_keys", { recording }),
+  /** Why `command` can't have `binding` (a native menu item holds it), or null. */
+  checkShortcut: (command: string, binding: string) => invoke<string | null>("check_shortcut", { command, binding }),
   getUiState: (identity: string) => invoke<UiState>("get_ui_state", { identity }),
   setUiState: (identity: string, ui: UiState) => invoke<UiState>("set_ui_state", { identity, ui }),
   openLogFolder: () => invoke<void>("open_log_folder"),

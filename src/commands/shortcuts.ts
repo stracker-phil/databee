@@ -1,7 +1,6 @@
 /** Shortcut editing rules for Settings → Shortcuts: groups by where a key works, one key per command. */
 import type { Keybindings } from "../api";
-import type { SettingsRow } from "../registry/settingsPages";
-import { bindingHolders, bindingOf, getPageScope, listPageCommands, type PageCommand } from "@burrow/ui";
+import { bindingHolders, bindingOf, getPageScope, listPageCommands, type PageCommand, type SettingsRow } from "@burrow/ui";
 
 /** Where each scope's keys work, in the order the groups show. Module scopes follow under their own label. */
 const SCOPE_GROUPS: [scope: string, title: string][] = [
@@ -13,8 +12,10 @@ const SCOPE_GROUPS: [scope: string, title: string][] = [
 ];
 
 export const shortcutGroupTitle = (scope: string) => SCOPE_GROUPS.find(([id]) => id === scope)?.[1] ?? getPageScope(scope)?.label ?? scope;
-export const shortcutGroupAnchor = (scope: string) => `shortcuts-in-${scope}`;
-export const shortcutRowAnchor = (id: string) => `shortcut:${id}`;
+const ROW_PREFIX = "shortcut:";
+/** A command's row on the Shortcuts page: its anchor and the id Burrow's page reports it by. */
+export const shortcutRowAnchor = (id: string) => `${ROW_PREFIX}${id}`;
+export const commandOfAnchor = (anchor: string) => (anchor.startsWith(ROW_PREFIX) ? anchor.slice(ROW_PREFIX.length) : anchor);
 
 /** The commands with a key of their own (a fallback takes another's), grouped by scope in `SCOPE_GROUPS` order. */
 export function groupedCommands(): { scope: string; commands: PageCommand[] }[] {
@@ -32,12 +33,12 @@ export function groupedCommands(): { scope: string; commands: PageCommand[] }[] 
     .map(([scope, commands]) => ({ scope, commands }));
 }
 
-/** The Settings search's rows for the Shortcuts page: each group and each command. */
+/** The Settings search's rows for the Shortcuts page: each command, also found by its group's title (Burrow's
+ *  page gives its groups no anchor, gap U19). */
 export function shortcutRows(): SettingsRow[] {
-  return groupedCommands().flatMap(({ scope, commands }) => [
-    { id: shortcutGroupAnchor(scope), title: shortcutGroupTitle(scope) },
-    ...commands.map((c) => ({ id: shortcutRowAnchor(c.id), title: c.title, keywords: [c.id] })),
-  ]);
+  return groupedCommands().flatMap(({ scope, commands }) =>
+    commands.map((c) => ({ id: shortcutRowAnchor(c.id), title: c.title, keywords: [c.id, shortcutGroupTitle(scope)] })),
+  );
 }
 
 export const defaultBinding = (id: string) => bindingOf(id, {});

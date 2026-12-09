@@ -1,7 +1,7 @@
-import { useDocumentVisible } from "@burrow/ui";
+import { Group, NumberField, Row, Switch, useDocumentVisible } from "@burrow/ui";
 import { useEffect, useState } from "react";
 import { Copy, RefreshCw } from "lucide-react";
-import { Group, NumberField, Row, Switch } from "../components/settings/controls";
+import { toAppError } from "../api";
 import { copyText } from "../lib/clipboard";
 import { relativeTime } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";
@@ -47,6 +47,12 @@ export function PresentationsPage() {
       },
       (e) => fail(e, "Could not replace the token"),
     );
+  /** Rust's message when it refuses the port, for the field to show. */
+  const commitPort = (port: number) =>
+    stageApi.updateSettings({ ...s, port }).then(
+      (saved) => void setStage(saved),
+      (e) => toAppError(e).message,
+    );
   return (
     <Group title="Presentation API" anchor="presentations-api">
       <Switch anchor="presentations-allow" label="Allow presentations" description="Runs a local API on 127.0.0.1; requests from web pages are refused." checked={s.enabled} onChange={(enabled) => void patchStage({ enabled })} />
@@ -61,7 +67,7 @@ export function PresentationsPage() {
           <span className="badge">Off</span>
         )}
       </Row>
-      <NumberField anchor="presentations-port" label="Port" description="27184 unless another app needs it. Register again after a change." value={s.port} {...PORT_LIMITS} onCommit={(port) => void patchStage({ port })} />
+      <NumberField anchor="presentations-port" label="Port" description="27184 unless another app needs it. Register again after a change." value={s.port} {...PORT_LIMITS} onCommit={commitPort} />
       <Row label="Token" anchor="presentations-token" description="A new token disconnects presenters until DataBee is registered again.">
         <button type="button" className="btn mono" data-tooltip={revealed ? "Hide" : "Show the token"} onClick={() => setRevealed((r) => !r)}>
           {revealed ? s.token : "••••••••••••"}

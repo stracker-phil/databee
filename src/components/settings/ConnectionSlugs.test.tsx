@@ -1,6 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Toasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
@@ -53,19 +52,44 @@ describe("ConnectionSlugs", () => {
     expect(useStore.getState().sessions[0].slug).toBe("store");
   });
 
-  it("shows the stored slug again and reports the error when the rename is rejected", async () => {
+  it("shows the new slug in the address once the rename is saved", async () => {
+    render(<ConnectionSlugs />);
+    const field = await screen.findByLabelText("Shop");
+    await userEvent.clear(field);
+    await userEvent.type(field, "store{Enter}");
+    expect(await screen.findByText(/databee:\/\/store\//)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps the typed slug with Rust's message below when the rename is refused", async () => {
     mocked.renameConnectionSlug.mockRejectedValueOnce({ kind: "invalid", message: "Slug is taken", code: null, account: null });
-    render(
-      <>
-        <ConnectionSlugs />
-        <Toasts />
-      </>,
-    );
+    render(<ConnectionSlugs />);
     const field = await screen.findByLabelText("Shop");
     await userEvent.clear(field);
     await userEvent.type(field, "blog{Enter}");
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not rename the connection: Slug is taken");
-    expect(screen.getByLabelText("Shop")).toHaveValue("shop");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Slug is taken");
+    expect(field).toHaveValue("blog");
     expect(useStore.getState().sessions[0].slug).toBe("shop");
+  });
+
+  it("brings the saved slug back on Escape after a refusal", async () => {
+    mocked.renameConnectionSlug.mockRejectedValueOnce({ kind: "invalid", message: "Slug is taken", code: null, account: null });
+    render(<ConnectionSlugs />);
+    const field = await screen.findByLabelText("Shop");
+    await userEvent.clear(field);
+    await userEvent.type(field, "blog{Enter}");
+    await screen.findByRole("alert");
+    await userEvent.keyboard("{Escape}");
+    expect(field).toHaveValue("shop");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("restores the saved slug instead of renaming to an empty one", async () => {
+    render(<ConnectionSlugs />);
+    const field = await screen.findByLabelText("Shop");
+    await userEvent.clear(field);
+    await userEvent.type(field, "{Enter}");
+    expect(field).toHaveValue("shop");
+    expect(mocked.renameConnectionSlug).not.toHaveBeenCalled();
   });
 });

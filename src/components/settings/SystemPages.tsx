@@ -1,10 +1,10 @@
 /** Settings → Status (the build, the log level in effect, the open connections) and About (version, folders, license). */
-import { useId, type ReactNode } from "react";
+import { AboutPage as BurrowAboutPage, DataFolderRow, DiagnosticsGroups, Group, LogFolderRow, Row, type DiagnosticGroup, type SettingsRow } from "@burrow/ui";
+import { useId } from "react";
 import { api, LOG_LEVELS, type AppStatus, type LogLevel, type StatusGroup } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
 import { PopUpButton } from "../PopUpButton";
-import type { SettingsPageProps, SettingsRow } from "../../registry/settingsPages";
-import { capitalize, Group, Row } from "./controls";
+import { capitalize, useSettingsForm, type SettingsForm } from "./form";
 
 const SOURCE_URL = "https://github.com/stracker-phil/databee";
 
@@ -19,8 +19,8 @@ export const STATUS_ROWS: SettingsRow[] = [
 
 export const ABOUT_ROWS: SettingsRow[] = [
   { id: "about-version", title: "Version" },
-  { id: "about-data-folder", title: "Data folder", keywords: ["settings", "config", "connections", "projects", "history"] },
-  { id: "about-log-folder", title: "Log folder", keywords: ["logs", "logging"] },
+  { id: "about-data-folder", title: "Data", keywords: ["settings", "config", "connections", "projects", "history", "folder"] },
+  { id: "about-log-folder", title: "Logs", keywords: ["logging", "folder"] },
   { id: "about-license", title: "License" },
   { id: "about-source", title: "Source code", keywords: ["github"] },
 ];
@@ -43,21 +43,13 @@ const LOADING_GROUPS: StatusGroup[] = [
   { title: "Open connections", rows: [] },
 ];
 
-function StatusGroupBlock({ group, children }: { group: StatusGroup; children?: ReactNode }) {
-  return (
-    <Group title={group.title} anchor={STATUS_ANCHORS[group.title]} list>
-      {group.rows.length === 0 && <div className="settings-row settings-empty">No {group.title.toLowerCase()}.</div>}
-      {group.rows.map((row, index) => (
-        <Row key={`${index}:${row.label}`} label={row.label} anchor={STATUS_ANCHORS[row.label]} description={row.description}>
-          <span className={`settings-value${row.tone === "error" || row.tone === "warning" ? " danger" : ""}`}>{row.value}</span>
-        </Row>
-      ))}
-      {children}
-    </Group>
-  );
-}
+const diagnosticGroup = (group: StatusGroup): DiagnosticGroup => ({
+  title: group.title,
+  anchor: STATUS_ANCHORS[group.title],
+  rows: group.rows.map((row) => ({ ...row, anchor: STATUS_ANCHORS[row.label] })),
+});
 
-function LogLevelRow({ s, set, status }: SettingsPageProps & { status: AppStatus | null }) {
+function LogLevelRow({ s, set, status }: Pick<SettingsForm, "s" | "set"> & { status: AppStatus | null }) {
   const id = useId();
   const fromCli = status?.logLevelFromCli ? ` This run uses ${status.logLevel} from --log-level.` : "";
   const detail = s.logLevel === "trace" ? "Trace logs include the SQL text of every query." : "Higher levels write more detail.";
@@ -74,22 +66,32 @@ function LogLevelRow({ s, set, status }: SettingsPageProps & { status: AppStatus
   );
 }
 
-export function StatusPage({ s, set }: SettingsPageProps) {
+/** A group Rust sends without rows (no open connection) says so instead of showing an empty card. */
+function EmptyGroup({ group }: { group: StatusGroup }) {
+  return (
+    <Group title={group.title} anchor={STATUS_ANCHORS[group.title]} list>
+      <Row label={`No ${group.title.toLowerCase()}.`} />
+    </Group>
+  );
+}
+
+export function StatusPage() {
+  const { s, set } = useSettingsForm();
   const { data: status, reload } = useStatus();
+  const groups = status?.groups ?? LOADING_GROUPS;
   return (
     <>
       <Group title="Log" anchor="status-log">
         <LogLevelRow s={s} set={set} status={status} />
       </Group>
-      {(status?.groups ?? LOADING_GROUPS).map((group) => (
-        <StatusGroupBlock key={group.title} group={group}>
-          {group.title === "Open connections" && (
-            <Row label="Refresh">
-              <button type="button" className="btn" onClick={reload}>Refresh</button>
-            </Row>
-          )}
-        </StatusGroupBlock>
-      ))}
+      {groups.map((group) =>
+        group.rows.length === 0 ? <EmptyGroup key={group.title} group={group} /> : <DiagnosticsGroups key={group.title} groups={[diagnosticGroup(group)]} />,
+      )}
+      <Group>
+        <Row label="Open connections" description="Reads their health again.">
+          <button type="button" className="btn" onClick={reload}>Refresh</button>
+        </Row>
+      </Group>
     </>
   );
 }
@@ -97,22 +99,15 @@ export function StatusPage({ s, set }: SettingsPageProps) {
 export function AboutPage() {
   const { data: status } = useStatus();
   return (
-    <Group>
-      <Row label="Version" anchor="about-version">
-        <span className="settings-value mono">{status?.version ?? ""}</span>
-      </Row>
-      <Row label="Data folder" anchor="about-data-folder" description={status?.dataFolder}>
-        <button type="button" className="btn" onClick={() => void api.runCommand("help.showDataFolder")}>Show Data Folder</button>
-      </Row>
-      <Row label="Log folder" anchor="about-log-folder" description={status?.logFolder}>
-        <button type="button" className="btn" onClick={() => void api.runCommand("help.openLogFolder")}>Open Log Folder</button>
-      </Row>
+    <BurrowAboutPage name="DataBee" version={status?.version ?? ""}>
+      <DataFolderRow anchor="about-data-folder" description={status?.dataFolder} onShow={() => void api.runCommand("help.showDataFolder")} />
+      <LogFolderRow anchor="about-log-folder" appName="DataBee" onOpen={() => void api.runCommand("help.openLogFolder")} />
       <Row label="License" anchor="about-license">
         <span className="settings-value">MIT</span>
       </Row>
       <Row label="Source code" anchor="about-source" description={SOURCE_URL}>
         <button type="button" className="btn" onClick={() => void api.openUrl(SOURCE_URL)}>Open in Browser</button>
       </Row>
-    </Group>
+    </BurrowAboutPage>
   );
 }
