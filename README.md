@@ -257,6 +257,9 @@ There are no install instructions for people on purpose. [AGENTS.md](AGENTS.md) 
 to clone, build and verify DataBee, and [docs/adapting.md](docs/adapting.md) lists every place that is
 specific to macOS, the name or the WordPress presets, for a port to Linux or Windows or a rename. The
 [technical documentation](docs/README.md) covers the architecture, each layer, testing and tooling.
+Shared pieces (menus, toasts, the Settings window, key handling, the single-instance socket, the Keychain
+store and more) come from Burrow, the common library of the author's macOS apps, pinned by a release tag
+([architecture → Burrow](docs/architecture.md#burrow)).
 
 For example, in [Claude Code](https://claude.com/claude-code):
 

@@ -23,7 +23,8 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
    `bun run build:app` sets for the debug bundle the dev scripts drive; `bun run build`
    (release) leaves it out. It renders `<ErrorBoundary><App/></ErrorBoundary>`: `ErrorBoundary.tsx` wraps Burrow's
    crash screen, writing the crash to the log (`api.logError`) and offering the log folder (`api.openLogFolder`).
-6. `App.tsx` imports the stylesheets (fonts, the scheme files, `theme.css`, `app.css` with its area files) and calls
+6. `App.tsx` imports the stylesheets (`layers.css`, fonts, the scheme files, `@burrow/ui/styles.css`, `theme.css`,
+   `app.css` with its area files; see [Styling](#styling)) and calls
    `useBackendEvents()` once:
    1. `loadSettings()` loads settings and keybindings (`installCommands` hands every change of the store's
       `keybindings` to Burrow's `setBindingOverrides`). `installCommands()` runs again, then `drainLaunches()` pulls the queued launch requests (`take_launch_events`) into
@@ -52,7 +53,7 @@ Layout:
 - Without a session, the window shows `ConnectScreen`.
 - With sessions, it shows `AppShell` (`Toolbar`, `Workspace`, `PendingTray`, `StatusBar`, `PeekOverlay`;
   `useValueHover` listens on it).
-- `Dialogs`, `CommandPalette`, `MenuHost` and `Toasts` always render on top.
+- `Dialogs`, `CommandPalette` and Burrow's `ConfirmHost`, `PromptHost`, `MenuHost` and `Toasts` always render on top.
 - Burrow's `TooltipHost` renders the window's one tooltip; the Settings window mounts
   its own. It shows every `data-tooltip` (components write it instead of `title`), takes a stray `title` over and appends a `data-command` control's binding ([docs/ux.md → Tooltips](ux.md#tooltips)).
 
@@ -71,7 +72,7 @@ App
    ├─ PendingTray
    ├─ StatusBar                        ▤ sidebar toggle, provenance or address, presets, pending n, live
    └─ PeekOverlay                      while ⌥ is held
-Dialogs (ShortcutsDialog among them) · CommandPalette · MenuHost · Toasts · TooltipHost
+Dialogs (ShortcutsDialog among them) · CommandPalette · ConfirmHost · PromptHost · MenuHost · Toasts · TooltipHost
 ```
 
 ## Store
@@ -188,7 +189,8 @@ Conventions:
   closes nothing. The palette renders inside `Modal` too. Menus are Burrow's: one `MenuHost` per window (`App.tsx`,
   `SettingsApp.tsx`) draws the menu `openMenu` asked for, portaled into `document.body` with its own font, keys
   (↑↓, Home/End, letter jump, Escape) and dismissal (outside press, scroll, blur, resize), registered as a
-  popover. Every context menu goes through `ContextMenu.tsx`: callers build `MenuEntry[]` (items `MenuItem`
+  popover. Every context menu goes through `ContextMenu.tsx`, a thin wrapper kept so callers share one item shape
+  and its `command` key labels: callers build `MenuEntry[]` (items `MenuItem`
   `{ label, action, disabled?, title?, detail?, command? }`, `detail` a second line, used by `actionMenu`,
   `command` the command whose key shows on the right while its scope is active; and `"separator"`) and call
   `showContextMenu(anchor, entries)`, which maps them to Burrow's rows (`text`, `run`, `enabled`, `hint`); the
@@ -358,7 +360,7 @@ sending its keys to a rendered `<App/>`.
 
 | Area | Components |
 |---|---|
-| Shell | `Toolbar` (with `ConnectionHealth`, see [Connection health](#connection-health)), `StatusBar`, `PendingTray`, Burrow's `Splitter` (resizable panes: the column stack's pane dividers, the SQL editor's height and the value column's width; Stage anchors in `attributes`), `useStoredPaneSize.ts` (Burrow's `usePaneSize`, stored per connection; a double-click on its splitter returns to the default size), `useWindowSize.ts` (`useWindowSize`, the window size for the SQL editor's maximum height and the value column's width), `ErrorBoundary`, `Field` (`InsetField`: the macOS field frame with icon and Burrow's `KeyCaps`, a cap per key, from the binding `commands/useBinding.ts` reads), `LongList` (see [Rendering](#rendering)) |
+| Shell | `Toolbar` (with `ConnectionHealth`, see [Connection health](#connection-health)), `StatusBar`, `PendingTray`, Burrow's `Splitter` (resizable panes: the column stack's pane dividers, the SQL editor's height and the value column's width; Stage anchors in `attributes`), `useStoredPaneSize.ts` (Burrow's `usePaneSize`, stored per connection; a double-click on its splitter returns to the default size), `useWindowSize.ts` (`useWindowSize`, the window size for the SQL editor's maximum height and the value column's width), `ErrorBoundary`, `Field` (`InsetField`: the macOS field frame with icon and Burrow's `KeyCaps`, a cap per key, from `useBinding` in `commands/useBinding.ts`: Burrow's `bindingOf` in stored form, re-rendered on rebinding, since `KeyCaps` takes a binding, not a label), `LongList` (see [Rendering](#rendering)) |
 | Connect | `ConnectScreen` / `ConnectForm`: TCP or socket, recent connections; removing one that owns projects, snapshots or recent objects asks first (`askConfirm`, stacked over the form; `api.connectionFootprint` names what goes) |
 | Database workspace | `Sidebar` (tables tree with filter and arrow-key navigation over a roving `tabIndex`, history reloaded on `historyVersion`; table rows of the current database carry `data-table` and take `lit`; a cut-off name shows whole on hover through `OverflowReveal.tsx` `useOverflowReveal(rowSelector, labelSelector)`, a portaled overlay over the row in its font, color, opaque background (from the label on), box shadow and outline), `Tabs`, `tabViews.tsx` (`TAB_VIEWS`; a table or query tab inside `WithValueColumn`, which adds its value column on the right, behind a `Splitter`, without moving the tab in the tree), `QueryTab`, `QueryEditor` (CodeMirror, MySQL dialect, schema completion), `ResultsGrid` (virtualized, resizable, sortable, keyboard navigation, copy as TSV/JSON, inline edit, a column header menu from `columnMenu`; `grid/`: `useColumnSizing` (measured, saved and dragged widths, auto-fit), `useCellEditing` (the inline editor, full text of `longText` cells) and the pure `cellMenu` (the cell context menu); its other hooks and `fitWidth` in `gridHooks.ts`), `ValueCounts` (the value counts popover, see [Value counts](#value-counts)), `TableTab` (paged browse, smart or SQL filter, column filter chip; the Structure view in `structure/`, see [Structure view](#structure-view)), `ErrorPanel` (query and load errors), `ValueTree` (PHP/JSON decode) |
 | Values | `value/Value.tsx` (`Value`: one stored value drawn by its kind), `value/useValueHover.ts` (the status bar's hover listener), `value/useOpenValue.tsx` and `value/open.ts` (what a click or Enter on a value opens, `ColumnContext`), `value/ValueColumnView.tsx` (a value column), `value/Peek.tsx` (`PeekOverlay`), `value/altPeek.ts` (`useAltPeek`: whether ⌥ is held alone and the element it peeks, by the ⌥ peek rule in [ux.md](ux.md): `[data-db-change]` first, else `[data-peek]` or `[data-ref]`; one shared set of window listeners, so one peek at a time), see [Values](#values) |
@@ -477,8 +479,8 @@ status bar and `PeekOverlay`). In `Workspace`, `main` (`TabBar`,
 survive. The sidebar width is the `--sidebar-width` token in `theme.css`. There are no inset panels: chrome
 (`--window-bg`) and content (`--panel-bg`) meet at `--hairline` hairlines. Values open as columns, never in a docked pane.
 
-- **Toolbar:** `ConnectionText` shows `connection / database` as mono text; a transparent native select over
-  each name (`Connection` only with several sessions, `Database` always) opens the picker. A database with its
+- **Toolbar:** `ConnectionText` shows `connection / database` as mono text; each name is a `plain` `PopUpButton`
+  (`Connection` only with several sessions, `Database` always) that opens the picker. A database with its
   own accent gets an `AccentDot` before its name (aria-hidden; the title names the accent). `NavButtons` (back
   and forward, `toolbar:back`/`toolbar:forward`) show for a table or object tab, run `nav.back`/`nav.forward`
   through `runCommand`, are disabled while `selectCanNav` finds no history and name the bound key in their
@@ -908,8 +910,8 @@ not reload the value". The write is dropped when the tab no longer holds that co
 `maxPanes` (`selectMaxPanes`, the `maxPanes` setting), as many as fit at `MIN_PANE_WIDTH` (560px) with
 `DIVIDER_WIDTH` between them, one always, ending at the newest unless the active column lies further left. A
 maximized tab shows only the active column. Only the shown columns mount; a hidden one has no DOM. Each pane is
-a `section` (`aria-current` when active; while several show, class `active` with a 2px accent line on top, the
-others class `quiet`, which mutes their accent and background, see [ux.md](ux.md#layout)) with `flex-grow` from
+a `section` (`aria-current` when active; while several show, `data-active` with a 2px accent line on top, the
+others `data-quiet`, which mutes their accent and background, see [ux.md](ux.md#layout)) with `flex-grow` from
 `paneShares(tab.paneWidths, panes)` and, beside others, `min-width: MIN_PANE_WIDTH`. Shares of another number
 of panes are cleared (`useResetShares`), except while maximized. The active column takes the keyboard focus
 (`tabIndex=-1`) when it or the shown panes change and nothing outside the panel holds it (`useFocusActive`).
@@ -1209,20 +1211,20 @@ the long group and the Rows grid in the app.
 
 ## Styling
 
-The CSS is plain and global, imported in this order by `App.tsx`: `styles/fonts.css` (`@font-face` for the
-bundled fonts), `styles/schemes/<id>.css` (one file per color scheme), `styles/theme.css` (derived tokens and
-aliases) and `styles/app.css` (components). `app.css` only `@import`s one file per area, in cascade order:
-The style entry (`App.tsx`, and `SettingsApp.tsx` for the Settings window) imports `layers.css` first (it
-declares `@layer reset, burrow;` and holds the element reset and the fallback `:focus-visible` in `reset`),
-`fonts.css`, the scheme files, then `@burrow/ui/styles.css` (Burrow's shared stylesheets, all in the `burrow`
-layer), then `theme.css` and `app.css`. Every DataBee rule is unlayered, so it beats Burrow's whatever its
-specificity; where a Burrow block shares a DataBee class name (`.btn`, `.input`, `.menu`, `.toast`, `.keycap`,
-`.segmented`, `.overlay`, `.settings-nav`, …), Burrow's properties apply only where DataBee's rule sets none,
-and DataBee's rule restates a property where Burrow's would change its look (a flex direction, a gap, a font
-size). `html` keeps `line-height: normal` and synthesized italics against Burrow's `:root`. The palette dialog
-is `.command-palette`, since Burrow's `.palette` is its full-window overlay.
+The CSS is plain and global. The style entry (`App.tsx`, and `SettingsApp.tsx` for the Settings window) imports
+`styles/layers.css` first (it declares `@layer reset, burrow;` and holds the element reset and the fallback
+`:focus-visible` in `reset`), `styles/fonts.css` (`@font-face` for the bundled fonts), `styles/schemes/<id>.css`
+(one file per color scheme), then `@burrow/ui/styles.css` (Burrow's shared stylesheets, all in the `burrow`
+layer), then `styles/theme.css` (derived tokens and aliases) and `styles/app.css` (components). Every DataBee
+rule is unlayered, so it beats Burrow's whatever its specificity; where a Burrow block shares a DataBee class
+name (`.btn`, `.input`, `.keycap`, `.segmented`, `.overlay`, `.switch`, …), Burrow's properties apply only where
+DataBee's rule sets none, and DataBee's rule restates a property where Burrow's would change its look (a flex
+direction, a gap, a font size). `html` keeps `line-height: normal` and synthesized italics against Burrow's
+`:root` (`base.css`). The palette dialog is `.command-palette`, since Burrow's `.palette` is its full-window
+overlay.
 
-`base.css` (primitives), `layout.css`, `sidebar.css`, `tabs.css` (tabs, query tab), `grid.css`
+`app.css` only `@import`s one file per area, in cascade order: `base.css` (primitives), `layout.css`,
+`sidebar.css`, `tabs.css` (tabs, query tab), `grid.css`
 (grid, table tab, splitter, value column, status bar), `dialogs.css` (connect screen, dialogs, the switch, the Appearance previews),
 `menus.css` (the mono menu's size, pop-up buttons, the toast stack's place, keyframes), `values.css` (value tree, values), `object.css`
 (column stack, trail, value counts, peek, summary line, object view), `project.css`,
@@ -1269,8 +1271,9 @@ are no CSS modules. Icons come from `lucide-react`. Token names, values and role
   (`api.projectAccents`, loaded at startup and after `renameConnectionSlug`); every session of a connection
   shares them. `setAccent(sessionId, database, accent)` stores one through `api.projectSetAccent` and patches
   `accents`; nothing reloads. `selectDatabaseAccent(s, slug, database)` reads one. `components/Accent.tsx` has
-  `AccentSwatches` (Settings → Appearance and the Project header; Stage anchors `<stage>:<accent>` in list
-  `<stage>`) and `AccentDot` (toolbar, connection switcher), both colored by `--a-<accent>`. Old names that older rules in the stylesheets still read remain as aliases
+  `AccentSwatches` (the Project header; Stage anchors `<stage>:<accent>` in list `<stage>`; Settings →
+  Appearance uses Burrow's `AccentRow`) and `AccentDot` (toolbar, connection switcher), both colored by
+  `--accent-hue-<accent>`. Old names that older rules in the stylesheets still read remain as aliases
   onto scheme tokens; new CSS and components use only the new names.
 - **Sizing.** Chrome is in rem: `html { font-size: var(--ui-font-size) }`, so ⌘= and ⌘- scale it. The row
   anatomy (the 20px line, `--pad`, `--row-gap`, `--row-inset`, `--focus-out`) and the window's own buttons
@@ -1293,7 +1296,9 @@ are no CSS modules. Icons come from `lucide-react`. Token names, values and role
 
 - **Setup.** Vitest with jsdom (`vite.config.ts`). `src/test-setup.ts` loads the jest-dom matchers and stubs
   `ResizeObserver`, `matchMedia`, Range rects (for CodeMirror) and the clipboard. It also sets
-  `navigator.platform` to Mac and fakes element sizes so virtualized lists render.
+  `navigator.platform` to Mac and fakes element sizes so virtualized lists render. Before each test it registers
+  the core scopes and Settings pages; after each it resets `@burrow/ui`'s window state (`closeMenu`, `resetToasts`,
+  `resetConfirm`, `resetPrompt`, `resetOverlays`, `resetPageCommands`, `resetFocusFallback`).
 - **Mocking.** UI tests mock the `src/api` module:
 
   ```ts
@@ -1310,6 +1315,7 @@ are no CSS modules. Icons come from `lucide-react`. Token names, values and role
 - **Fixtures.** `src/test/fixtures.ts` provides `connectedStore()`, `resultSet()`, `queryTab()` and cell helpers.
   `src/test/settings.ts` provides default settings, `session.ts` a `session`, `now.ts` the fixed time `NOW`,
   `iconFixtures.ts` table icons (`rulesInfoOf`, `showTableIcons`); `objectFixtures.ts`, `projectFixtures.ts`,
-  `paletteFixtures.ts` and `columnFixtures.tsx` the data of their views.
+  `paletteFixtures.ts` and `columnFixtures.tsx` the data of their views. `render.tsx` has `renderWithHosts`:
+  `render` with Burrow's `MenuHost`, `ConfirmHost` and `PromptHost` beside a component tested without `<App />`.
 - **Style.** Query by role or text, drive the UI with `userEvent`, and assert what is visible or which API
   call was made. Reset with `resetStore()` or `connectedStore()` in `beforeEach`.

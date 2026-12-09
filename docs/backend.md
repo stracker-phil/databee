@@ -64,11 +64,13 @@ layer and the Stage hook each have their own page.
    - It builds the native menu from the keybindings store.
    - It queues the initial launch request. The page pulls it later.
    - It starts the history writer (`HistoryStore::start_writer`, [Persistence](#persistence)). It and the
-     health loops run under `supervise::supervise`, which starts a loop again a second after it panicked;
+     health loops run under `supervise::supervise`, which starts a loop again a second after it panicked
+     (DataBee's own: Burrow v0.8.0 has no `task::supervise` yet);
      socket and Stage connections need no supervisor, as each runs in a task of its own.
    - It calls `commands::apply_settings(app, None, &settings)`: window theme
      (`window::apply_window_theme`) and log level.
-   - In debug builds `dev::apply_window_frame` applies `DATABEE_WINDOW_FRAME` (see [testing](testing.md#driving-the-app)).
+   - In debug builds `dev::apply_window_frame` applies `DATABEE_WINDOW_FRAME` (`dev.rs`, over
+     `burrow_tauri::dev::{window_frame, place}` with the prefix `DATABEE`; see [testing](testing.md#driving-the-app)).
    - Without `--hidden` it shows the main window (`window::show_main`; with `DATABEE_BACKGROUND=1` it shows
      it without focus).
    - `start_ipc` serves the IPC socket in a task; every message goes to `launch::on_ipc_message`. `start_app`
@@ -92,7 +94,7 @@ and Settings both reload them.
 
 The main window is declared in `tauri.conf.json`: label `main`, overlay title bar, transparent background
 with the `sidebar` vibrancy effect. The Settings window (label `settings`) is built in Rust on first use
-(`window/settings.rs` over Burrow's `SettingsWindow`: `src/windows/settings/index.html?page=…`, created hidden,
+(`window/settings.rs` over `burrow_tauri::settings_window::SettingsWindow`: `src/windows/settings/index.html?page=…`, created hidden,
 overlay title bar, [ADR 0042](adr/0042-settings-is-a-searchable-window-one-key-per-command.md)); `settings::open` shows it at a
 page (emitting `open_settings` to an open window) and `settings::hide` hides it and brings `main` forward.
 Both tell the main page `settings_shown` (`true` or `false`), for the Stage hook. `capabilities/default.json`
@@ -153,6 +155,7 @@ use the same names in camelCase.
 | Module | Commands |
 |---|---|
 | `commands.rs` | `get_settings`, `update_settings` (sanitizes, applies theme and log level, emits `settings_changed`), `get_keybindings`, `set_keybindings` (refreshes the menu, emits `settings_changed`), `pause_menu_keys(recording)` and `check_shortcut(command, binding)` (in `menu.rs`, see [Native menu](#native-menu)), `open_settings(page)` and `hide_settings` (the Settings window, see [Settings side effects](#settings-side-effects)), `get_ui_state`, `set_ui_state`, `open_log_folder`, `open_url` (http/https only, no credentials in the URL), `choose_save_path(fileName, extension)` (the native save panel through `tauri-plugin-dialog`'s Rust API; the chosen path or `null`; the path is kept in `AppState.save_paths`, `save_paths.rs` `ChosenSavePaths`, and a command that writes a file spends it, so the page can only write where the user just chose), `take_launch_events`, `log_frontend_error` (truncated to 4 KiB, line breaks escaped), `list_recents`, `remove_recent` (`AppState::remove_connection`: removes the saved connection, which fails the call, then its UI state, projects, recent objects and snapshots, where a failure is logged), `connection_footprint(identity)` (`ConnectionFootprint { projects, snapshots, recentObjects }`: what `remove_recent` deletes, for the confirmation), `take_lost_recents` (the backup's file name, once, when `connections.json` was moved aside at startup; the page toasts it), `rename_connection_slug` (`AppState::rename_connection`: validates and stores the slug in the saved connections, which fails the rename; renames the slug of open sessions of that connection; then moves its projects, recent objects and snapshots, where a failure is logged and leaves that store under the old slug), `list_history`, `clear_history` |
+| `diagnostics.rs` | `app_status`: `AppStatus { groups, version, dataFolder, logFolder, logLevel, logLevelFromCli }` for Settings → Status; `groups` (the build, the open connections with their health) are `burrow_core::status::StatusGroup`s. Its TypeScript twin in `src/api/types.ts` is written by hand, as ts-rs can't export Burrow's `StatusGroup` |
 | `bus/mod.rs` | `run_command(id)`: runs a Rust command of the catalog for the page (a key or the palette; see [Command catalog and bus](#command-catalog-and-bus)) |
 | `remote.rs` | `remote_reply(id, result, error)` (the page's answer to a `remote` event, see [Requests the page answers](#requests-the-page-answers)) |
 | `db_commands.rs` | `connect` and `disconnect` (thin wrappers over `session::open` / `session::close`), `list_databases`, `list_tables`, `describe_table`, `refresh_schema` (see [Schema cache](database.md#schema-cache)), `completion_schema`, `use_database`, `execute`, `cancel_query`, `browse_table`, `table_select_sql(sessionId, database, table)` (the quoted `SELECT *` with the new-query limit that "New query" on a table starts with), `resolve_address` (see [Addresses](#addresses)), `table_references` (declared and inferred references from and to a table, see [database.md](database.md#references-and-kinds)), `fetch_cell` (the full text of a `longText` cell, see [database.md](database.md#cell-decoding)), `value_condition(sessionId, database, provenance, raw)` (a value as a SQL condition, `value::value_condition`; see [database.md](database.md#value-conditions)), `narrow_refusal(sql)` and `narrow_query(sessionId, sql, column, value)` (one more `column = value` on a plain single-table `SELECT`, `db::narrow`; see [database.md](database.md#narrowing-a-query)), and the write pipeline `plan_change`, `discard_change`, `apply_changes(ids)`, `undo_batch` (see [database.md](database.md#editing-rows)) |
@@ -259,10 +262,11 @@ each subcommand (`subcommand_outcome`).
 `ipc.rs`, over `burrow_core::ipc` (the socket, the line protocol, connection limits and stale sockets are
 Burrow's; DataBee keeps `IpcMessage`, its handler and its wording):
 
-- **Socket:** a Unix domain socket at `<config dir>/databee.sock`, with mode 0600 in a 0700 dir. `serve` drops
-  peers with another uid.
+- **Socket:** a Unix domain socket at `<config dir>/databee.sock`, with mode 0600 in a 0700 dir. `serve`
+  (over `burrow_core::ipc::serve`) drops peers with another uid.
 - **Protocol:** one line of JSON per connection (at most 64 KiB, within 5 s), in one of two forms:
-  - one-way (a bare `IpcMessage`): answered with `ok\n` before it is handled. `try_forward` sends `launch`,
+  - one-way (a bare `IpcMessage`): answered with `ok\n` before it is handled. `burrow_core::ipc::try_forward`
+    (through `instance::forward` and `instance::forward_or_lock`) sends `launch`,
     `error`, `activate` and `quit` this way, so old and new processes understand each other; `scripts/dev/js.sh`
     sends `eval` this way.
   - request (`{id, message}`, sent by `ipc::request`): answered once handled with one
@@ -273,12 +277,12 @@ Burrow's; DataBee keeps `IpcMessage`, its handler and its wording):
 
   A line that is no message this build knows is answered with an error reply ("did not understand the
   request"; `FnHandler::malformed`) and reaches no handler. Oversized or incomplete lines get no answer.
-- **`Forward` outcomes** of `try_forward`, and what `run` does with them:
+- **`burrow_core::ipc::Forward` outcomes** of `try_forward`, and what `run` does with them:
   - `Delivered`: exit 0;
   - `NoInstance` (socket missing or refused): start the app;
   - `Rejected` (no `ok`) or an error such as a timeout: print it and exit 2, so a hung instance never
     leads to a second one.
-- **Instance lock:** before starting, `run` takes an exclusive lock (Burrow's `instance::lock`) on
+- **Instance lock:** before starting, `run` takes an exclusive lock (`burrow_core::instance::forward_or_lock`) on
   `<config dir>/databee.lock` and holds it for the process lifetime. A launch that finds it held tries to
   forward again for up to 5 s while the holder starts up. When the lock can't be taken at all (an I/O error), the launch prints it and exits 2
   instead of starting without it.
@@ -300,11 +304,12 @@ Burrow's; DataBee keeps `IpcMessage`, its handler and its wording):
   `remote::Bridge` (`open` with `focus` first brings the window to the front). The rest goes through
   `launch::queue_launches`: `LaunchQueue::push`, `launch` when it queued an event, then
   `window::bring_to_front` shows, unminimizes and focuses the window (not with `DATABEE_BACKGROUND=1`).
-- The launch `password` is a `Secret`: plain string on the wire (`ipc.rs` `serialize_password`), redacted in
+- The launch `password` is a `Secret`: plain string on the wire (`ipc.rs` `serialize_password`, a wrapper
+  because Burrow's `serialize_exposed` takes no `Option`), redacted in
   `IpcMessage`'s derived `Debug`. A malformed message is logged by serde's error category and its length only
   (its text can quote the input); a failed one-way message's error through `burrow_core::log_text::sanitize_log_text`.
-- **Connections:** at most 32 at once (`MAX_CONNECTIONS`); more are closed unread.
-- **Stale sockets:** `bind` removes a leftover socket only when connecting to it is refused and the file is a
+- **Connections:** at most 32 at once (`burrow_core::ipc::MAX_CONNECTIONS`); more are closed unread.
+- **Stale sockets:** `bind` (`burrow_core::ipc::bind`, re-exported by `ipc.rs`) removes a leftover socket only when connecting to it is refused and the file is a
   socket; it refuses to bind while a listener is alive.
 
 ### Deep links
@@ -455,7 +460,9 @@ socket `<file stem>-<database>`), `unique(base, taken)` (`-2`, `-3`, …) and `v
 
 Everything lives in the config dir, `~/Library/Application Support/com.philippstracker.databee/` (debug builds:
 `com.philippstracker.databee.debug/`, which starts with the demo connections, `seed_demo`). Most JSON
-stores wrap a `JsonStore<T>` (`store/json_store.rs`): the parsed value behind an `RwLock`, with `read(|t| ..)`
+stores wrap a `JsonStore<T>` (`store/json_store.rs`; DataBee keeps its own `JsonStore` and `JsonFile` instead of
+`burrow_core::json_store` / `json_file`, because Burrow's `JsonFile` doesn't report the backup's name, which
+`take_lost_recents` needs): the parsed value behind an `RwLock`, with `read(|t| ..)`
 and `update_async(|t| ..) -> AppResult<R>`. `update_async` runs on a blocking thread (`spawn_blocking`), so
 async commands never wait on the disk: under a write gate it applies the closure to a clone, saves the clone
 and only then swaps it in, so a failed save leaves memory unchanged instead of showing a change that vanishes
@@ -480,7 +487,7 @@ itself is `JsonFile` (`store/json_file.rs`), which:
 | File | Contents |
 |---|---|
 | `settings.json` | `Settings` (camelCase, `#[serde(default)]`). `sanitized()` clamps values on load and on update: font sizes, row limit, timeouts, the live interval (1 to 60 s), ports. `tableLiveCheck` (the live check of table tabs) defaults to on, also for a file written before it existed. Renamed fields use serde aliases. Enum and free-text fields (`theme`, `lightScheme`, `darkScheme`, `fontUi`, `fontMono`, `logLevel`) use `deserialize_with = "lenient"` (`burrow_core::lenient`): an unknown value falls back to that field's default instead of quarantining the file. `sanitized()` also resets unknown accents (including the retired `pink`) to `orange` and unknown scheme ids to the defaults (`ayu-light`, `ayu-mirage`), clamps `rowPadding` to 1..4 and `maxPanes` to 1..3 (default 2), and turns blank font names into `null`. `rowPadding` reads the retired `density` key: `compact` becomes 1, anything else 2. Retired keys without a successor (`inspectorDock`) are ignored on load and dropped on the next save. `SettingsStore::update` returns `(previous, saved)` from one lock. |
-| `keybindings.json` | `{ "commandId": "Mod+Shift+X" \| null }` overrides; `null` unbinds. Burrow's `KeybindingsStore` (`store/keybindings.rs` wraps it): on load and in `KeybindingsStore::update` it drops (and logs) unreadable bindings (unknown modifier, missing or multi-part key) and ids the catalog doesn't know; `update` also drops overrides equal to the default and stores bindings in one spelling (`shift+cmd+k` → `Mod+Shift+K`). A trailing `++` is the `+` key (`Mod+Shift++`) |
+| `keybindings.json` | `{ "commandId": "Mod+Shift+X" \| null }` overrides; `null` unbinds. `store/keybindings.rs` `KeybindingsStore` wraps `burrow_core::keybindings::KeybindingsStore` (`open_known`, `apply_async`), with the catalog's defaults as `DEFAULTS`; `update` runs `burrow_core::keybindings::retain_known` first, as Burrow drops unknown ids only on load. On load and in `update` it drops (and logs) unreadable bindings (unknown modifier, missing or multi-part key) and ids the catalog doesn't know; `update` also drops overrides equal to the default and stores bindings in one spelling (`shift+cmd+k` → `Mod+Shift+K`). A trailing `++` is the `+` key (`Mod+Shift++`) |
 | `connections.json` | recent connections by identity (`user@host:port/db`), each with its `slug` ([Addresses](#addresses)). `RecentsStore::open` fills a missing slug on load (`open_with`), saved with the next change; `touch` keeps a known connection's slug and gives a new one its default, unique within the file; a named connection that only moved to another port or socket (same name, user, host and database, as after a DDEV or Docker restart) replaces its old entries and keeps the most recent one's slug, so its projects and addresses stay; `rename_slug` validates and refuses a slug another connection has. The file is the only home of a slug, so the cap of 20 (`cap`) drops only the oldest plain entries: never one whose slug the user chose (`slug::is_default` is false) or one that owns projects, snapshots or recent objects (`AppState::touch_connection` passes those slugs); with every entry protected the list grows past 20. Removing a connection (`AppState::remove_connection`) deletes what its slug owns, so a later connection with the same default slug starts clean |
 | `favorites.json` | retired. On startup `AppState::open` runs `saved::migrate::migrate_favorites(config_dir)` once: a query favorite scoped to a server account goes to the project of the most recent saved connection of that account that names a database; a table favorite to the project of its database (a connection to that database first, else any of the account) as `SELECT * FROM <table>`; global favorites and those without a matching saved connection to the global saved queries of `projects.json` (table favorites qualified with their database). The file is then renamed to `favorites.migrated.json`, so the move happens once |
 | `history.json` | executed queries per account, with time, duration and error. At most 500 entries across all accounts. SQL over 64 KiB is stored cut on a char boundary with `truncated: true`. Each entry stores a `hash` of the full SQL (first 8 bytes of SHA-256, computed on load for older files); rerunning the same SQL on the same account replaces its entry. Written behind, see below |
@@ -501,8 +508,8 @@ it runs on `RunEvent::Exit` and from `clear`. History is best-effort: a crash ca
 queries.
 
 Logs go to Tauri's `app_log_dir`, which is `~/Library/Logs/com.philippstracker.databee/` (debug builds:
-`com.philippstracker.databee.debug/`, since the log dir follows the bundle id). `start_app` makes it 0700
-(`lib.rs` `log_dir`, `create_private_dir`) before the log plugin opens its file. Lines at Info and above name
+`com.philippstracker.databee.debug/`, since the log dir follows the bundle id). `burrow_tauri::log::private_log_dir`,
+the first plugin in `start_app`, makes it 0700 before the log plugin opens its file. Lines at Info and above name
 a file by its name (`store::json_file::file_name`), never its folder, and an error by its kind and position;
 no connection slug, account, setting value or serde text. Details such as identities and table names stay at
 Debug and Trace.
@@ -563,8 +570,8 @@ the row its `?compare=<key>` names, in parallel, and returns them with `compare_
   their plain name. Used in release builds only (`cfg(not(debug_assertions))`).
 - `MemorySecrets`: for unit tests and debug builds (`cfg(any(test, debug_assertions))`).
 
-A `SecretError` becomes `AppError::Keychain` through a hand-written `From` in `error.rs` (Burrow's error class
-would make it `Io`): a refusal keeps the Keychain's message, a value that isn't UTF-8 reads "The stored
+A `SecretError` becomes `AppError::Keychain` through a hand-written `From` in `error.rs` (Burrow classes it
+`Unavailable`, which `from_burrow` would make `io`): a refusal keeps the Keychain's message, a value that isn't UTF-8 reads "The stored
 secret is not text".
 
 The implementation is chosen in one function, `secrets::app_store()`, which `run` (and `mcp::run`) call: the
@@ -578,7 +585,8 @@ launch request), `Stored` (Keychain), `None`, or `Unavailable(reason)` when the 
 `connect` then tries without a password; on an auth failure `db_commands::auth_error` maps the source to the
 error the UI prompts with (`Unavailable` and a rejected `Stored` password name the cause).
 
-One-shot CLI passwords live in `LaunchQueue` by request id and expire after 5 minutes (pruned on every
+One-shot CLI passwords live in `LaunchQueue` (`launch.rs`, DataBee's own: Burrow's `burrow_core::launch::LaunchQueue`
+holds no passwords) by request id and expire after 5 minutes (pruned on every
 `push`, `peek_password` and `take_password`). `connect` always peeks the launch password when a `requestId` is
 given, and consumes it only on success or an auth failure, so a timeout or network error leaves it for a
 retry.
@@ -616,7 +624,7 @@ The optional fields are left out when unset.
 | `keychain` | Keychain failures |
 | `io` | file errors |
 
-Burrow's errors (`SaveError`, `KeyError`, `LaunchError`) convert through `from_burrow_errors!` and
+Burrow's errors (`SaveError`, `KeyError`, `LaunchError`) convert through `burrow_core::from_burrow_errors!` and
 `error::from_burrow`: an `InvalidInput` or `NotFound` class becomes `invalid_input`, every other class `io`, with
 Burrow's text as the message.
 
@@ -646,16 +654,16 @@ click) and every request that brings DataBee forward (`window::bring_to_front`) 
 `menu.rs` writes the menus as a table for Burrow's `burrow_tauri::menu` (`menus()`: `MenuSpec`s of `Item`s and
 macOS's own `Native` items): DataBee, File, Edit, View, Data, Go, Window and Help (Keyboard Shortcuts, then Open
 Log Folder and Show Data Folder). Items take their label from the command's `MenuSlot::Item` in the catalog
-(`bus/catalog.rs`) and their default key from `keybindings::DEFAULTS`. `plan_with` resolves the table against
-the catalog (`Catalog`, a `CommandStatus`: every command known and enabled, none checked) and the owner's
-overrides; Burrow's `MenuBar` (managed state, put up by `menu::show_first` in `setup`) shows the plan and
+(`bus/catalog.rs`) and their default key from `keybindings::DEFAULTS`. `plan` resolves the table with
+`burrow_tauri::menu::plan_with` against the catalog (`Catalog`, a `burrow_core::bus::CommandStatus`: every command
+known and enabled, none checked) and the owner's overrides; Burrow's `MenuBar` (managed state, put up by `menu::show_first` in `setup`) shows the plan and
 changes items in place, building the bar again only when an item's label or key changed. An item shows its
 command's binding, or that of the command it is a `fallback_for` (`query.save` shows `changes.apply`'s,
-override included): `menu_overrides` adds those entries, because Burrow's plan reads a key by the item's own id
-(Burrow gap R1). A click runs `bus::run_from_menu`: a Rust command runs there, a page command is emitted as
+override included): `binding_owner` picks the default and `menu_overrides` adds the override entries, because
+Burrow's plan reads a key by the item's own id (Burrow gap R1). A click runs `bus::run_from_menu`: a Rust command runs there, a page command is emitted as
 `page_command` with its id; ids the catalog doesn't know (About, Quit) are left to macOS.
 
-Burrow's `menu_accelerator` turns a binding with ⌘ or ⌃, or a function key, into an accelerator
+Burrow's plan (`burrow_tauri::menu::menu_accelerator`) turns a binding with ⌘ or ⌃, or a function key, into an accelerator
 (`CmdOrCtrl+Shift+K`, `CmdOrCtrl+BracketLeft`; `+` is `Shift+Equal`). Any other binding (`Y`, `⇧?`) would take
 its key from text fields, so it is appended to the label instead, as macOS writes it (`Copy Value (Y)`; modifiers
 in the order ⌃⌥⇧⌘, `↩` for Enter). `pause_menu_keys(recording)` rests every accelerator and leaves out the
@@ -697,6 +705,7 @@ To add a command:
 | Crate | Use |
 |---|---|
 | `tauri` (feature `macos-private-api`), `tauri-build` | app framework; the feature allows a transparent window |
+| `burrow-core`, `burrow-tauri` (git, tag `v0.8.0`) | the family's shared library: locks, files, IPC, instance lock, secrets, keys, menu, log, dev hooks, navigation guard, Settings window ([Burrow's crates.md](https://github.com/stracker-phil/burrow/blob/v0.8.0/docs/crates.md)) |
 | `tauri-plugin-log`, `log` | logging |
 | `tauri-plugin-opener` | open URLs and the log folder |
 | `tauri-plugin-dialog` | the native save panel (`choose_save_path`) |
@@ -714,7 +723,7 @@ To add a command:
 | `async-trait` | the `Database` trait object ([ADR 0011](adr/0011-database-trait-object.md)) |
 | `getrandom` | the Stage token |
 | `sha2` | history entry hashes |
-| `libc` | `getuid` for the IPC peer check |
+| `libc` | `mkfifo` in a `rules/catalog.rs` test (the IPC peer check is Burrow's) |
 | `tempfile` (dev) | store and socket tests |
 
 The library builds as `rlib` only (the `staticlib`/`cdylib` types of the Tauri template are for mobile). The
@@ -744,7 +753,7 @@ content:
 - `frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`.
 
 The navigation guard (`burrow_tauri::navigation::guard`, a plugin with `on_navigation`) keeps the webview on the app's
-own pages (`is_app_page`: `tauri://localhost`, `tauri.localhost`, in debug builds the Vite dev server); any
+own pages (`burrow_tauri::navigation::is_app_page`: `tauri://localhost`, `tauri.localhost`, in debug builds the Vite dev server); any
 other navigation is refused and logged; web links open in the browser through `open_url`. Builds are signed
 with the hardened runtime and no entitlements (`scripts/sign-app.sh`: an Apple Development certificate, else
 the local one of `scripts/create-signing-cert.sh`, else ad hoc;

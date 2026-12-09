@@ -63,7 +63,7 @@ The page side lives in `src/stage/`:
 | `actions.ts` | What an act does to the page: `reveal`, `click`, `typeInto` (replace or append; CodeMirror too), `scroll`, `press` (keys), `sheet` (open or close settings and the palette), `nextFrame` |
 | `hooks.ts` | Dispatch only: answers `stage:collect` (`stage_anchors`), `stage:info` (`stage_info`) and `stage:act` with `perform`, an exhaustive `switch` on `kind` with one handler per kind, then `stage_done` |
 | `state.ts` | `stageView()` (`connect` or `db`; an object tab is `db` with `state.object` set to its address and view, a project tab `db` with `state.project` set to its database and open form, the readout tab `db` with `state.readout` set to its database; `state.prefix` and `state.presets` come from `rules_info`), `stageSurfaces()` (the settings window's sections are `settingsSections()`, from the settings page registry), `stageUi()` and the flat `stageState()`. `stageState()` never includes SQL text or passwords. |
-| `commands.ts` | The registry's commands in Stage form, with shortcuts in Stage notation. Conventional ids: `app:settings`, `view:palette`. Families: `settings:open:<page>`, `table:open:<table>`, `entity:open:<entity>:<id>` (the entity shorthand of the current database; enabled while its rules name entities) |
+| `commands.ts` | Burrow's page commands (`listPageCommands`, `pageCommandForKey`) in Stage form, with shortcuts in Stage notation. Conventional ids: `app:settings`, `view:palette`. Families: `settings:open:<page>`, `table:open:<table>`, `entity:open:<entity>:<id>` (the entity shorthand of the current database; enabled while its rules name entities) |
 | `rect.ts` | Rectangle math (`intersectRect`, `visiblePart`, `isInView`, `centerOf`) |
 
 One verb, for example `act kind=click anchor=toolbar:settings`:
@@ -196,14 +196,16 @@ One verb, for example `act kind=click anchor=toolbar:settings`:
     object tab (`entity:open:<entity>:<id>`, formerly `wp:open:…`), lists are pinned queries, the readout
     replaces the dashboard, and the view is `connect` or `db`.
   - The favorites bar `favorites`, `favorites:add`, `favorite:<id>` (list `favorites`): saved queries.
-- **Commands** come from the in-app registry, with `shortcut` and `enabled`.
+- **Commands** come from Burrow's page-command registry (`listPageCommands`, `stage/commands.ts`), with `shortcut`
+  and `enabled`.
 - **Keys.** When a key combination is a command's shortcut, that command runs in the current view, even
   without focus. So ⌘, ⌘K and ⌘T behave like their menu items. Other keys go to the focused element;
   `window=` focuses DataBee first. `hotkeys` is empty, because DataBee has no global shortcuts.
 
 ## Limits
 
-- Synthetic clicks can't open native `<select>` menus: the connection and database pickers, Settings
-  controls and the Project page's rule forms. Use the palette, commands or `type` instead.
+- The pickers (`PopUpButton`: the connection and database pickers, the Project page's rule forms) open
+  Burrow's menu, whose rows carry no anchors, so a click opens it but cannot pick a row. Use the palette,
+  commands or `type` instead.
 - Tauri reports physical pixels, and the hook divides them by the window's scale factor. Coordinates are
   exact on one display, or on several displays that share a scale.

@@ -44,18 +44,39 @@ These rules hold everywhere in the code. Keep them when you change things.
 ## Burrow
 
 DataBee builds on Burrow, the family's shared code, pinned by one release tag (`v0.8.0`): `@burrow/ui` in
-`package.json` and `burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml`. So far DataBee uses the
-overlay registry (`useOverlay`, `isTopOverlay`, `overlayTakesKeys` in `ValueCounts.tsx` and `commands/index.ts`),
-the menus (`MenuHost`, `openMenu` in `ContextMenu.tsx` and `PopUpButton.tsx`), the toasts, `ErrorBoundary`,
-`useWindowErrors`, `Modal`, `confirm`/`prompt` (`lib/questions.ts`), `SegmentedControl`, `TooltipHost`, `burrow_tauri::log::after_logging` (`lib.rs`), and from
-`burrow_core`: `lock` (poison-tolerant `MutexExt`, `RwLockExt`), `log_text::sanitize_log_text`, `paths::tilde`,
-`pending::PendingReplies` (`remote::Bridge`, the Stage hub), `lenient::lenient` (`store/settings.rs`),
-`fs::{create_private_dir, write_atomic, write_atomic_keeping_mode}` and `from_burrow_errors!` (`error.rs`);
-the rest is still DataBee's own code. `store/json_file.rs` and `store/json_store.rs` stay DataBee's: Burrow's
-`JsonFile` does not report the name of a file it moved aside, which the recents store shows the page. The
-app keeps its domain, its `AppError`, its schemes and its texts; it adds to a shared piece through one
-wrapper. Burrow's `docs/ui.md` and `docs/crates.md` list what each export does; moving to a newer tag is the
-blueprint's `upgrade` mode.
+`package.json` and `burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml`. Burrow's `docs/ui.md` and
+`docs/crates.md` say what each export does; moving to a newer tag is the blueprint's `upgrade` mode. The app
+keeps its domain, its `AppError`, its schemes and its texts.
+
+**Rust.** `burrow_core`: `lock` (poison-tolerant `MutexExt`, `RwLockExt`), `fs` (`create_private_dir`,
+`write_atomic`), `lenient` (`store/settings.rs`), `log_text`, `paths`, `pending::PendingReplies` (`remote.rs`,
+the Stage hub), `from_burrow_errors!` (`error.rs`), `instance` and `ipc` (`instance.rs`, `ipc.rs`), `keys` and
+the `bus` types (`bus/catalog.rs`, `menu.rs`), `keybindings::KeybindingsStore` (`store/keybindings.rs`),
+`secrets` (`Secret`, `SecretStore`, `Keychain`, `MemorySecrets`; `secrets/mod.rs`, `connection.rs`), `status`
+(`diagnostics.rs`) and `no_network` (`lib.rs` tests). `burrow_tauri`: `log` (`lib.rs`), `dev` (`dev.rs`),
+`navigation` (the guard), `menu` (`menu.rs`) and `settings_window` (`window/settings.rs`).
+
+**Page.** `@burrow/ui`: the palette token contract and the shared styles (`@burrow/ui/styles.css`, layered by `styles/layers.css`), the page command registry
+and keys (`commands/`), menus, toasts, `confirm` and `prompt`, `Modal`, `ErrorBoundary`, `TooltipHost`,
+`SegmentedControl`, `Splitter` and `usePaneSize`, `ShortcutsDialog`, `KeyCaps`, `InlineText`, the Settings window,
+its blocks and fields, `ShortcutsPage`, the Appearance and About rows, `DiagnosticsGroups`, the `.scroller`
+classes and `scrollRuleProblems`, `useApiResult`, `createRequestHelpers` and the theme helpers. Components import
+it directly; a wrapper exists only where DataBee adds its log, its store, its error type or Stage's anchors
+([ADR 0053](adr/0053-databee-imports-burrow-ui-directly.md), which lists them).
+
+**Kept DataBee's**, each waiting for a Burrow gap (the adoption review's numbers):
+
+| DataBee's | Why |
+|---|---|
+| `store/json_file.rs`, `store/json_store.rs` | Burrow's `JsonFile` does not report the name of a file it moved aside, which the page shows (R10) |
+| `supervise.rs` | v0.8.0 has no supervised task that restarts after a panic (R8) |
+| `launch.rs` one-shot passwords | Burrow's `LaunchQueue` holds no secrets and has no pull mode (R7) |
+| `ipc.rs` `serialize_password` | `serialize_exposed` takes no `Option<Secret>` (R11) |
+| `menu.rs` `binding_owner` | a menu item can't show another command's key (R1) |
+| `AppStatus` in `src/api/types.ts`, by hand | ts-rs can't export Burrow's `StatusGroup` into DataBee's generated file (R12) |
+| `PopUpButton`, `ValueCounts`, `Sidebar`, `CommandPalette` | plain toolbar style (U3), a popover that re-places itself (U16), no drag strip and own heads (U22), the peek card (U5) |
+| `SchemeSelect`, the free text sizes in `lib/theme.ts` | grouped scheme pop-up (U8, ADR 0054), pixel sizes (U10, ADR 0044) |
+| `lib/format.ts` relative times | future times, no dates (U7, ADR 0056) |
 
 ## Process model
 
@@ -137,9 +158,9 @@ apply (rule 6). Details: [backend: Persistence](backend.md#persistence).
 src-tauri/                 Rust crate `databee` (lib `databee_lib`)
   src/lib.rs               startup, plugin setup, command registration, run loop
   src/address/             addresses: parse, format, resolve against a session
-  src/cli/ ipc.rs          argv parsing (clap args, launch, subcommands, connection URL), single-instance socket
-  src/instance.rs          hand-off to a running instance, instance lock
-  src/launch.rs            queue of launch requests + one-shot passwords
+  src/cli/ ipc.rs          argv parsing (clap args, launch, subcommands, connection URL); the single-instance socket over burrow_core::ipc
+  src/instance.rs          hand-off to a running instance and the instance lock, over burrow_core::instance
+  src/launch.rs            queue of launch requests + one-shot passwords (DataBee's; Burrow's queue holds no secrets)
   src/remote.rs            requests the page answers (open, command, current), by id with a timeout
   src/deep_link.rs         databee:// links from other apps
   src/mcp/                 `databee mcp`: the read-only MCP server (rmcp, stdio), headless
@@ -148,7 +169,7 @@ src-tauri/                 Rust crate `databee` (lib `databee_lib`)
   src/state.rs             AppState
   src/session/             open sessions: Session (mod.rs), open/close and passwords (open.rs), the registry
                            (registry.rs), per-session module data (extensions.rs)
-  src/supervise.rs         restarts background loops after a panic
+  src/supervise.rs         restarts background loops after a panic (DataBee's until Burrow ships one)
   src/folders.rs           opens the log and data folders in Finder
   src/health/              connection health: pings, the guard that refuses calls while a server is gone,
                            retries without a password prompt, `session_health` events (database.md)
@@ -174,13 +195,14 @@ src-tauri/                 Rust crate `databee` (lib `databee_lib`)
   src/db/                  MySQL driver, SQL lexer, classify, safety, cell decoding
   src/decode/              PHP serialize and JSON value trees, leaf edits
   src/readout/             the readout: the home page of a database (status, anomalies, recently created, watched, pinned, recent)
-  src/store/               JSON stores in the config dir
+  src/store/               JSON stores in the config dir (own JsonFile/JsonStore; keybindings over Burrow's store)
+  src/diagnostics.rs       Settings → Status: burrow_core::status groups
   src/stage/               Stage plugin: HTTP API, request hub, commands
   src/test_support.rs      fixture-server helpers for tests (`test-util`)
   src/secrets/             Burrow's SecretStore: Keychain (release), MemorySecrets (debug builds, tests)
   src/bus/                 the command catalog and bus: runs commands by id for the menu, page, CLI and MCP
-  src/menu.rs              native menu, built from the catalog
-  src/window/              window theme, hide on close, bring-to-front, the Settings window, the navigation guard
+  src/menu.rs              native menu, built from the catalog through burrow_tauri::menu
+  src/window/              window theme, hide on close, bring-to-front, the Settings window (burrow_tauri::settings_window)
   src/error.rs connection.rs  AppError, ConnectionSpec, Secret
   presets/                 built-in presets: wordpress, woocommerce, action-scheduler (docs/presets.md)
   tests/                   integration tests of the database layer (Docker, #[ignore]): mysql.rs, changes.rs,
@@ -198,8 +220,9 @@ src/                       React app
   windows/settings/        the Settings window's entry (index.html, main.tsx, SettingsApp.tsx)
   stage/                   page side of the Stage hook, its Settings page, installStage()
   lib/                     pure helpers (formatting, SQL ranges, theme, addresses, values)
-  styles/                  schemes/ (one file per color scheme), theme.css (derived tokens), motion.css (durations),
-                           fonts.css, app.css (imports one file per area); colors, contrast and motion tests
+  styles/                  layers.css (the cascade layer order for @burrow/ui/styles.css), schemes/ (one file per color scheme),
+                           theme.css (derived tokens), motion.css (durations), fonts.css, app.css (imports one file per
+                           area); colors, contrast, motion and scroll tests
   assets/fonts/            bundled Geist and JetBrains Mono (OFL)
   test/                    api mock (apiMock.ts), fixtures, the IPC boundary test
 dev/                       Docker fixtures for integration tests

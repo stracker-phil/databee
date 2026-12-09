@@ -33,8 +33,11 @@ Contracts and guards that fail before a mismatch ships:
   in `package.json`, `tauri.conf.json` and `Cargo.toml`, and `Cargo.toml` and the resolved tree free of
   network crates (`no_network_crate_is_declared`, `no_network_crate_resolves_into_the_dependency_tree`); `bun run types` (`export_bindings`) feeds the lint drift check.
 - `src/test/boundary.test.ts`: only `api.ts` files import `@tauri-apps/*`.
-- `src/styles/colors.test.ts`, `contrast.test.ts`, `motion.test.ts`: no color literal outside a scheme, the
-  text contrast of every scheme, no literal duration outside `motion.css`.
+- `src/styles/colors.test.ts`, `contrast.test.ts`, `motion.test.ts`: no color literal outside a scheme and
+  Burrow's token contract (`PALETTE_TOKENS`) declared for every scheme, the text contrast of every scheme, no
+  literal duration outside `motion.css`.
+- `src/styles/scroll.test.ts`: every stylesheet under `src/` passes Burrow's `scrollRuleProblems` (scroll boxes
+  use the `.scroller` classes, [frontend.md](frontend.md#styling)).
 - `src/components/settings/searchIndex.test.tsx`: every Settings row is in its page's search index.
 
 ## Rust
@@ -97,7 +100,7 @@ databee mysql://root:root@127.0.0.1:33306/wp_test
 
 The setup, mocking and fixtures are described in [frontend.md](frontend.md#tests). In short:
 - Tests are `*.test.tsx` files next to their components.
-- They mock the `src/api` module with `createApiMock()`.
+- They mock the `src/api` module with `createApiMock()` (over Burrow's `mockApi`).
 - They use Testing Library queries by role or text.
 
 ## Driving the app
