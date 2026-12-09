@@ -85,7 +85,7 @@ pub async fn set_keybindings(
     bindings: Keybindings,
 ) -> AppResult<Keybindings> {
     let saved = state.keybindings.update(bindings).await?;
-    menu::rebuild(&app);
+    menu::refresh(&app);
     window::announce_settings(&app);
     Ok(saved)
 }

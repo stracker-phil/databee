@@ -461,7 +461,7 @@ pub fn catalog_json() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::store::keybindings::{accelerator, is_chord};
+    use burrow_core::keys::Chord;
     use std::collections::HashSet;
 
     #[test]
@@ -532,10 +532,12 @@ mod tests {
     #[test]
     fn chord_default_bindings_convert_to_menu_accelerators() {
         for command in CATALOG {
-            if let Some(binding) = command.default_binding
-                && is_chord(binding)
-            {
-                assert!(accelerator(binding).is_some(), "{}: {binding}", command.id);
+            if let Some(binding) = command.default_binding {
+                let chord = Chord::parse(binding)
+                    .unwrap_or_else(|| panic!("{}: {binding} names no key", command.id));
+                if chord.command || chord.control {
+                    assert!(chord.accelerator().is_some(), "{}: {binding}", command.id);
+                }
             }
         }
     }

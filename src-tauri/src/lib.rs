@@ -252,7 +252,7 @@ fn start_app(
         .setup(move |app| {
             log::info!("DataBee {} started", env!("CARGO_PKG_VERSION"));
             let state = app.state::<AppState>();
-            app.set_menu(menu::build(app, &state.keybindings)?)?;
+            menu::show_first(app.handle());
             state.launches.push(initial);
             state.history.start_writer();
             commands::apply_settings(app.handle(), None, &state.settings.get());
@@ -271,6 +271,7 @@ fn start_app(
             commands::update_settings,
             commands::get_keybindings,
             commands::set_keybindings,
+            menu::pause_menu_keys,
             commands::get_ui_state,
             commands::set_ui_state,
             commands::open_log_folder,

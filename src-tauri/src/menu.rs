@@ -1,14 +1,30 @@
-use tauri::menu::{AboutMetadata, Menu, MenuItem, MenuItemBuilder, Submenu, SubmenuBuilder};
-use tauri::{AppHandle, Manager, Wry};
+//! The native menu bar as a table of catalog ids, put up and kept current through Burrow's `MenuBar`.
 
-use crate::bus;
+use burrow_core::bus::CommandStatus;
+use burrow_core::keys::effective_binding;
+use burrow_tauri::menu::{
+    Entry, Item, KeyOverrides, MenuBar, MenuSpec, Native, Plan, PlanOptions, plan_with,
+};
+use tauri::{AppHandle, Manager};
+
+use crate::bus::{self, catalog::CATALOG};
 use crate::state::AppState;
-use crate::store::keybindings::{KeybindingsStore, accelerator, is_chord, key_label};
+use crate::store::keybindings::DEFAULTS;
 
-fn menu_label(id: &str) -> Option<&'static str> {
-    match bus::find(id)?.menu {
-        bus::MenuSlot::Item(label) => Some(label),
-        _ => None,
+/// The catalog as the menu asks it: every command can run, none has a checkmark.
+struct Catalog;
+
+impl CommandStatus for Catalog {
+    fn knows(&self, id: &str) -> bool {
+        bus::find(id).is_some()
+    }
+
+    fn is_enabled(&self, _id: &str) -> bool {
+        true
+    }
+
+    fn is_checked(&self, _id: &str) -> bool {
+        false
     }
 }
 
@@ -19,77 +35,45 @@ fn binding_owner(id: &str) -> &str {
         .unwrap_or(id)
 }
 
-/// A binding without ⌘ or ⌃ would take its key from text fields as a menu accelerator, so its keys go
-/// into the label instead: `Copy Value (Y)`.
-fn label_and_accelerator(label: &str, binding: Option<String>) -> (String, Option<String>) {
-    let Some(binding) = binding else {
-        return (label.to_string(), None);
+fn item(id: &str) -> Entry {
+    let label = match bus::find(id).map(|command| command.menu) {
+        Some(bus::MenuSlot::Item(label)) => label,
+        _ => {
+            log::warn!("Menu item {id} has no menu label in the catalog");
+            id
+        }
     };
-    if !is_chord(&binding) {
-        return match key_label(&binding) {
-            Some(keys) => (format!("{label} ({keys})"), None),
-            None => (label.to_string(), None),
-        };
+    let mut item = Item::new(label, id);
+    if let Some(key) = DEFAULTS.of(binding_owner(id)) {
+        item = item.key(key);
     }
-    let accel = accelerator(&binding);
-    if accel.is_none() {
-        log::warn!("No menu accelerator for {label} = {binding:?}");
-    }
-    (label.to_string(), accel)
+    item.into()
 }
 
-fn build_item<M: Manager<Wry>>(
-    app: &M,
-    bindings: &KeybindingsStore,
-    id: &str,
-) -> tauri::Result<MenuItem<Wry>> {
-    let label = menu_label(id).unwrap_or_else(|| {
-        log::warn!("Menu item {id} has no menu label in the catalog");
-        id
-    });
-    let (label, accel) = label_and_accelerator(label, bindings.menu_binding(binding_owner(id)));
-    let mut builder = MenuItemBuilder::with_id(id, label);
-    if let Some(accel) = accel {
-        builder = builder.accelerator(accel);
-    }
-    builder.build(app)
+fn items(ids: &[&str]) -> Vec<Entry> {
+    ids.iter().map(|id| item(id)).collect()
 }
 
-fn submenu<M: Manager<Wry>>(
-    app: &M,
-    bindings: &KeybindingsStore,
-    title: &str,
-    groups: &[&[&str]],
-) -> tauri::Result<Submenu<Wry>> {
-    let mut builder = SubmenuBuilder::new(app, title);
-    for (i, group) in groups.iter().enumerate() {
-        if i > 0 {
-            builder = builder.separator();
-        }
-        for id in *group {
-            builder = builder.item(&build_item(app, bindings, id)?);
-        }
-    }
-    builder.build()
+fn grouped(title: &str, groups: &[&[&str]]) -> MenuSpec {
+    MenuSpec::grouped(title, groups.iter().map(|group| items(group)))
 }
 
-pub fn build<M: Manager<Wry>>(app: &M, bindings: &KeybindingsStore) -> tauri::Result<Menu<Wry>> {
-    let app_menu = SubmenuBuilder::new(app, "DataBee")
-        .about(Some(AboutMetadata::default()))
-        .separator()
-        .item(&build_item(app, bindings, "settings.open")?)
-        .separator()
-        .services()
-        .separator()
-        .hide()
-        .hide_others()
-        .show_all()
-        .separator()
-        .quit()
-        .build()?;
-    let file = submenu(
-        app,
-        bindings,
+fn menus() -> Vec<MenuSpec> {
+    let app = MenuSpec::grouped(
+        "DataBee",
+        [
+            vec![Native::About.into()],
+            items(&["settings.open"]),
+            vec![Native::Services.into()],
+            vec![
+                Native::Hide.into(),
+                Native::HideOthers.into(),
+                Native::ShowAll.into(),
+            ],
+            vec![Native::Quit.into()],
+        ],
+    );
+    let file = grouped(
         "File",
         &[
             &["connection.new", "connection.switch", "connection.retry"],
@@ -97,23 +81,21 @@ pub fn build<M: Manager<Wry>>(app: &M, bindings: &KeybindingsStore) -> tauri::Re
             &["query.save", "query.pin", "changes.apply", "changes.undo"],
             &["column.close", "tabs.close"],
         ],
-    )?;
-    let edit = SubmenuBuilder::new(app, "Edit")
-        .undo()
-        .redo()
-        .separator()
-        .cut()
-        .copy()
-        .paste()
-        .select_all()
-        .separator()
-        .item(&build_item(app, bindings, "value.copyRaw")?)
-        .item(&build_item(app, bindings, "value.copyCondition")?)
-        .item(&build_item(app, bindings, "value.edit")?)
-        .build()?;
-    let view = submenu(
-        app,
-        bindings,
+    );
+    let edit = MenuSpec::grouped(
+        "Edit",
+        [
+            vec![Native::Undo.into(), Native::Redo.into()],
+            vec![
+                Native::Cut.into(),
+                Native::Copy.into(),
+                Native::Paste.into(),
+                Native::SelectAll.into(),
+            ],
+            items(&["value.copyRaw", "value.copyCondition", "value.edit"]),
+        ],
+    );
+    let view = grouped(
         "View",
         &[
             &["view.sidebar"],
@@ -122,10 +104,8 @@ pub fn build<M: Manager<Wry>>(app: &M, bindings: &KeybindingsStore) -> tauri::Re
             &["view.zoomIn", "view.zoomOut", "view.zoomReset"],
             &["view.refresh"],
         ],
-    )?;
-    let data = submenu(
-        app,
-        bindings,
+    );
+    let data = grouped(
         "Data",
         &[
             &["editor.run", "editor.runAll"],
@@ -149,10 +129,8 @@ pub fn build<M: Manager<Wry>>(app: &M, bindings: &KeybindingsStore) -> tauri::Re
                 "value.watch",
             ],
         ],
-    )?;
-    let go = submenu(
-        app,
-        bindings,
+    );
+    let go = grouped(
         "Go",
         &[
             &["palette.open"],
@@ -160,98 +138,177 @@ pub fn build<M: Manager<Wry>>(app: &M, bindings: &KeybindingsStore) -> tauri::Re
             &["tabs.next", "tabs.previous"],
             &["column.focusLeft", "column.focusRight"],
         ],
-    )?;
-    let window = SubmenuBuilder::new(app, "Window")
-        .minimize()
-        .maximize()
-        .fullscreen()
-        .separator()
-        .bring_all_to_front()
-        .build()?;
-    let help = submenu(
-        app,
-        bindings,
+    );
+    let window = MenuSpec::grouped(
+        "Window",
+        [
+            vec![
+                Native::Minimize.into(),
+                Native::Maximize.into(),
+                Native::Fullscreen.into(),
+            ],
+            vec![Native::BringAllToFront.into()],
+        ],
+    );
+    let help = grouped(
         "Help",
         &[
             &["help.shortcuts"],
             &["help.openLogFolder", "help.showDataFolder"],
         ],
-    )?;
-    Menu::with_items(
-        app,
-        &[&app_menu, &file, &edit, &view, &data, &go, &window, &help],
+    );
+    vec![app, file, edit, view, data, go, window, help]
+}
+
+/// The owner's overrides, plus each `fallback_for` command on its owner's binding: Burrow's plan reads an
+/// item's key by its own command id only (gap R1).
+fn menu_overrides(overrides: &KeyOverrides) -> KeyOverrides {
+    let mut all = overrides.clone();
+    for command in CATALOG {
+        if let Some(owner) = command.fallback_for {
+            let binding = effective_binding(owner, DEFAULTS.of(owner), overrides);
+            all.insert(command.id.to_string(), binding.map(str::to_string));
+        }
+    }
+    all
+}
+
+fn plan(overrides: &KeyOverrides, keys_paused: bool) -> Plan {
+    plan_with(
+        &menus(),
+        &Catalog,
+        &menu_overrides(overrides),
+        PlanOptions { keys_paused },
     )
 }
 
-/// Rebuilds the menu so changed key bindings show as accelerators.
-pub fn rebuild(app: &AppHandle) {
-    let state = app.state::<AppState>();
-    let result = build(app, &state.keybindings).and_then(|menu| app.set_menu(menu));
-    if let Err(e) = result {
-        log::warn!("Couldn't rebuild the menu: {e}");
+fn show(app: &AppHandle, bar: &MenuBar) {
+    let turn = bar.begin();
+    let overrides = app.state::<AppState>().keybindings.get();
+    bar.show(app, turn, plan(&overrides, bar.keys_paused()));
+}
+
+/// Puts the menu bar up; called once from `setup`, on the main thread.
+pub fn show_first(app: &AppHandle) {
+    let bar = MenuBar::new();
+    show(app, &bar);
+    app.manage(bar);
+}
+
+/// Shows changed key bindings; items whose label and key stay are left in place.
+pub fn refresh(app: &AppHandle) {
+    show(app, app.state::<MenuBar>().inner());
+}
+
+/// Rests the menu's keys while Settings records a shortcut, so a key the menu holds reaches the recorder.
+#[tauri::command]
+pub fn pause_menu_keys(app: AppHandle, recording: bool) {
+    if app.state::<MenuBar>().pause_keys(recording) {
+        refresh(&app);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use burrow_tauri::menu::PlannedItem;
+
+    fn planned(overrides: &[(&str, Option<&str>)], keys_paused: bool) -> Plan {
+        let overrides = overrides
+            .iter()
+            .map(|(id, binding)| (id.to_string(), binding.map(String::from)))
+            .collect();
+        plan(&overrides, keys_paused)
+    }
+
+    fn shown(plan: &Plan, id: &str) -> (String, Option<String>) {
+        let item: &PlannedItem = plan.item(id).unwrap();
+        (item.text(), item.accelerator.clone())
+    }
+
+    fn pair(text: &str, accelerator: Option<&str>) -> (String, Option<String>) {
+        (text.to_string(), accelerator.map(String::from))
+    }
 
     #[test]
     fn chord_binding_becomes_an_accelerator_with_the_plain_label() {
+        let plan = planned(&[], false);
+        assert_eq!(shown(&plan, "tabs.close"), pair("Close", Some("CmdOrCtrl+W")));
         assert_eq!(
-            label_and_accelerator("Close Tab", Some("Mod+W".into())),
-            ("Close Tab".to_string(), Some("CmdOrCtrl+W".to_string()))
+            shown(&plan, "view.sidebar"),
+            pair("Toggle Sidebar", Some("CmdOrCtrl+Ctrl+S"))
         );
     }
 
     #[test]
     fn plain_key_binding_is_appended_to_the_label_without_accelerator() {
+        let plan = planned(&[], false);
+        assert_eq!(shown(&plan, "value.copyRaw"), pair("Copy Value (Y)", None));
         assert_eq!(
-            label_and_accelerator("Copy Value", Some("Y".into())),
-            ("Copy Value (Y)".to_string(), None)
+            shown(&plan, "value.copyCondition"),
+            pair("Copy Value as SQL Condition (⇧Y)", None)
         );
         assert_eq!(
-            label_and_accelerator("Copy Value as SQL Condition", Some("Shift+Y".into())),
-            ("Copy Value as SQL Condition (⇧Y)".to_string(), None)
-        );
-    }
-
-    #[test]
-    fn shift_question_mark_is_shown_in_the_label() {
-        assert_eq!(
-            label_and_accelerator("Keyboard Shortcuts", Some("Shift+?".into())),
-            ("Keyboard Shortcuts (⇧?)".to_string(), None)
+            shown(&plan, "help.shortcuts"),
+            pair("Keyboard Shortcuts (⇧?)", None)
         );
     }
 
     #[test]
-    fn missing_binding_keeps_the_label_unchanged() {
-        assert_eq!(
-            label_and_accelerator("Readout", None),
-            ("Readout".to_string(), None)
-        );
+    fn command_without_binding_keeps_its_label() {
+        assert_eq!(shown(&planned(&[], false), "readout.open"), pair("Readout", None));
     }
 
     #[test]
-    fn items_show_their_own_binding_unless_they_borrow_one() {
-        assert_eq!(binding_owner("query.save"), "changes.apply");
-        for id in ["changes.apply", "tabs.new", "nope.unknown"] {
-            assert_eq!(binding_owner(id), id);
+    fn owner_override_replaces_the_default_and_null_removes_it() {
+        let plan = planned(
+            &[("tabs.new", Some("Mod+Shift+T")), ("view.refresh", None)],
+            false,
+        );
+        assert_eq!(
+            plan.item("tabs.new").unwrap().accelerator.as_deref(),
+            Some("CmdOrCtrl+Shift+T")
+        );
+        assert_eq!(plan.item("view.refresh").unwrap().accelerator, None);
+    }
+
+    #[test]
+    fn a_fallback_item_shows_its_owners_binding_including_the_override() {
+        let apply = planned(&[], false).item("changes.apply").unwrap().accelerator.clone();
+        assert!(apply.is_some());
+        assert_eq!(planned(&[], false).item("query.save").unwrap().accelerator, apply);
+
+        let moved = planned(&[("changes.apply", Some("Mod+Alt+S"))], false);
+        assert_eq!(
+            moved.item("query.save").unwrap().accelerator.as_deref(),
+            Some("CmdOrCtrl+Alt+S")
+        );
+        let cleared = planned(&[("changes.apply", None)], false);
+        assert_eq!(cleared.item("query.save").unwrap().accelerator, None);
+    }
+
+    #[test]
+    fn paused_keys_leave_every_item_without_an_accelerator() {
+        let plan = planned(&[], true);
+        assert!(plan.items().all(|(_, item)| item.accelerator.is_none()));
+        assert_eq!(plan.menus.len(), menus().len());
+    }
+
+    #[test]
+    fn every_menu_item_names_a_catalog_command_with_a_label() {
+        for spec in menus() {
+            for entry in &spec.entries {
+                if let Entry::Item(item) = entry {
+                    assert!(
+                        matches!(
+                            bus::find(&item.command).map(|c| c.menu),
+                            Some(bus::MenuSlot::Item(_))
+                        ),
+                        "{}",
+                        item.command
+                    );
+                }
+            }
         }
-    }
-
-    #[test]
-    fn sidebar_toggle_gets_command_control_s_accelerator() {
-        let def = bus::find("view.sidebar").unwrap();
-        assert_eq!(
-            label_and_accelerator(
-                menu_label(def.id).unwrap(),
-                def.default_binding.map(str::to_string)
-            ),
-            (
-                "Toggle Sidebar".to_string(),
-                Some("CmdOrCtrl+Ctrl+S".to_string())
-            )
-        );
     }
 }

@@ -152,7 +152,7 @@ use the same names in camelCase.
 
 | Module | Commands |
 |---|---|
-| `commands.rs` | `get_settings`, `update_settings` (sanitizes, applies theme and log level, emits `settings_changed`), `get_keybindings`, `set_keybindings` (rebuilds the menu, emits `settings_changed`), `open_settings(page)` and `hide_settings` (the Settings window, see [Settings side effects](#settings-side-effects)), `get_ui_state`, `set_ui_state`, `open_log_folder`, `open_url` (http/https only, no credentials in the URL), `choose_save_path(fileName, extension)` (the native save panel through `tauri-plugin-dialog`'s Rust API; the chosen path or `null`; the path is kept in `AppState.save_paths`, `save_paths.rs` `ChosenSavePaths`, and a command that writes a file spends it, so the page can only write where the user just chose), `take_launch_events`, `log_frontend_error` (truncated to 4 KiB, line breaks escaped), `list_recents`, `remove_recent` (`AppState::remove_connection`: removes the saved connection, which fails the call, then its UI state, projects, recent objects and snapshots, where a failure is logged), `connection_footprint(identity)` (`ConnectionFootprint { projects, snapshots, recentObjects }`: what `remove_recent` deletes, for the confirmation), `take_lost_recents` (the backup's file name, once, when `connections.json` was moved aside at startup; the page toasts it), `rename_connection_slug` (`AppState::rename_connection`: validates and stores the slug in the saved connections, which fails the rename; renames the slug of open sessions of that connection; then moves its projects, recent objects and snapshots, where a failure is logged and leaves that store under the old slug), `list_history`, `clear_history` |
+| `commands.rs` | `get_settings`, `update_settings` (sanitizes, applies theme and log level, emits `settings_changed`), `get_keybindings`, `set_keybindings` (refreshes the menu, emits `settings_changed`), `pause_menu_keys(recording)` (see [Native menu](#native-menu)), `open_settings(page)` and `hide_settings` (the Settings window, see [Settings side effects](#settings-side-effects)), `get_ui_state`, `set_ui_state`, `open_log_folder`, `open_url` (http/https only, no credentials in the URL), `choose_save_path(fileName, extension)` (the native save panel through `tauri-plugin-dialog`'s Rust API; the chosen path or `null`; the path is kept in `AppState.save_paths`, `save_paths.rs` `ChosenSavePaths`, and a command that writes a file spends it, so the page can only write where the user just chose), `take_launch_events`, `log_frontend_error` (truncated to 4 KiB, line breaks escaped), `list_recents`, `remove_recent` (`AppState::remove_connection`: removes the saved connection, which fails the call, then its UI state, projects, recent objects and snapshots, where a failure is logged), `connection_footprint(identity)` (`ConnectionFootprint { projects, snapshots, recentObjects }`: what `remove_recent` deletes, for the confirmation), `take_lost_recents` (the backup's file name, once, when `connections.json` was moved aside at startup; the page toasts it), `rename_connection_slug` (`AppState::rename_connection`: validates and stores the slug in the saved connections, which fails the rename; renames the slug of open sessions of that connection; then moves its projects, recent objects and snapshots, where a failure is logged and leaves that store under the old slug), `list_history`, `clear_history` |
 | `bus/mod.rs` | `run_command(id)`: runs a Rust command of the catalog for the page (a key or the palette; see [Command catalog and bus](#command-catalog-and-bus)) |
 | `remote.rs` | `remote_reply(id, result, error)` (the page's answer to a `remote` event, see [Requests the page answers](#requests-the-page-answers)) |
 | `db_commands.rs` | `connect` and `disconnect` (thin wrappers over `session::open` / `session::close`), `list_databases`, `list_tables`, `describe_table`, `refresh_schema` (see [Schema cache](database.md#schema-cache)), `completion_schema`, `use_database`, `execute`, `cancel_query`, `browse_table`, `table_select_sql(sessionId, database, table)` (the quoted `SELECT *` with the new-query limit that "New query" on a table starts with), `resolve_address` (see [Addresses](#addresses)), `table_references` (declared and inferred references from and to a table, see [database.md](database.md#references-and-kinds)), `fetch_cell` (the full text of a `longText` cell, see [database.md](database.md#cell-decoding)), `value_condition(sessionId, database, provenance, raw)` (a value as a SQL condition, `value::value_condition`; see [database.md](database.md#value-conditions)), `narrow_refusal(sql)` and `narrow_query(sessionId, sql, column, value)` (one more `column = value` on a plain single-table `SELECT`, `db::narrow`; see [database.md](database.md#narrowing-a-query)), and the write pipeline `plan_change`, `discard_change`, `apply_changes(ids)`, `undo_batch` (see [database.md](database.md#editing-rows)) |
@@ -480,7 +480,7 @@ itself is `JsonFile` (`store/json_file.rs`), which:
 | File | Contents |
 |---|---|
 | `settings.json` | `Settings` (camelCase, `#[serde(default)]`). `sanitized()` clamps values on load and on update: font sizes, row limit, timeouts, the live interval (1 to 60 s), ports. `tableLiveCheck` (the live check of table tabs) defaults to on, also for a file written before it existed. Renamed fields use serde aliases. Enum and free-text fields (`theme`, `lightScheme`, `darkScheme`, `fontUi`, `fontMono`, `logLevel`) use `deserialize_with = "lenient"` (`burrow_core::lenient`): an unknown value falls back to that field's default instead of quarantining the file. `sanitized()` also resets unknown accents (including the retired `pink`) to `orange` and unknown scheme ids to the defaults (`ayu-light`, `ayu-mirage`), clamps `rowPadding` to 1..4 and `maxPanes` to 1..3 (default 2), and turns blank font names into `null`. `rowPadding` reads the retired `density` key: `compact` becomes 1, anything else 2. Retired keys without a successor (`inspectorDock`) are ignored on load and dropped on the next save. `SettingsStore::update` returns `(previous, saved)` from one lock. |
-| `keybindings.json` | `{ "commandId": "Mod+Shift+X" \| null }` overrides; `null` unbinds. `keybindings::sanitize` runs on load and in `KeybindingsStore::update`: it drops (and logs) entries whose id is not `[A-Za-z0-9.]+` or whose binding is malformed (unknown modifier, missing or multi-part key). A trailing `++` is the `+` key (`Mod+Shift++`) |
+| `keybindings.json` | `{ "commandId": "Mod+Shift+X" \| null }` overrides; `null` unbinds. Burrow's `KeybindingsStore` (`store/keybindings.rs` wraps it): on load and in `KeybindingsStore::update` it drops (and logs) unreadable bindings (unknown modifier, missing or multi-part key) and ids the catalog doesn't know; `update` also drops overrides equal to the default and stores bindings in one spelling (`shift+cmd+k` → `Mod+Shift+K`). A trailing `++` is the `+` key (`Mod+Shift++`) |
 | `connections.json` | recent connections by identity (`user@host:port/db`), each with its `slug` ([Addresses](#addresses)). `RecentsStore::open` fills a missing slug on load (`open_with`), saved with the next change; `touch` keeps a known connection's slug and gives a new one its default, unique within the file; a named connection that only moved to another port or socket (same name, user, host and database, as after a DDEV or Docker restart) replaces its old entries and keeps the most recent one's slug, so its projects and addresses stay; `rename_slug` validates and refuses a slug another connection has. The file is the only home of a slug, so the cap of 20 (`cap`) drops only the oldest plain entries: never one whose slug the user chose (`slug::is_default` is false) or one that owns projects, snapshots or recent objects (`AppState::touch_connection` passes those slugs); with every entry protected the list grows past 20. Removing a connection (`AppState::remove_connection`) deletes what its slug owns, so a later connection with the same default slug starts clean |
 | `favorites.json` | retired. On startup `AppState::open` runs `saved::migrate::migrate_favorites(config_dir)` once: a query favorite scoped to a server account goes to the project of the most recent saved connection of that account that names a database; a table favorite to the project of its database (a connection to that database first, else any of the account) as `SELECT * FROM <table>`; global favorites and those without a matching saved connection to the global saved queries of `projects.json` (table favorites qualified with their database). The file is then renamed to `favorites.migrated.json`, so the move happens once |
 | `history.json` | executed queries per account, with time, duration and error. At most 500 entries across all accounts. SQL over 64 KiB is stored cut on a char boundary with `truncated: true`. Each entry stores a `hash` of the full SQL (first 8 bytes of SHA-256, computed on load for older files); rerunning the same SQL on the same account replaces its entry. Written behind, see below |
@@ -640,21 +640,23 @@ click) and every request that brings DataBee forward (`window::bring_to_front`) 
 
 ## Native menu
 
-`menu.rs` builds the menus: DataBee, File, Edit, View, Data, Go, Window and Help (Keyboard Shortcuts, then Open
-Log Folder and Show Data Folder). Items that map to app
-commands take their label from the command's `Menu::Item` in the catalog (`bus/catalog.rs`); `build()` places
-them (`submenu` takes groups of ids, separated). An item shows its command's binding, or that of the command it
-is a `fallback_for` (`query.save` shows `changes.apply`'s). Bindings come from
-`KeybindingsStore::menu_binding`: the user override, else the catalog default. A click runs
-`bus::run_from_menu`: a Rust command runs there, a page command is emitted as `page_command` with its id; ids
-the catalog doesn't know (About, Quit) are left to macOS.
+`menu.rs` writes the menus as a table for Burrow's `burrow_tauri::menu` (`menus()`: `MenuSpec`s of `Item`s and
+macOS's own `Native` items): DataBee, File, Edit, View, Data, Go, Window and Help (Keyboard Shortcuts, then Open
+Log Folder and Show Data Folder). Items take their label from the command's `MenuSlot::Item` in the catalog
+(`bus/catalog.rs`) and their default key from `keybindings::DEFAULTS`. `plan_with` resolves the table against
+the catalog (`Catalog`, a `CommandStatus`: every command known and enabled, none checked) and the owner's
+overrides; Burrow's `MenuBar` (managed state, put up by `menu::show_first` in `setup`) shows the plan and
+changes items in place, building the bar again only when an item's label or key changed. An item shows its
+command's binding, or that of the command it is a `fallback_for` (`query.save` shows `changes.apply`'s,
+override included): `menu_overrides` adds those entries, because Burrow's plan reads a key by the item's own id
+(Burrow gap R1). A click runs `bus::run_from_menu`: a Rust command runs there, a page command is emitted as
+`page_command` with its id; ids the catalog doesn't know (About, Quit) are left to macOS.
 
-`label_and_accelerator` turns a binding with ⌘ or ⌃ (`keybindings::is_chord`) into an accelerator. Any other
-binding (`Y`, `⇧?`) would take its key from text fields as a menu accelerator, so it is appended to the label
-instead (`Copy Value (Y)`, `keybindings::key_label`). `keybindings::accelerator` converts a binding to Tauri's
-form (`Mod` → `CmdOrCtrl`, `-` → `Minus`, `=` → `Equal`). Tauri accelerators name physical keys and have none
-for `+`, so `+` becomes `Shift+Equal` (its US-layout key); a binding without an accelerator (e.g. `Ä`) is
-logged and the item gets no menu accelerator, while the webview still handles it.
+Burrow's `menu_accelerator` turns a binding with ⌘ or ⌃, or a function key, into an accelerator
+(`CmdOrCtrl+Shift+K`, `CmdOrCtrl+BracketLeft`; `+` is `Shift+Equal`). Any other binding (`Y`, `⇧?`) would take
+its key from text fields, so it is appended to the label instead, as macOS writes it (`Copy Value (Y)`; modifiers
+in the order ⌃⌥⇧⌘, `↩` for Enter). `pause_menu_keys(recording)` rests every accelerator and leaves out the
+native items while Settings records a shortcut, so the key reaches the recorder.
 
 Menu items are always enabled; the page decides. `runMenuCommand` runs the command only while its scope is
 active and its `when()` passes, so an accelerator the webview did not take (⌘F outside a table tab) does
@@ -679,10 +681,10 @@ To add a command:
    `value.*`); `.in_rust()` when it needs no page state.
 2. A page command gets a handler (`{id, when?, run}`) in `src/commands/`; `catalogCommands` throws at install
    when one is missing. A Rust command gets a `RustAction` in `bus/mod.rs`.
-3. Place a menu item in `menu.rs` `build()`.
+3. Place a menu item in `menu.rs` `menus()`.
 4. `bun run types` regenerates the JSON.
 
-`set_keybindings` rebuilds the menu (`menu::rebuild`), so a new accelerator applies at once.
+`set_keybindings` refreshes the menu (`menu::refresh`), so a new accelerator applies at once.
 
 ## Dependencies
 
