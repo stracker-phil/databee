@@ -167,7 +167,7 @@ src-tauri/                 Rust crate `databee` (lib `databee_lib`)
   src/value_counts.rs      value counts of one column
   src/table_check.rs       the live check of table tabs: checksums of the shown rows by key, changed rows read again
   src/statement_counts.rs  test-only: statements per object view, palette, readout and coverage (database.md)
-  src/dev.rs               debug builds only: window frame, background launch, eval for scripts/dev
+  src/dev.rs               debug builds only: `burrow_tauri::dev` under the `DATABEE` prefix (window frame, background launch, eval)
   src/commands.rs          settings, keybindings, history, misc
   src/db_commands.rs       connect, schema, execute, browse
   src/db/                  MySQL driver, SQL lexer, classify, safety, cell decoding
@@ -212,7 +212,7 @@ The webview shows arbitrary database content and can call commands, so it is loc
 ([ADR 0030](adr/0030-hardened-runtime-strict-csp-no-navigation.md)): the hardened runtime (`scripts/sign-app.sh`
 `--options runtime`, no entitlements), a strict CSP in both Tauri configs (`script-src 'self'`, `connect-src`
 only IPC, no frames, objects or forms; [backend.md → Content security policy](backend.md#content-security-policy)),
-and the navigation guard on every webview (`window/navigation.rs` `guard`, `is_app_page`); links open in the
+and the navigation guard on every webview (`burrow_tauri::navigation::guard`, `is_app_page`); links open in the
 browser through `open_url`. Writes go by id: the page applies plans Rust made and holds
 ([ADR 0012](adr/0012-plans-applied-by-id.md)).
 

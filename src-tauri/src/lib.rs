@@ -49,7 +49,6 @@ use std::path::{Path, PathBuf};
 
 use burrow_core::fs::create_private_dir;
 use tauri::{AppHandle, Manager};
-use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy};
 
 use crate::cli::CliOutcome;
 use crate::ipc::IpcMessage;
@@ -73,19 +72,12 @@ pub const LINK_SCHEME: &str = if cfg!(debug_assertions) {
 } else {
     "databee"
 };
-const MAX_LOG_BYTES: u128 = 5 * 1024 * 1024;
 
 /// Same directory Tauri resolves as `app_config_dir`, but available before the app starts.
 fn config_dir() -> PathBuf {
     home_dir()
         .join("Library/Application Support")
         .join(IDENTIFIER)
-}
-
-/// Same directory Tauri resolves as `app_log_dir`, so it can be made private before the log plugin
-/// creates it.
-fn log_dir() -> PathBuf {
-    home_dir().join("Library/Logs").join(IDENTIFIER)
 }
 
 fn home_dir() -> PathBuf {
@@ -98,45 +90,11 @@ pub(crate) fn fail(message: &str) -> ! {
     std::process::exit(2);
 }
 
+/// Burrow's log plugin; sqlx logs statements at info, and SQL text must not reach the log by default.
 fn log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
-    tauri_plugin_log::Builder::new()
-        .targets([
-            Target::new(TargetKind::Stdout),
-            Target::new(TargetKind::LogDir { file_name: None }),
-        ])
-        .rotation_strategy(RotationStrategy::KeepSome(3))
-        .max_file_size(MAX_LOG_BYTES)
-        .timezone_strategy(TimezoneStrategy::UseLocal)
-        // The dispatch caps every later `log::set_max_level`, so it lets everything through;
-        // `init_logging` sets the effective level.
-        .level(log::LevelFilter::Trace)
-        // sqlx logs statements at info; SQL text must not reach the log by default.
+    burrow_tauri::log::log_builder()
         .level_for("sqlx", log::LevelFilter::Warn)
-        .level_for("tao", log::LevelFilter::Warn)
-        .level_for("wry", log::LevelFilter::Warn)
-        .level_for("tauri_runtime_wry", log::LevelFilter::Info)
         .build()
-}
-
-/// Runs after `log_plugin`'s setup, which raises the max level to `Trace`, and applies the effective level.
-fn init_logging(level: LogLevel) -> tauri::plugin::TauriPlugin<tauri::Wry> {
-    tauri::plugin::Builder::new("log-level")
-        .setup(move |_, _| {
-            log::set_max_level(level.into());
-            Ok(())
-        })
-        .build()
-}
-
-#[cfg(debug_assertions)]
-fn apply_dev_frame(app: &tauri::App) {
-    let (Some((x, y, w, h)), Some(window)) =
-        (dev::window_frame(), app.get_webview_window(window::MAIN))
-    else {
-        return;
-    };
-    let _ = window.set_position(tauri::LogicalPosition::new(x, y));
-    let _ = window.set_size(tauri::LogicalSize::new(w, h));
 }
 
 /// The debug build starts with the demo connections (their passwords are in `secrets::app_store`).
@@ -262,18 +220,18 @@ fn start_app(
     stored_level: LogLevel,
     hidden: bool,
 ) {
-    if let Err(e) = create_private_dir(&log_dir()) {
-        eprintln!("Cannot make the log folder private: {e}");
-    }
     tauri::Builder::default()
         .manage(remote::Bridge::default())
+        .plugin(burrow_tauri::log::private_log_dir())
         .plugin(log_plugin())
-        .plugin(init_logging(log_override.unwrap_or(stored_level)))
+        .plugin(burrow_tauri::log::init_logging(
+            log_override.unwrap_or(stored_level).into(),
+        ))
         .plugin(open_state(config_dir.clone(), log_override))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_deep_link::init())
-        .plugin(window::navigation::guard())
+        .plugin(burrow_tauri::navigation::guard())
         .plugin(stage::init(&config_dir))
         .on_menu_event(|app, event| bus::run_from_menu(app, event.id().as_ref()))
         .on_window_event(|window, event| {
@@ -291,7 +249,7 @@ fn start_app(
             state.history.start_writer();
             commands::apply_settings(app.handle(), None, &state.settings.get());
             #[cfg(debug_assertions)]
-            apply_dev_frame(app);
+            dev::apply_window_frame(app.handle());
             if !hidden {
                 window::show_main(app.handle());
             }
@@ -416,22 +374,25 @@ mod tests {
         (release, debug)
     }
 
-    #[test]
-    fn the_crate_has_no_http_client() {
-        let manifest =
-            std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml")).unwrap();
-        let manifest: toml::Table = manifest.parse().unwrap();
-        let dependencies = manifest["dependencies"].as_table().unwrap();
+    fn manifest_path() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml")
+    }
 
-        for name in [
-            "reqwest",
-            "hyper",
-            "ureq",
-            "tauri-plugin-http",
-            "tauri-plugin-updater",
-        ] {
-            assert!(!dependencies.contains_key(name), "{name}");
-        }
+    #[test]
+    fn no_network_crate_is_declared() {
+        let manifest = std::fs::read_to_string(manifest_path()).unwrap();
+        assert_eq!(
+            burrow_core::no_network::declared_network_dependencies(&manifest),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn no_network_crate_resolves_into_the_dependency_tree() {
+        assert_eq!(
+            burrow_core::no_network::resolved_network_crates(&manifest_path()).unwrap(),
+            Vec::<String>::new()
+        );
     }
 
     #[test]

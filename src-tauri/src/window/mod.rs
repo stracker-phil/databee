@@ -1,4 +1,3 @@
-pub mod navigation;
 pub mod settings;
 
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};

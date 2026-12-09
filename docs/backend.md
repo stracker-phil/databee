@@ -42,15 +42,17 @@ layer and the Stage hook each have their own page.
 4. **Log level.** The effective level (the `--log-level` override, else the stored `log_level`) is computed
    here, so logging never starts at `Trace`.
 5. **`start_app`** builds Tauri:
-   - plugins: log (stdout plus a rotating file, 3 × 5 MiB; `sqlx` is capped at Warn so SQL text stays out of
-     the log), `init_logging` (a one-line plugin that sets the effective level right after the log plugin's
+   - plugins: `burrow_tauri::log::private_log_dir` (makes the log folder, which follows the bundle id, and the
+     log file private before anything writes them), log (`log_plugin`: Burrow's `log_builder`, stdout plus a
+     file rotated at 5 MiB with three numbered older files; `sqlx` is capped at Warn so SQL text stays out of
+     the log), `burrow_tauri::log::init_logging` (sets the effective level right after the log plugin's
      setup, which sets `Trace` because its dispatch level caps every later change), `open_state`
      (`burrow_tauri::log::after_logging`: opens every JSON store with `AppState::open` once logging is up, so a
      file moved aside is logged; installs the secret store, `secrets::app_store()`: the Keychain, in debug
      builds an in-memory store with the demo passwords, and the first launch adds the demo connections,
      `seed_demo`; keeps the `--log-level` override in `AppState::log_override`; then `manage`s the state, so
      every later plugin and the setup can use it), opener, dialog,
-     deep-link, the navigation guard (`window::navigation::guard`, [below](#content-security-policy)) and
+     deep-link, the navigation guard (`burrow_tauri::navigation::guard`, [below](#content-security-policy)) and
      Stage (`stage::init`, [Plugins](#plugins));
    - `on_menu_event` → `bus::run_from_menu` ([Command catalog and bus](#command-catalog-and-bus));
    - `on_window_event`: `CloseRequested` hides the window instead ([Windows and quitting](#windows-and-quitting));
@@ -65,7 +67,7 @@ layer and the Stage hook each have their own page.
      socket and Stage connections need no supervisor, as each runs in a task of its own.
    - It calls `commands::apply_settings(app, None, &settings)`: window theme
      (`window::apply_window_theme`) and log level.
-   - In debug builds `apply_dev_frame` applies `DATABEE_WINDOW_FRAME` (see [testing](testing.md#driving-the-app)).
+   - In debug builds `dev::apply_window_frame` applies `DATABEE_WINDOW_FRAME` (see [testing](testing.md#driving-the-app)).
    - Without `--hidden` it shows the main window (`window::show_main`; with `DATABEE_BACKGROUND=1` it shows
      it without focus).
    - `start_ipc` binds the IPC socket and serves it in a task; every message goes to
@@ -731,7 +733,7 @@ content:
 - `connect-src ipc: http://ipc.localhost`: Tauri IPC (commands and events);
 - `frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`.
 
-The navigation guard (`window/navigation.rs`, a plugin with `on_navigation`) keeps the webview on the app's
+The navigation guard (`burrow_tauri::navigation::guard`, a plugin with `on_navigation`) keeps the webview on the app's
 own pages (`is_app_page`: `tauri://localhost`, `tauri.localhost`, in debug builds the Vite dev server); any
 other navigation is refused and logged; web links open in the browser through `open_url`. Builds are signed
 with the hardened runtime and no entitlements (`scripts/sign-app.sh`: an Apple Development certificate, else

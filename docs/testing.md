@@ -30,8 +30,8 @@ The project rules for tests are in [`.claude/rules/testing.md`](../.claude/rules
 
 Contracts and guards that fail before a mismatch ships:
 - `lib.rs` tests keep `APP_NAME`, `IDENTIFIER` and `LINK_SCHEME` equal to both Tauri configs, the version equal
-  in `package.json`, `tauri.conf.json` and `Cargo.toml`, and `Cargo.toml` free of an HTTP client
-  (`the_crate_has_no_http_client`); `bun run types` (`export_bindings`) feeds the lint drift check.
+  in `package.json`, `tauri.conf.json` and `Cargo.toml`, and `Cargo.toml` and the resolved tree free of
+  network crates (`no_network_crate_is_declared`, `no_network_crate_resolves_into_the_dependency_tree`); `bun run types` (`export_bindings`) feeds the lint drift check.
 - `src/test/boundary.test.ts`: only `api.ts` files import `@tauri-apps/*`.
 - `src/styles/colors.test.ts`, `contrast.test.ts`, `motion.test.ts`: no color literal outside a scheme, the
   text contrast of every scheme, no literal duration outside `motion.css`.
@@ -131,5 +131,5 @@ Starting over with fresh demo data: quit the debug app and delete its data folde
 (`~/Library/Application Support/com.philippstracker.databee.debug/`); the next launch adds the fixture
 connections again ([ADR 0046](adr/0046-the-debug-seed-runs-once.md)).
 
-`launch.sh` sets `DATABEE_WINDOW_FRAME` and `DATABEE_BACKGROUND=1`. Rust reads both in `dev.rs`, a module
-compiled into debug builds only. JavaScript eval over the socket is compiled out of release builds as well.
+`launch.sh` sets `DATABEE_WINDOW_FRAME` and `DATABEE_BACKGROUND=1`. Rust reads both through `dev.rs`
+(`burrow_tauri::dev` with the prefix `DATABEE`), a module compiled into debug builds only. JavaScript eval over the socket is compiled out of release builds as well.
