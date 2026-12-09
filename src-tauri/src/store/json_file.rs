@@ -1,32 +1,18 @@
 use std::fs;
-use std::io::Write;
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use burrow_core::fs::{create_private_dir, write_atomic};
+use burrow_core::lock::MutexExt;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::error::{AppError, AppResult};
-use crate::lock::MutexExt;
 
 /// A file's name for the log: never its folder, which sits under the owner's home.
 pub fn file_name(path: &Path) -> std::borrow::Cow<'_, str> {
     path.file_name().unwrap_or_default().to_string_lossy()
-}
-
-/// Creates `dir` (and its parents) readable only by the user, and tightens an existing one:
-/// the config dir holds the IPC socket, the Stage token and query history.
-pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
-    fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(dir)?;
-    if fs::metadata(dir)?.permissions().mode() & 0o077 != 0 {
-        fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
-    }
-    Ok(())
 }
 
 /// A private JSON document on disk. Missing files load as `T::default()`; a file that cannot
@@ -131,7 +117,7 @@ impl JsonFile {
         sibling(&self.path, suffix)
     }
 
-    /// Writes the file 0600 through `write_atomic`.
+    /// Writes the file 0600 through Burrow's `write_atomic`.
     pub fn save<T: Serialize>(&self, value: &T) -> AppResult<()> {
         if self.read_only {
             return Err(AppError::Io(format!(
@@ -161,32 +147,13 @@ fn sibling(path: &Path, suffix: &str) -> PathBuf {
     path.with_file_name(name)
 }
 
-/// Writes a temp file beside `path`, syncs it and renames it over `path`, so a crash leaves either
-/// the old or the new file, never half of one. The temp file has a random name and must be new: a
-/// link planted under a name that can be guessed would send the write somewhere else.
-pub fn write_atomic(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
-    let tmp = sibling(path, &format!("{}.tmp", uuid::Uuid::new_v4().simple()));
-    let written = write_synced(&tmp, bytes, mode).and_then(|()| fs::rename(&tmp, path));
-    if written.is_err() {
-        let _ = fs::remove_file(&tmp);
-    }
-    written
-}
-
-fn write_synced(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(mode)
-        .open(path)?;
-    file.write_all(bytes)?;
-    file.sync_all()
-}
-
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
     use serde::Deserialize;
+
+    use super::*;
 
     #[derive(Serialize, Deserialize, Default, Debug, PartialEq)]
     struct Doc {
@@ -382,28 +349,6 @@ mod tests {
         assert!(!dir.path().join("doc.json.tmp").exists());
     }
 
-    fn names_in(dir: &Path) -> Vec<String> {
-        let mut names: Vec<String> = fs::read_dir(dir)
-            .unwrap()
-            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-            .collect();
-        names.sort();
-        names
-    }
-
-    #[test]
-    fn write_atomic_applies_the_mode_and_replaces_the_content() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("note.txt");
-
-        write_atomic(&path, b"one", 0o640).unwrap();
-        write_atomic(&path, b"two", 0o640).unwrap();
-
-        assert_eq!(fs::read_to_string(&path).unwrap(), "two");
-        assert_eq!(mode_of(&path), 0o640);
-        assert_eq!(names_in(dir.path()), ["note.txt"]);
-    }
-
     #[test]
     fn a_link_planted_at_the_old_predictable_temp_name_is_not_written_through() {
         let dir = tempfile::tempdir().unwrap();
@@ -417,25 +362,9 @@ mod tests {
         let file = JsonFile::new(dir.path().join("doc.json"));
 
         file.save(&doc).unwrap();
-        write_atomic(&dir.path().join("note.txt"), b"new", 0o600).unwrap();
 
         assert_eq!(fs::read_to_string(&other).unwrap(), "untouched");
         assert_eq!(file.load::<Doc>(), doc);
-        assert_eq!(
-            fs::read_to_string(dir.path().join("note.txt")).unwrap(),
-            "new"
-        );
-    }
-
-    #[test]
-    fn a_failed_atomic_write_leaves_no_temp_file() {
-        let dir = tempfile::tempdir().unwrap();
-        let target = dir.path().join("taken");
-        fs::create_dir(&target).unwrap();
-
-        assert!(write_atomic(&target, b"x", 0o600).is_err());
-
-        assert_eq!(names_in(dir.path()), ["taken"]);
     }
 
     #[test]
@@ -446,27 +375,5 @@ mod tests {
 
         assert_eq!(mode_of(&path), 0o600);
         assert_eq!(mode_of(path.parent().unwrap()), 0o700);
-    }
-
-    #[test]
-    fn create_private_dir_makes_nested_dirs_private() {
-        let dir = tempfile::tempdir().unwrap();
-        let nested = dir.path().join("a/b");
-        create_private_dir(&nested).unwrap();
-
-        assert_eq!(mode_of(&nested), 0o700);
-        assert_eq!(mode_of(&dir.path().join("a")), 0o700);
-    }
-
-    #[test]
-    fn create_private_dir_tightens_an_existing_open_dir() {
-        let dir = tempfile::tempdir().unwrap();
-        let open = dir.path().join("open");
-        fs::create_dir(&open).unwrap();
-        chmod(&open, 0o755);
-
-        create_private_dir(&open).unwrap();
-
-        assert_eq!(mode_of(&open), 0o700);
     }
 }

@@ -5,14 +5,14 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
+use burrow_core::lock::MutexExt;
 use serde::Serialize;
 use serde_json::Value;
 
 use super::page::{ActEvent, ActReply, ActRequest, AnchorsReply, InfoReply, PageAnchor};
 use super::protocol::{MAIN, ScreenRect};
 use super::windows::Frame;
-use crate::lock::MutexExt;
-use crate::pending::PendingReplies;
+use burrow_core::pending::PendingReplies;
 
 pub const COLLECT_EVENT: &str = "stage:collect";
 pub const ACT_EVENT: &str = "stage:act";
@@ -185,7 +185,7 @@ mod tests {
             ok: true,
             ..ActReply::default()
         });
-        assert!(hub.acts.is_empty());
+        assert!(!hub.acts.answer("unknown", ActReply::default()));
     }
 
     #[tokio::test]
@@ -212,6 +212,6 @@ mod tests {
             ok: true,
             ..ActReply::default()
         });
-        assert!(hub.acts.is_empty());
+        assert!(!hub.acts.answer(&request, ActReply::default()));
     }
 }

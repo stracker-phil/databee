@@ -3,6 +3,7 @@
 
 use std::path::Path;
 
+use burrow_core::paths::tilde;
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 use ts_rs::TS;
@@ -37,14 +38,6 @@ pub struct ConnectionStatus {
     pub database: Option<String>,
     pub server_version: String,
     pub health: Health,
-}
-
-fn tilde(path: &Path, home: Option<&Path>) -> String {
-    match home.and_then(|home| path.strip_prefix(home).ok()) {
-        Some(rest) if rest.as_os_str().is_empty() => "~".into(),
-        Some(rest) => format!("~/{}", rest.display()),
-        None => path.display().to_string(),
-    }
 }
 
 fn status(state: &AppState, log_folder: &Path, home: Option<&Path>) -> AppStatus {
@@ -101,35 +94,6 @@ mod tests {
 
     fn open_state(dir: &Path) -> AppState {
         AppState::open(dir, Arc::new(MemoryStore::default()))
-    }
-
-    #[test]
-    fn data_folder_is_the_full_path_without_a_home() {
-        let dir = tempfile::tempdir().unwrap();
-
-        let report = status(&open_state(dir.path()), dir.path(), None);
-
-        assert_eq!(report.data_folder, dir.path().display().to_string());
-    }
-
-    #[test]
-    fn data_folder_equal_to_home_is_a_tilde() {
-        let dir = tempfile::tempdir().unwrap();
-
-        let report = status(&open_state(dir.path()), dir.path(), Some(dir.path()));
-
-        assert_eq!(report.data_folder, "~");
-    }
-
-    #[test]
-    fn data_folder_outside_home_with_a_shared_string_prefix_stays_unchanged() {
-        let dir = tempfile::tempdir().unwrap();
-        let full = dir.path().display().to_string();
-        let home = PathBuf::from(&full[..full.len() - 1]);
-
-        let report = status(&open_state(dir.path()), dir.path(), Some(&home));
-
-        assert_eq!(report.data_folder, full);
     }
 
     #[test]

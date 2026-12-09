@@ -3,8 +3,9 @@
 
 use std::sync::Mutex;
 
+use burrow_core::lock::MutexExt;
+
 use crate::error::{AppError, AppResult};
-use crate::lock::MutexExt;
 
 /// More answered panels than this never wait for their write at once.
 const KEPT: usize = 8;

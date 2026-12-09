@@ -5,9 +5,10 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use burrow_core::lock::MutexExt;
+
 use super::ResultSet;
 use crate::error::{AppError, AppResult};
-use crate::lock::MutexExt;
 
 /// Text kept across all result sets before the oldest ones are dropped.
 const MAX_CACHED_BYTES: usize = 64 * 1024 * 1024;

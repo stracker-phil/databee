@@ -3,12 +3,12 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
+use burrow_core::lock::MutexExt;
 use serde::Serialize;
 use ts_rs::TS;
 
 use super::{AppliedEntity, EffectiveRules, RuleSources};
 use crate::error::AppResult;
-use crate::lock::MutexExt;
 use crate::rules::catalog::{PresetEntry, loaded};
 use crate::rules::icons::TableIcon;
 use crate::rules::project::Project;

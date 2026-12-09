@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
+use burrow_core::lock::MutexExt;
 use serde::Serialize;
 use tokio::sync::broadcast;
 use ts_rs::TS;
@@ -19,7 +20,6 @@ pub use guard::Guarded;
 
 use crate::db::Database;
 use crate::error::{AppError, AppResult};
-use crate::lock::MutexExt;
 
 /// How often an `ok` session is pinged.
 pub const PING_INTERVAL: Duration = Duration::from_secs(10);

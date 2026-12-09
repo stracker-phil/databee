@@ -8,7 +8,7 @@ use tauri::{AppHandle, Emitter, State};
 use ts_rs::TS;
 
 use crate::ipc::HandlerResult;
-use crate::pending::{NoReply, PendingReplies};
+use burrow_core::pending::{NoReply, PendingReplies};
 
 pub const REMOTE_EVENT: &str = "remote";
 

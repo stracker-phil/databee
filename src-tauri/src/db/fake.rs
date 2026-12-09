@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
+use burrow_core::lock::MutexExt;
 
 use super::browse::browse_sql;
 use super::{
@@ -13,7 +14,6 @@ use super::{
     ResultSet, StatementFailure, TableInfo, TableKeys, TableStructure, Write,
 };
 use crate::error::{AppError, AppResult};
-use crate::lock::MutexExt;
 
 /// Answers queries from canned results, matched by a fragment of the SQL text.
 pub struct FakeDatabase {

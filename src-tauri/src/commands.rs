@@ -2,6 +2,8 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
+use burrow_core::log_text::sanitize_log_text;
+
 use crate::error::{AppError, AppResult};
 use crate::folders;
 use crate::launch::LaunchEvent;
@@ -215,16 +217,6 @@ pub fn log_frontend_error(message: String) {
     log::error!(target: "frontend", "{}", sanitize_log_text(&message));
 }
 
-const MAX_LOGGED_BYTES: usize = 4096;
-
-/// Bounds text from the page or another process and escapes line breaks, so it cannot flood the
-/// log or forge log lines.
-pub fn sanitize_log_text(text: &str) -> String {
-    text[..text.floor_char_boundary(MAX_LOGGED_BYTES)]
-        .replace('\n', "\\n")
-        .replace('\r', "\\r")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -248,19 +240,6 @@ mod tests {
         ] {
             assert_eq!(is_web_url(url), allowed, "{url}");
         }
-    }
-
-    #[test]
-    fn logged_text_is_cut_on_a_char_boundary() {
-        let text = format!("{}é", "a".repeat(MAX_LOGGED_BYTES - 1));
-        let cut = sanitize_log_text(&text);
-        assert_eq!(cut, "a".repeat(MAX_LOGGED_BYTES - 1));
-        assert!(sanitize_log_text(&"x".repeat(10_000)).len() <= MAX_LOGGED_BYTES);
-    }
-
-    #[test]
-    fn logged_text_escapes_line_breaks() {
-        assert_eq!(sanitize_log_text("a\nb\rc"), "a\\nb\\rc");
     }
 
     fn with_theme(theme: Theme) -> Settings {

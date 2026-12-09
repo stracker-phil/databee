@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
+use burrow_core::lock::RwLockExt;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -22,7 +23,6 @@ use crate::db::plans::{AppliedBatchInfo, BatchId, PlanId, Plans};
 use crate::db::{BrowsePage, BrowseRequest, CellLimit, Database, ExecuteResponse, Write, browse};
 use crate::error::AppResult;
 use crate::health::{Guarded, SessionHealth};
-use crate::lock::RwLockExt;
 use crate::rules::annotate;
 use crate::rules::effective::{self, RuleSources};
 use crate::schema;

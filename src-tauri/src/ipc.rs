@@ -14,12 +14,12 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use burrow_core::log_text::sanitize_log_text;
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt};
 use tokio::net::unix::OwnedWriteHalf;
 
 use crate::cli::Launch;
-use crate::commands::sanitize_log_text;
 use crate::connection::{ConnectionSpec, Secret, serialize_exposed};
 
 #[derive(Serialize, Deserialize, Clone, Debug)]

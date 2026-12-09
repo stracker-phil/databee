@@ -17,13 +17,13 @@ pub mod windows;
 
 use std::sync::{Arc, Mutex};
 
+use burrow_core::lock::MutexExt;
 use serde::Serialize;
 use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, Wry};
 use ts_rs::TS;
 
 use crate::error::AppResult;
-use crate::lock::MutexExt;
 use hub::{Hub, StageHost, Timeouts};
 use protocol::{MAIN, ScreenRect, register_command, stage_url};
 use settings::{StageSettings, StageStore};

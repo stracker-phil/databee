@@ -1,27 +1,13 @@
 use std::path::Path;
 use std::time::Duration;
 
-use serde::de::DeserializeOwned;
+use burrow_core::lenient::lenient;
 use serde::{Deserialize, Deserializer, Serialize};
 use ts_rs::TS;
 
 use super::json_store::JsonStore;
 use crate::db::CellLimit;
 use crate::error::AppResult;
-
-/// Falls back to the default for a value the field doesn't know (a typo, a retired variant),
-/// so one bad field doesn't quarantine the whole file and lose every other setting.
-fn lenient<'de, D, T>(deserializer: D) -> Result<T, D::Error>
-where
-    D: Deserializer<'de>,
-    T: DeserializeOwned + Default,
-{
-    let raw = serde_json::Value::deserialize(deserializer)?;
-    Ok(serde_json::from_value(raw).unwrap_or_else(|_| {
-        log::warn!("Ignoring an unknown setting value; using the default");
-        T::default()
-    }))
-}
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default, TS)]
 #[ts(export, export_to = "src/api/types.gen.ts")]

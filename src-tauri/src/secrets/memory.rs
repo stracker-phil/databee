@@ -1,10 +1,11 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
+use burrow_core::lock::MutexExt;
+
 use super::SecretStore;
 use crate::connection::Secret;
 use crate::error::AppResult;
-use crate::lock::MutexExt;
 
 /// In-memory store for tests and debug builds.
 #[derive(Default)]

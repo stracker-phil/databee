@@ -8,12 +8,12 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
+use burrow_core::lock::MutexExt;
 use serde::Serialize;
 use ts_rs::TS;
 
 use super::preset;
 use super::types::Preset;
-use crate::lock::MutexExt;
 
 pub const BUILT_IN: &[(&str, &str)] = &[
     (

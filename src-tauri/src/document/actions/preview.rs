@@ -4,6 +4,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use burrow_core::lock::MutexExt;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -11,7 +12,6 @@ use crate::db::ResultSet;
 use crate::db::changes::Plan;
 use crate::db::where_changes::{RowsDelete, RowsUpdate};
 use crate::error::{AppError, AppResult};
-use crate::lock::MutexExt;
 use crate::value::{Provenance, ResultValues, RowKey, Value, row_keys};
 
 #[derive(Serialize, Debug, Clone, PartialEq, TS)]

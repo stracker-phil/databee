@@ -5,6 +5,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
+use burrow_core::lock::MutexExt;
 use sqlx::mysql::{MySqlConnectOptions, MySqlConnection};
 use sqlx::{AssertSqlSafe, ConnectOptions};
 use tokio::sync::{MappedMutexGuard, MutexGuard};
@@ -16,7 +17,6 @@ use super::session_state::{self, SessionState, restore_sql};
 use super::timeouts::connect_within;
 use crate::db::Dialect;
 use crate::error::{AppError, AppResult};
-use crate::lock::MutexExt;
 
 pub struct EditorConnection {
     /// `None` once the session is closed.

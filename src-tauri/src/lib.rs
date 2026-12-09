@@ -18,10 +18,8 @@ mod instance;
 mod ipc;
 mod launch;
 mod lens;
-mod lock;
 mod mcp;
 mod menu;
-mod pending;
 mod query;
 mod reader;
 mod readout;
@@ -49,13 +47,13 @@ mod window;
 
 use std::path::{Path, PathBuf};
 
+use burrow_core::fs::create_private_dir;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy};
 
 use crate::cli::CliOutcome;
 use crate::ipc::IpcMessage;
 use crate::state::AppState;
-use crate::store::json_file::create_private_dir;
 use crate::store::settings::{LogLevel, Settings};
 
 /// Each build is its own app with its own data (docs/adr/0028).

@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use burrow_core::lock::MutexExt;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use ts_rs::TS;
@@ -9,7 +10,6 @@ use ts_rs::TS;
 use crate::bus;
 use crate::connection::{ConnectionSpec, Secret};
 use crate::ipc::{HandlerResult, IpcMessage};
-use crate::lock::MutexExt;
 use crate::remote::{Bridge, RemoteRequest};
 use crate::state::AppState;
 use crate::window;

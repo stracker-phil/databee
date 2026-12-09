@@ -46,8 +46,12 @@ These rules hold everywhere in the code. Keep them when you change things.
 DataBee builds on Burrow, the family's shared code, pinned by one release tag (`v0.8.0`): `@burrow/ui` in
 `package.json` and `burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml`. So far DataBee uses the
 overlay registry (`useOverlay`, `isTopOverlay`, `overlayTakesKeys` in `Modal.tsx`, `MenuPanel.tsx`,
-`ValueCounts.tsx` and `commands/index.ts`), `burrow_tauri::log::after_logging` (`lib.rs`) and
-`burrow_core::fs::write_atomic_keeping_mode` (`rules/commands.rs`); the rest is still DataBee's own code. The
+`ValueCounts.tsx` and `commands/index.ts`), `burrow_tauri::log::after_logging` (`lib.rs`), and from
+`burrow_core`: `lock` (poison-tolerant `MutexExt`, `RwLockExt`), `log_text::sanitize_log_text`, `paths::tilde`,
+`pending::PendingReplies` (`remote::Bridge`, the Stage hub), `lenient::lenient` (`store/settings.rs`),
+`fs::{create_private_dir, write_atomic, write_atomic_keeping_mode}` and `from_burrow_errors!` (`error.rs`);
+the rest is still DataBee's own code. `store/json_file.rs` and `store/json_store.rs` stay DataBee's: Burrow's
+`JsonFile` does not report the name of a file it moved aside, which the recents store shows the page. The
 app keeps its domain, its `AppError`, its schemes and its texts; it adds to a shared piece through one
 wrapper. Burrow's `docs/ui.md` and `docs/crates.md` list what each export does; moving to a newer tag is the
 blueprint's `upgrade` mode.
@@ -136,7 +140,6 @@ src-tauri/                 Rust crate `databee` (lib `databee_lib`)
   src/instance.rs          hand-off to a running instance, instance lock
   src/launch.rs            queue of launch requests + one-shot passwords
   src/remote.rs            requests the page answers (open, command, current), by id with a timeout
-  src/pending.rs           PendingReplies: requests waiting for the reply with their id (remote::Bridge, Stage hub)
   src/deep_link.rs         databee:// links from other apps
   src/mcp/                 `databee mcp`: the read-only MCP server (rmcp, stdio), headless
   src/reader.rs            Reader: read-only data access outside the app (MCP, `databee query`)
@@ -178,7 +181,6 @@ src-tauri/                 Rust crate `databee` (lib `databee_lib`)
   src/menu.rs              native menu, built from the catalog
   src/window/              window theme, hide on close, bring-to-front, the Settings window, the navigation guard
   src/error.rs connection.rs  AppError, ConnectionSpec, Secret
-  src/lock.rs              poison-tolerant std lock access
   presets/                 built-in presets: wordpress, woocommerce, action-scheduler (docs/presets.md)
   tests/                   integration tests of the database layer (Docker, #[ignore]): mysql.rs, changes.rs,
                            sql_mode.rs, health.rs; the others sit next to their module

@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
+use burrow_core::lock::MutexExt;
 
 use crate::connection::{ConnectionSpec, Secret};
 use crate::db::mysql::MySqlSession;
@@ -15,7 +16,6 @@ use crate::db::{
     ResultSet, TableInfo, TableKeys, TableStructure, Write,
 };
 use crate::error::AppResult;
-use crate::lock::MutexExt;
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 const BUILD_RS: &str = include_str!("../build.rs");

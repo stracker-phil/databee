@@ -1,5 +1,9 @@
 use std::time::Duration;
 
+use burrow_core::error::ErrorClass;
+use burrow_core::instance::LaunchError;
+use burrow_core::json_file::SaveError;
+use burrow_core::keybindings::KeyError;
 use serde::{Serialize, Serializer};
 use ts_rs::TS;
 
@@ -213,6 +217,16 @@ impl From<std::io::Error> for AppError {
         AppError::Io(e.to_string())
     }
 }
+
+/// Burrow's errors in DataBee's kinds; the wire format stays DataBee's.
+fn from_burrow(class: ErrorClass, message: String) -> AppError {
+    match class {
+        ErrorClass::InvalidInput | ErrorClass::NotFound => AppError::InvalidInput(message),
+        ErrorClass::Io | ErrorClass::Unavailable | ErrorClass::Internal => AppError::Io(message),
+    }
+}
+
+burrow_core::from_burrow_errors!(AppError, from_burrow; SaveError, KeyError, LaunchError);
 
 const MYSQL_ACCESS_DENIED: &str = "1045";
 const MYSQL_QUERY_INTERRUPTED: &str = "1317";
@@ -594,5 +608,19 @@ mod tests {
         ] {
             assert_eq!(AppError::timeout(duration).to_string(), message);
         }
+    }
+
+    #[test]
+    fn burrow_errors_keep_their_message_and_get_databee_kinds() {
+        let read_only = AppError::from(SaveError::ReadOnly("/tmp/demo/settings.json".into()));
+        let no_command = AppError::from(KeyError::NoCommand);
+
+        assert_eq!(read_only.kind(), ErrorKind::Io);
+        assert_eq!(
+            read_only.to_string(),
+            "File error: /tmp/demo/settings.json is open read-only"
+        );
+        assert_eq!(no_command.kind(), ErrorKind::InvalidInput);
+        assert_eq!(no_command.to_string(), KeyError::NoCommand.to_string());
     }
 }

@@ -9,9 +9,10 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+use burrow_core::lock::MutexExt;
+
 use crate::db::{ColumnEquals, ForeignKey, TableInfo, TableKeys, TableStructure};
 use crate::error::{AppError, AppResult};
-use crate::lock::MutexExt;
 use crate::session::Session;
 
 /// What one database looked like when it was loaded.

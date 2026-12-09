@@ -8,7 +8,7 @@ layer and the Stage hook each have their own page.
 `main.rs` calls `databee_lib::run()` (`lib.rs`):
 
 1. **Config dir.** `config_dir()` resolves `~/Library/Application Support/<identifier>` (no home dir: exit 2)
-   and `create_private_dir` (`store/json_file.rs`) makes it mode 0700. This happens before Tauri starts, because the CLI and the
+   and `burrow_core::fs::create_private_dir` makes it mode 0700. This happens before Tauri starts, because the CLI and the
    socket need the path first. The CLI reads `default_port` with `Settings::peek`, which never quarantines a
    corrupt file.
 2. **CLI.** `cli::parse` returns one of eight outcomes:
@@ -97,8 +97,8 @@ and `capabilities/stage.json` grant both windows their permissions.
 
 `state.rs`. Tauri manages it, and every command receives it as `State<'_, AppState>`. Each store has its own
 mutex inside. Panics unwind ([ADR 0047](adr/0047-panics-unwind-and-background-loops-restart.md)), so a panic while a guard is held poisons a
-`std::sync` lock: code takes these locks with `lock::MutexExt::lock_unpoisoned` and
-`lock::RwLockExt::{read_unpoisoned, write_unpoisoned}` instead of `unwrap()`, and keeps working with the data.
+`std::sync` lock: code takes these locks with `burrow_core::lock::MutexExt::lock_unpoisoned` and
+`burrow_core::lock::RwLockExt::{read_unpoisoned, write_unpoisoned}` instead of `unwrap()`, and keeps working with the data.
 `AppState` holds no module data: per-session data of a module lives in `Session.ext`
 ([ADR 0013](adr/0013-session-extensions.md)). `AppState::rules()` bundles the preset catalog and the projects
 store as the `RuleSources` the rules lens reads; `AppState::rename_connection` renames a connection's slug across
@@ -159,7 +159,7 @@ use the same names in camelCase.
 | `readout/commands.rs` | `readout(sessionId, database)`: the home page of a database (status line, anomalies, recently created rows, watched values, pinned queries, recent objects; each part with its own timeout and error, see [presets.md](presets.md#the-readout)); `remember_object(sessionId, address)`: a row address becomes the newest of the project's recent objects (at most 20); `readout_watch(sessionId, database, source, path)` (watches a cell or a node of its decoded value; returns the `WatchedValue`), `readout_unwatch(sessionId, database, id)`, `readout_watch_label(sessionId, database, id, label)` ([presets.md](presets.md#watched-values)) |
 | `search/commands.rs` | `palette_search(sessionId, database, query)`: the palette's row hits for `#id`, `@name`, `=value` or free text (see [Palette search](architecture.md#palette-search)) |
 | `document/commands.rs` | `document`, `peek`, `table_actions`, `preview_action`, `queue_action_preview` ([Documents](architecture.md#documents)); `watch_start(sessionId, address)` (a watch id), `watch_poll(sessionId, id)` (`WatchPoll { delta, document }`, the document only when something changed), `watch_stop(sessionId, id)`, `compare(sessionId, address)` (`Comparison { left, right, delta }` of a row address with `?compare=`), `snapshot_take(sessionId, address, label)`, `snapshot_list(sessionId, database, address?)`, `snapshot_diff(sessionId, id)` (`SnapshotDiff { snapshot, delta, document }`), `snapshot_delete(id)`; see [Watches and snapshots](#watches-and-snapshots) |
-| `rules/commands.rs` | `presets_list` (every known preset with its source and, for a file that does not load, the error; see [presets.md](presets.md)), `project_update` (applies one `ProjectChange` after checking it against the schema cache, returns the project), `project_accents` (every stored database accent by `<slug>/<database>`, from the projects file only), `project_set_accent(sessionId, database, accent)` (stores or, with `null`, clears the database's accent; returns the stored one; see [presets.md](presets.md#projects)), `project_export` (the project as preset TOML), `project_export_to(sessionId, database, path)` (writes it to a path `choose_save_path` returned, once, through `store::json_file::write_atomic` with mode 0644; any other path is refused); see [presets.md](presets.md#projects); `project_rules`, `rule_draft(sessionId, database, provenance)` and `coverage_preview(sessionId, database, reference, replacing)` for the Project page ([presets.md](presets.md#the-project-page)); `table_rules(sessionId, database, table)` (a `TableProfile`, `rules/profile.rs`: per column its kinds, references and value styles, then the table's meta-key rules, incoming references, entities and actions; for the [Structure view](presets.md#the-structure-view)); `rules_info` (prefixes, applied presets, entities); `reference_coverage(sessionId, database, reference)` (counts for a `ResolvedReference` as `table_references` returned it: total, resolved, NULL or `0`, a sample of unresolved values, `timedOut`; read-only, bounded by the query timeout; see [presets.md](presets.md#coverage)) |
+| `rules/commands.rs` | `presets_list` (every known preset with its source and, for a file that does not load, the error; see [presets.md](presets.md)), `project_update` (applies one `ProjectChange` after checking it against the schema cache, returns the project), `project_accents` (every stored database accent by `<slug>/<database>`, from the projects file only), `project_set_accent(sessionId, database, accent)` (stores or, with `null`, clears the database's accent; returns the stored one; see [presets.md](presets.md#projects)), `project_export` (the project as preset TOML), `project_export_to(sessionId, database, path)` (writes it to a path `choose_save_path` returned, once, through `burrow_core::fs::write_atomic_keeping_mode` (a new file 0644, a replaced one keeps its mode); any other path is refused); see [presets.md](presets.md#projects); `project_rules`, `rule_draft(sessionId, database, provenance)` and `coverage_preview(sessionId, database, reference, replacing)` for the Project page ([presets.md](presets.md#the-project-page)); `table_rules(sessionId, database, table)` (a `TableProfile`, `rules/profile.rs`: per column its kinds, references and value styles, then the table's meta-key rules, incoming references, entities and actions; for the [Structure view](presets.md#the-structure-view)); `rules_info` (prefixes, applied presets, entities); `reference_coverage(sessionId, database, reference)` (counts for a `ResolvedReference` as `table_references` returned it: total, resolved, NULL or `0`, a sample of unresolved values, `timedOut`; read-only, bounded by the query timeout; see [presets.md](presets.md#coverage)) |
 
 `session::open` is the connect service: it peeks the launch password, resolves the password
 (`resolve_password`, in `spawn_blocking` because the Keychain may block on a dialog), opens the connection through
@@ -296,7 +296,7 @@ each subcommand (`subcommand_outcome`).
   `window::bring_to_front` shows, unminimizes and focuses the window (not with `DATABEE_BACKGROUND=1`).
 - The launch `password` is a `Secret`: plain string on the wire (`connection::serialize_exposed`), redacted in
   `IpcMessage`'s derived `Debug`. A malformed message is logged by serde's error category only (its text can
-  quote the input); a failed one-way message's error through `commands::sanitize_log_text`.
+  quote the input); a failed one-way message's error through `burrow_core::log_text::sanitize_log_text`.
 - **Connections:** at most 32 at once (`MAX_CONNECTIONS`); more are closed unread.
 - **Stale sockets:** `bind` removes a leftover socket only when connecting to it is refused; it refuses to
   bind while a listener is alive.
@@ -392,7 +392,7 @@ in the calling process, like `databee mcp`: no Tauri, no window, no instance loc
 
 ### Requests the page answers
 
-`remote.rs`: `Bridge::ask` registers a fresh id in its `pending::PendingReplies` (a map of request ids to
+`remote.rs`: `Bridge::ask` registers a fresh id in its `burrow_core::pending::PendingReplies` (a map of request ids to
 oneshot senders, also used by the Stage hub), emits `remote` with
 `RemoteEvent {id, request: RemoteRequest}` (`open {address, connection}`, `pageCommand {id}`, `current`) and waits
 up to 4 s (below the 5 s IPC client timeout) for `remote_reply(id, result, error)`; a set `error` fails the
@@ -459,9 +459,9 @@ settings, which its async commands run in `spawn_blocking`; the favorites migrat
 `JsonStore::open_with` normalizes the loaded value (settings use it for `Settings::sanitized`). The file
 itself is `JsonFile` (`store/json_file.rs`), which:
 
-- writes pretty-printed JSON to a new temp file with a random name beside the target (`write_atomic`:
-  `create_new`, mode 0600), `sync_all`s it and renames it over the target;
-  on error the temp file is removed. The parent dir is created 0700 with `create_private_dir`;
+- writes pretty-printed JSON through `burrow_core::fs::write_atomic` (a new temp file with a random name
+  beside the target, `create_new`, mode 0600, synced, renamed over the target, then the folder synced; on error
+  the temp file is removed). The parent dir is created 0700 with `burrow_core::fs::create_private_dir`;
 - loads defaults when a file is missing;
 - moves any other file it cannot read or parse (permission denied, invalid UTF-8, invalid JSON) aside to
   `<name>.<UTC yyyymmddTHHMMSS>.corrupt` (with a `-<n>` counter when taken, so earlier backups survive) and
@@ -473,7 +473,7 @@ itself is `JsonFile` (`store/json_file.rs`), which:
 
 | File | Contents |
 |---|---|
-| `settings.json` | `Settings` (camelCase, `#[serde(default)]`). `sanitized()` clamps values on load and on update: font sizes, row limit, timeouts, the live interval (1 to 60 s), ports. `tableLiveCheck` (the live check of table tabs) defaults to on, also for a file written before it existed. Renamed fields use serde aliases. Enum and free-text fields (`theme`, `lightScheme`, `darkScheme`, `fontUi`, `fontMono`, `logLevel`) use `deserialize_with = "lenient"`: an unknown value falls back to that field's default instead of quarantining the file. `sanitized()` also resets unknown accents (including the retired `pink`) to `orange` and unknown scheme ids to the defaults (`ayu-light`, `ayu-mirage`), clamps `rowPadding` to 1..4 and `maxPanes` to 1..3 (default 2), and turns blank font names into `null`. `rowPadding` reads the retired `density` key: `compact` becomes 1, anything else 2. Retired keys without a successor (`inspectorDock`) are ignored on load and dropped on the next save. `SettingsStore::update` returns `(previous, saved)` from one lock. |
+| `settings.json` | `Settings` (camelCase, `#[serde(default)]`). `sanitized()` clamps values on load and on update: font sizes, row limit, timeouts, the live interval (1 to 60 s), ports. `tableLiveCheck` (the live check of table tabs) defaults to on, also for a file written before it existed. Renamed fields use serde aliases. Enum and free-text fields (`theme`, `lightScheme`, `darkScheme`, `fontUi`, `fontMono`, `logLevel`) use `deserialize_with = "lenient"` (`burrow_core::lenient`): an unknown value falls back to that field's default instead of quarantining the file. `sanitized()` also resets unknown accents (including the retired `pink`) to `orange` and unknown scheme ids to the defaults (`ayu-light`, `ayu-mirage`), clamps `rowPadding` to 1..4 and `maxPanes` to 1..3 (default 2), and turns blank font names into `null`. `rowPadding` reads the retired `density` key: `compact` becomes 1, anything else 2. Retired keys without a successor (`inspectorDock`) are ignored on load and dropped on the next save. `SettingsStore::update` returns `(previous, saved)` from one lock. |
 | `keybindings.json` | `{ "commandId": "Mod+Shift+X" \| null }` overrides; `null` unbinds. `keybindings::sanitize` runs on load and in `KeybindingsStore::update`: it drops (and logs) entries whose id is not `[A-Za-z0-9.]+` or whose binding is malformed (unknown modifier, missing or multi-part key). A trailing `++` is the `+` key (`Mod+Shift++`) |
 | `connections.json` | recent connections by identity (`user@host:port/db`), each with its `slug` ([Addresses](#addresses)). `RecentsStore::open` fills a missing slug on load (`open_with`), saved with the next change; `touch` keeps a known connection's slug and gives a new one its default, unique within the file; a named connection that only moved to another port or socket (same name, user, host and database, as after a DDEV or Docker restart) replaces its old entries and keeps the most recent one's slug, so its projects and addresses stay; `rename_slug` validates and refuses a slug another connection has. The file is the only home of a slug, so the cap of 20 (`cap`) drops only the oldest plain entries: never one whose slug the user chose (`slug::is_default` is false) or one that owns projects, snapshots or recent objects (`AppState::touch_connection` passes those slugs); with every entry protected the list grows past 20. Removing a connection (`AppState::remove_connection`) deletes what its slug owns, so a later connection with the same default slug starts clean |
 | `favorites.json` | retired. On startup `AppState::open` runs `saved::migrate::migrate_favorites(config_dir)` once: a query favorite scoped to a server account goes to the project of the most recent saved connection of that account that names a database; a table favorite to the project of its database (a connection to that database first, else any of the account) as `SELECT * FROM <table>`; global favorites and those without a matching saved connection to the global saved queries of `projects.json` (table favorites qualified with their database). The file is then renamed to `favorites.migrated.json`, so the move happens once |
@@ -606,6 +606,10 @@ The optional fields are left out when unset.
 | `invalid_input` | bad arguments, a bad filter, an address that names no row where one is needed; a rule form field (`AppError::InvalidField`, with `field`) |
 | `keychain` | Keychain failures |
 | `io` | file errors |
+
+Burrow's errors (`SaveError`, `KeyError`, `LaunchError`) convert through `from_burrow_errors!` and
+`error::from_burrow`: an `InvalidInput` or `NotFound` class becomes `invalid_input`, every other class `io`, with
+Burrow's text as the message.
 
 ts-rs generates `AppError` and `AppErrorField` from `ErrorJson` and `FieldJson` into `src/api/types.gen.ts`;
 `src/api/types.ts` only re-exports them.

@@ -1,12 +1,12 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, RwLock};
 
+use burrow_core::lock::{MutexExt, RwLockExt};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use super::json_file::JsonFile;
 use crate::error::{AppError, AppResult};
-use crate::lock::{MutexExt, RwLockExt};
 
 /// A JSON file with its parsed value kept in memory. Changes are saved before they are
 /// committed to memory, so a failed save never leaves a change that vanishes on restart.

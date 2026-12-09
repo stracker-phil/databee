@@ -173,10 +173,11 @@ mod tests {
     use std::sync::Mutex;
     use std::time::Duration;
 
+    use burrow_core::lock::MutexExt;
+
     use super::*;
     use crate::db::FakeDatabase;
     use crate::error::ErrorKind;
-    use crate::lock::MutexExt;
     use crate::session::testing::{local_spec, session};
 
     #[tokio::test]

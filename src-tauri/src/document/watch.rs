@@ -5,13 +5,13 @@
 use std::collections::VecDeque;
 use std::sync::Mutex;
 
+use burrow_core::lock::MutexExt;
 use serde::Serialize;
 use ts_rs::TS;
 
 use super::Document;
 use super::diff::{DocDelta, FlatDocument, diff_documents};
 use crate::error::{AppError, AppResult};
-use crate::lock::MutexExt;
 
 /// Watches per session; starting one more ends the oldest.
 pub const MAX_WATCHES: usize = 8;

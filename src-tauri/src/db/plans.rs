@@ -5,13 +5,13 @@ use std::collections::VecDeque;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use burrow_core::lock::MutexExt;
 use serde::Serialize;
 use ts_rs::TS;
 
 use super::Write;
 use super::changes::{Plan, PlannedRow};
 use crate::error::{AppError, AppResult};
-use crate::lock::MutexExt;
 
 pub type PlanId = u64;
 pub type BatchId = u64;

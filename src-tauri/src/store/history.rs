@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use burrow_core::lock::MutexExt;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -11,7 +12,6 @@ use ts_rs::TS;
 
 use super::json_file::JsonFile;
 use crate::error::{AppError, AppResult};
-use crate::lock::MutexExt;
 use crate::supervise::supervise;
 
 /// Across all accounts, not per account.

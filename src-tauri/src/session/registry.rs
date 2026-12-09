@@ -1,12 +1,12 @@
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
+use burrow_core::lock::RwLockExt;
 use tokio::sync::broadcast;
 
 use super::Session;
 use crate::error::{AppError, AppResult};
 use crate::health::HealthEvent;
-use crate::lock::RwLockExt;
 
 /// Health changes queued for the page; a longer burst makes the receiver resend every state.
 const HEALTH_EVENTS: usize = 64;
