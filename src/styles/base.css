@@ -18,13 +18,6 @@ body {
 
 input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
 
-/* ---------- scrollers ---------- */
-/* macOS draws its own overlay scrollbars, only while scrolling, as long as no ::-webkit-scrollbar rule exists
-   (docs/ux.md, Scrollbars). A scroller is its own stacking context: WebKit keeps a nested scroller's bar with
-   its own layers only then, so it never stays behind while an outer box scrolls. Overlays therefore render
-   outside scrollers (menus and modals portal to <body>). */
-.scroller { overflow: auto; isolation: isolate; }
-
 /* ---------- primitives ---------- */
 .btn {
   display: inline-flex; align-items: center; gap: 0.462rem;

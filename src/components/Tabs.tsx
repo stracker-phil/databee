@@ -69,7 +69,7 @@ export function TabBar() {
   };
 
   return (
-    <div className="tabbar" role="tablist" data-stage="tabs" data-stage-label="Tabs" onKeyDown={onKeyDown}>
+    <div className="tabbar scroller scroller--x scroller--bare" role="tablist" data-stage="tabs" data-stage-label="Tabs" onKeyDown={onKeyDown}>
       {tabs.map((t) => (
         <TabItem key={t.id} tab={t} active={t.id === activeTabId} />
       ))}

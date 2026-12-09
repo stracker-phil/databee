@@ -1,5 +1,5 @@
 /* ---------- connect screen ---------- */
-.connect-screen { display: grid; place-items: center; height: 100%; background: var(--window-bg); padding: 3.077rem 1.538rem; overflow: auto; }
+.connect-screen { display: grid; place-items: center; height: 100%; background: var(--window-bg); padding: 3.077rem 1.538rem; }
 .connect-card {
   display: grid; grid-template-columns: minmax(0, 1fr) 23.077rem; width: min(53.846rem, 100%);
   background: var(--control); border: 1px solid var(--field-line); border-radius: 10px; box-shadow: var(--shadow-popover); overflow: hidden;
@@ -7,7 +7,7 @@
 .connect-form { padding: 1.692rem; display: flex; flex-direction: column; gap: 0.923rem; }
 .connect-form h1 { margin: 0; font-size: 1.385rem; letter-spacing: -0.02em; }
 .connect-transport { align-self: flex-start; }
-.recents { background: var(--window-bg); border-left: 1px solid var(--hairline); padding: 1.385rem 0.769rem; overflow: auto; max-height: 40rem; }
+.recents { background: var(--window-bg); border-left: 1px solid var(--hairline); padding: 1.385rem 0.769rem; max-height: 40rem; }
 .recents h2 { margin: 0 0.615rem 0.615rem; font-size: var(--fs-small); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
 .recent { display: flex; align-items: center; gap: 0.615rem; padding: 0.538rem 0.615rem; border-radius: 5px; }
 .recent:hover { background: var(--fill-hover); }
@@ -29,15 +29,15 @@
 .sheet { animation: pop var(--motion-slow) var(--ease-out); }
 .sheet:not(.sheet--bare) { background: var(--control); border: 1px solid var(--field-line); border-radius: 10px; box-shadow: var(--shadow-popover); }
 .sheet:not(.sheet--panel, .sheet--bare) {
-  width: min(33.846rem, calc(100vw - 2.462rem)); max-height: calc(100vh - 4.615rem); overflow: auto;
+  width: min(33.846rem, calc(100vw - 2.462rem)); max-height: calc(100vh - 4.615rem);
   padding: 1.538rem; display: flex; flex-direction: column; gap: 0.923rem;
 }
 .sheet--panel { display: block; overflow: hidden; }
-.sheet.connect-dialog { max-height: calc(100vh - 4.615rem); overflow: auto; display: flex; flex-direction: column; }
+.sheet.connect-dialog { max-height: calc(100vh - 4.615rem); display: flex; flex-direction: column; }
 .sheet.wide { width: min(43.077rem, calc(100vw - 2.462rem)); }
 .action-sheet h2 + .o3 { margin-top: 0.308rem; }
 .action-param { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: 0.615rem; align-items: center; }
-.action-writes { display: flex; flex-direction: column; gap: 0.769rem; max-height: 40vh; overflow: auto; }
+.action-writes { display: flex; flex-direction: column; gap: 0.769rem; max-height: 40vh; }
 .action-writes p { margin: 0; }
 .action-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.231rem 0.615rem; align-items: baseline; }
 .action-row-head { grid-column: 1 / -1; }

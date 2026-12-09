@@ -40,7 +40,7 @@
   border-radius: 10px; background: var(--control); border: 1px solid var(--field-line); box-shadow: var(--shadow-popover); animation: pop var(--motion-fast) var(--ease-out);
 }
 .value-counts-head { padding: 0.154rem 0.462rem; font-size: var(--fs-small); color: var(--text-secondary); }
-.value-counts-list { list-style: none; margin: 0; padding: 0; overflow: auto; }
+.value-counts-list { list-style: none; margin: 0; padding: 0; }
 .value-counts-list li {
   display: flex; align-items: center; gap: 0.769rem; padding: var(--pad) 0.462rem; border-bottom: 1px solid var(--hairline);
   border-radius: 5px; cursor: default; font-size: var(--data-font-size);
@@ -93,7 +93,7 @@
 
 /* ---------- object view ---------- */
 /* The header block, section bands (.sh) and rows (.row, .kv, .hdr) share the row anatomy. */
-.object { flex: 1; min-height: 0; overflow: hidden auto; overflow-anchor: none; padding: 0 1.846rem 3.692rem; background: var(--panel-bg); }
+.object { flex: 1; min-height: 0; overflow-x: hidden; overflow-anchor: none; padding: 0 1.846rem 3.692rem; background: var(--panel-bg); }
 .object-head { display: flex; flex-direction: column; gap: 0.462rem; padding: 1.538rem 0.923rem 1.231rem; border-bottom: 1px solid var(--hairline); }
 .object-title { display: flex; align-items: center; gap: 0.923rem; min-width: 0; }
 .object-title > * { flex: none; }
@@ -157,7 +157,7 @@
    (WideTable), its header with it, below a band that keeps the pane's width. Rows take the column template
    from --cols and are at least as wide as their columns, gaps and insets; the header row
    resolves `ch` in the data font too, so its columns line up. */
-.wide-table { overflow: auto hidden; font-family: var(--font-mono); font-size: var(--data-font-size); }
+.wide-table { font-family: var(--font-mono); font-size: var(--data-font-size); }
 .object .wide-table > .row { grid-template-columns: var(--cols); min-width: calc(var(--cols-sum) + (var(--col-count) - 1) * var(--row-gap) + 2 * var(--row-inset)); }
 .object .wide-table > .row.hdr { font-family: var(--font-mono); font-size: var(--data-font-size); }
 .object .wide-table > .row.hdr > * { font-family: var(--font-ui); font-size: var(--fs-small); }

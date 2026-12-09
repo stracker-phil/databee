@@ -1,6 +1,6 @@
 /* ---------- readout ---------- */
 /* A header block, then section bands as in the object view; tables align their columns with subgrid. */
-.readout { flex: 1; min-height: 0; overflow: auto; padding: 0 1.846rem 3.692rem; background: var(--panel-bg); }
+.readout { flex: 1; min-height: 0; padding: 0 1.846rem 3.692rem; background: var(--panel-bg); }
 .readout-head { display: flex; flex-direction: column; gap: 0.462rem; padding: 1.538rem 0.923rem 0.308rem; }
 .readout-title { margin: 0; font-family: var(--font-mono); font-size: var(--fs-large); font-weight: 600; color: var(--text); }
 .readout-meta { color: var(--text-secondary); font-family: var(--font-mono); font-size: var(--fs-small); }

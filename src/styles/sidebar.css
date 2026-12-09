@@ -7,7 +7,7 @@
 .sidebar-filter input { font-size: var(--fs-small); }
 .sidebar-caption { padding: 0.154rem 1.231rem 0.308rem; font-size: var(--fs-small); color: var(--text-muted); }
 .sidebar-head .sidebar-caption { flex: 1; padding: 0 0.308rem; }
-.sidebar-body { flex: 1; overflow: auto; padding: 0 0 0.769rem; }
+.sidebar-body { flex: 1; padding: 0 0 0.769rem; }
 /* Sidebar items share the row anatomy: --pad around a 20px line, 8px inset, 5px radius (docs/ux.md). */
 .si {
   display: flex; align-items: center; gap: 0.462rem; margin: 0 8px; padding: var(--pad) 8px; line-height: 20px;

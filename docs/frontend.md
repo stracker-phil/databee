@@ -1221,7 +1221,7 @@ and DataBee's rule restates a property where Burrow's would change its look (a f
 size). `html` keeps `line-height: normal` and synthesized italics against Burrow's `:root`. The palette dialog
 is `.command-palette`, since Burrow's `.palette` is its full-window overlay.
 
-`base.css` (scrollers, primitives), `layout.css`, `sidebar.css`, `tabs.css` (tabs, query tab), `grid.css`
+`base.css` (primitives), `layout.css`, `sidebar.css`, `tabs.css` (tabs, query tab), `grid.css`
 (grid, table tab, splitter, value column, status bar), `dialogs.css` (connect screen, dialogs, the switch, the Appearance previews),
 `menus.css` (the mono menu's size, pop-up buttons, the toast stack's place, keyframes), `values.css` (value tree, values), `object.css`
 (column stack, trail, value counts, peek, summary line, shortcut overview, object view), `project.css`,
@@ -1235,9 +1235,12 @@ are no CSS modules. Icons come from `lucide-react`. Token names, values and role
   `.btn--tiny`, `.icon-btn--tiny`, `.input--mono`, `.popup-button--plain`, `.toast--error`, `.toast__title`), a
   state an attribute (`aria-selected` on tabs and palette rows, `data-active` and `data-quiet` on panes,
   `data-recording` and `data-unbound` on Burrow's shortcut recorder), never a bare class.
-- **Scroll boxes.** Every element that scrolls carries the `.scroller` class next to its own (e.g.
-  `className="value-body scroller"`; `Modal` adds it to every sheet). Scrollbars are macOS's overlay bars;
-  never add a `::-webkit-scrollbar` rule ([ADR 0032](adr/0032-native-overlay-scrollbars.md), ux.md Scrollbars).
+- **Scroll boxes.** Every element that scrolls carries Burrow's `.scroller` class next to its own (e.g.
+  `className="value-body scroller"`; Burrow's `Modal` adds it to every sheet), with `.scroller--x` for
+  sideways only and `.scroller--bare` for no bar (the tab bar). No selector of DataBee's sets `overflow: auto |
+  scroll` or `scrollbar-width`; `styles/scroll.test.ts` holds every stylesheet to Burrow's `scrollRuleProblems`.
+  Scrollbars are macOS's overlay bars; never add a `::-webkit-scrollbar` rule
+  ([ADR 0032](adr/0032-native-overlay-scrollbars.md), ux.md Scrollbars).
 - **Color schemes.** A scheme file sets every scheme token under `[data-scheme="<id>"]`: surfaces, text,
   hairlines, shadows, the scrim, the status text colors (`--danger-text`, `--positive-text`, `--warning-text`),
   the accent hues `--accent-hue-*`, the value-style colors `--style-*` and the CodeMirror colors `--code-*`.

@@ -2,7 +2,7 @@
 /* One header row, then the overview (bands "Your changes" and "Problems", one sentence-like row each) or every
    rule: a filter and a band per table with its rules as in the object view; read-only rows in --text-secondary, switched
    off ones struck. The rule forms open in a palette-styled sheet (.rule-sheet). */
-.project { flex: 1; min-height: 0; overflow: auto; padding: 0 1.846rem 3.692rem; background: var(--panel-bg); }
+.project { flex: 1; min-height: 0; padding: 0 1.846rem 3.692rem; background: var(--panel-bg); }
 .project section { display: flex; flex-direction: column; }
 :is(.project, .rule-sheet) .act { color: var(--accent-text); white-space: nowrap; }
 :is(.project, .rule-sheet) .act:hover:not(:disabled) { color: var(--text); }

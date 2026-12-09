@@ -523,12 +523,14 @@ value, else the current address. The Hover column is what the status bar shows.
 - **Scrollbars:** none styled ([ADR 0032](adr/0032-native-overlay-scrollbars.md)). Every scroll box keeps
   macOS's overlay scrollbars, shown only while scrolling (with "Show scroll bars: Automatically"); no
   `::-webkit-scrollbar` rule exists, because one makes WebKit draw a permanent bar. A bar takes no room, so
-  nothing reserves a gutter and content never shifts when it starts to scroll. Every scroll box carries the
-  `.scroller` class (`base.css`, scrollers): `overflow: auto` (a box narrows it, e.g. `.object` scrolls only
-  down) and its own stacking context (`isolation: isolate`), because WebKit keeps a nested scroller's bar with
-  its own layers only then; overlays therefore never render inside one (menus and `Modal` portal to `body`).
-  The tab bar scrolls sideways without a bar (`scrollbar-width: none`). A scroll box starts below its title
-  row, never under the traffic lights.
+  nothing reserves a gutter and content never shifts when it starts to scroll. Every scroll box carries
+  Burrow's `.scroller` class: `overflow: auto` (a box narrows it with `overflow-x: hidden`, e.g. `.object`
+  scrolls only down) and its own stacking context (`isolation: isolate`), because WebKit keeps a nested
+  scroller's bar with its own layers only then; overlays therefore never render inside one (menus and `Modal`
+  portal to `body`). `.scroller--x` scrolls sideways only (`.wide-table`); the tab bar adds `.scroller--bare`
+  and scrolls sideways without a bar. No other selector sets `overflow: auto | scroll` or `scrollbar-width`
+  (`styles/scroll.test.ts`, Burrow's `scrollRuleProblems`). A scroll box starts below its title row, never
+  under the traffic lights.
 - **Wide tables:** document tables of related rows, events and changes scroll sideways in their own box with
   their header (`WideTable.tsx`, `.wide-table`); only that box scrolls, never the pane. A primary-key first
   column stays pinned on the opaque row background and carries the change mark (`.wide-table.pinned`,

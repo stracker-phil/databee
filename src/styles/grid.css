@@ -2,7 +2,7 @@
 /* Row anatomy (docs/ux.md): a --hairline hairline under every row, --fill-hover on the hovered row, --value-hover on
    the hovered value, no row numbers. Kinds show through alignment and opacity, never color. */
 .grid {
-  flex: 1; overflow: auto; min-height: 0; background: var(--panel-bg);
+  flex: 1; min-height: 0; background: var(--panel-bg);
   font-family: var(--font-mono); font-size: var(--data-font-size);
 }
 .grid-inner { position: relative; }
@@ -68,7 +68,7 @@
 .filter-mode-sizer { visibility: hidden; }
 .filter-mode-sizer::before { content: attr(data-label); }
 .filter-mode:hover { background: var(--fill-hover); color: var(--text); }
-.structure { container: structure / inline-size; overflow: auto; padding: 1.077rem 1.385rem 1.846rem; display: flex; flex-direction: column; gap: 1.385rem; user-select: text; }
+.structure { container: structure / inline-size; padding: 1.077rem 1.385rem 1.846rem; display: flex; flex-direction: column; gap: 1.385rem; user-select: text; }
 .structure h3 { margin: 0 0 0.462rem; font-size: var(--fs-small); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
 .structure table { border-collapse: collapse; width: 100%; }
 .structure th, .structure td { text-align: left; padding: 0.308rem 0.769rem 0.308rem 0; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
@@ -137,7 +137,7 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; user-select:
 .value-head { display: flex; align-items: center; gap: 0.462rem; padding: 0.615rem 0.769rem; border-bottom: 1px solid var(--hairline); }
 .value-head .tn { color: var(--text-secondary); font-family: var(--font-mono); font-size: var(--data-font-size); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .value-head .key { color: var(--accent-text); font-family: var(--font-mono); font-size: var(--data-font-size); white-space: nowrap; }
-.value-body { flex: 1; overflow: auto; padding: 0.769rem; }
+.value-body { flex: 1; padding: 0.769rem; }
 .value-body pre { margin: 0; font-family: var(--font-mono); font-size: var(--data-font-size); white-space: pre-wrap; word-break: break-word; user-select: text; }
 .value-body .hint { margin-top: 8px; }
 .tab-columns { flex: 1; min-height: 0; display: flex; }
