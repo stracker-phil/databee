@@ -34,7 +34,7 @@ function PromptDialog({ title, value, onSubmit }: { title: string; value: string
         <input className="input" autoFocus aria-label={title} value={text} onChange={(e) => setText(e.target.value)} />
         <div className="actions">
           <button data-stage="dialog:cancel" type="button" className="btn" onClick={close}>Cancel</button>
-          <button data-stage="dialog:confirm" type="submit" className="btn btn-primary" disabled={!text.trim()}>Save</button>
+          <button data-stage="dialog:confirm" type="submit" className="btn btn--primary" disabled={!text.trim()}>Save</button>
         </div>
       </form>
     </Modal>
@@ -84,7 +84,7 @@ function PinDialog({ title, pin, onSubmit }: { title: string; pin: Home | null; 
         </div>
         <div className="actions">
           <button data-stage="dialog:cancel" type="button" className="btn" onClick={close}>Cancel</button>
-          <button data-stage="dialog:confirm" type="submit" className="btn btn-primary">Save</button>
+          <button data-stage="dialog:confirm" type="submit" className="btn btn--primary">Save</button>
         </div>
       </form>
     </Modal>
@@ -135,7 +135,7 @@ function PasswordDialog({
         </label>
         <div className="actions">
           <button data-stage="dialog:cancel" type="button" className="btn" onClick={close}>Cancel</button>
-          <button data-stage="dialog:confirm" type="submit" className="btn btn-primary" disabled={busy}>
+          <button data-stage="dialog:confirm" type="submit" className="btn btn--primary" disabled={busy}>
             {busy ? "Connecting…" : "Connect"}
           </button>
         </div>
@@ -157,7 +157,7 @@ function InsertField({ column, mode, value, onChange }: { column: ColumnInfo; mo
       <div className="insert-field">
         <input
           id={id}
-          className="input mono"
+          className="input input--mono"
           placeholder={mode === "null" ? "NULL" : mode === "default" ? (column.default ?? "default") : ""}
           value={mode === "value" ? value : ""}
           onChange={(e) => onChange("value", e.target.value)}
@@ -209,7 +209,7 @@ function InsertRowDialog({ database, table, columns }: { database: string; table
         </div>
         <div className="actions">
           <button data-stage="dialog:cancel" type="button" className="btn" onClick={close}>Cancel</button>
-          <button data-stage="dialog:confirm" type="submit" className="btn btn-primary">Queue insert</button>
+          <button data-stage="dialog:confirm" type="submit" className="btn btn--primary">Queue insert</button>
         </div>
       </form>
     </Modal>

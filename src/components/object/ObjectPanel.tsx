@@ -46,7 +46,7 @@ function Column({ tab, column, index, shown, share, beside, canMaximize }: Colum
   const pane = useMemo(() => (canMaximize ? { tabId: tab.id, index, maximized } : null), [canMaximize, tab.id, index, maximized]);
   const active = index === tab.active;
   const quiet = beside && !active;
-  const classes = ["column", active && beside ? "active" : "", quiet ? "quiet" : "", column.kind === "value" ? "value-column" : ""].filter(Boolean).join(" ");
+  const classes = column.kind === "value" ? "column value-column" : "column";
   const label = columnLabel(column);
   return (
     <ColumnContext.Provider value={place}>
@@ -54,6 +54,8 @@ function Column({ tab, column, index, shown, share, beside, canMaximize }: Colum
         <QuietPaneContext.Provider value={quiet}>
           <section
             className={classes}
+            data-active={(active && beside) || undefined}
+            data-quiet={quiet || undefined}
             style={{ flexGrow: share, minWidth: beside ? MIN_PANE_WIDTH : undefined }}
             aria-label={label}
             aria-current={active ? "true" : undefined}

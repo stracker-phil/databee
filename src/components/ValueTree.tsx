@@ -24,17 +24,17 @@ function LeafEditor({ node, onSave, onCancel }: { node: ValueNode; onSave: (v: N
   if (node.kind === "bool") {
     return (
       <span className="tree-edit">
-        <button className="btn tiny" onClick={() => onSave({ kind: "bool", text: node.text !== "true" })}>
+        <button className="btn btn--tiny" onClick={() => onSave({ kind: "bool", text: node.text !== "true" })}>
           set {node.text === "true" ? "false" : "true"}
         </button>
-        <button className="btn tiny" onClick={onCancel}>cancel</button>
+        <button className="btn btn--tiny" onClick={onCancel}>cancel</button>
       </span>
     );
   }
   return (
     <span className="tree-edit">
       <input
-        className="input mono tiny"
+        className="input input--mono input--tiny"
         autoFocus
         aria-label="New value"
         value={text}
@@ -45,7 +45,7 @@ function LeafEditor({ node, onSave, onCancel }: { node: ValueNode; onSave: (v: N
           if (e.key === "Escape") onCancel();
         }}
       />
-      <button className="btn tiny" onClick={() => onSave({ kind: "null" })} data-tooltip="Set to null">null</button>
+      <button className="btn btn--tiny" onClick={() => onSave({ kind: "null" })} data-tooltip="Set to null">null</button>
     </span>
   );
 }

@@ -168,46 +168,46 @@ describe("column stack", () => {
 
     it("marks the active pane and quiets the pane beside it", async () => {
       await drilled();
-      expect(userColumn()).toHaveClass("active");
-      expect(userColumn()).not.toHaveClass("quiet");
-      expect(orderColumn()).toHaveClass("quiet");
-      expect(orderColumn()).not.toHaveClass("active");
+      expect(userColumn()).toHaveAttribute("data-active");
+      expect(userColumn()).not.toHaveAttribute("data-quiet");
+      expect(orderColumn()).toHaveAttribute("data-quiet");
+      expect(orderColumn()).not.toHaveAttribute("data-active");
     });
 
-    it("moves the quiet class when the other pane is activated by the mouse", async () => {
+    it("moves the quiet mark when the other pane is activated by the mouse", async () => {
       await drilled();
       fireEvent.mouseDown(within(orderColumn()).getByText("wc-processing"));
-      expect(orderColumn()).toHaveClass("active");
-      expect(orderColumn()).not.toHaveClass("quiet");
-      expect(userColumn()).toHaveClass("quiet");
-      expect(userColumn()).not.toHaveClass("active");
+      expect(orderColumn()).toHaveAttribute("data-active");
+      expect(orderColumn()).not.toHaveAttribute("data-quiet");
+      expect(userColumn()).toHaveAttribute("data-quiet");
+      expect(userColumn()).not.toHaveAttribute("data-active");
     });
 
-    it("moves the quiet class when the active pane changes with h", async () => {
+    it("moves the quiet mark when the active pane changes with h", async () => {
       await drilled();
       await userEvent.keyboard("h");
-      expect(orderColumn()).not.toHaveClass("quiet");
-      expect(userColumn()).toHaveClass("quiet");
+      expect(orderColumn()).not.toHaveAttribute("data-quiet");
+      expect(userColumn()).toHaveAttribute("data-quiet");
     });
 
     it("neither marks nor quiets a single column", async () => {
       await openOrder();
-      expect(orderColumn()).not.toHaveClass("active");
-      expect(orderColumn()).not.toHaveClass("quiet");
+      expect(orderColumn()).not.toHaveAttribute("data-active");
+      expect(orderColumn()).not.toHaveAttribute("data-quiet");
     });
 
     it("neither marks nor quiets the only pane shown when one pane is allowed", async () => {
       connectWithMaxPanes(mocked, 1);
       await drilled();
-      expect(userColumn()).not.toHaveClass("active");
-      expect(userColumn()).not.toHaveClass("quiet");
+      expect(userColumn()).not.toHaveAttribute("data-active");
+      expect(userColumn()).not.toHaveAttribute("data-quiet");
     });
 
     it("neither marks nor quiets a maximized pane", async () => {
       await drilled();
       act(() => useStore.getState().toggleMaximized(activeObject().id));
-      expect(userColumn()).not.toHaveClass("active");
-      expect(userColumn()).not.toHaveClass("quiet");
+      expect(userColumn()).not.toHaveAttribute("data-active");
+      expect(userColumn()).not.toHaveAttribute("data-quiet");
     });
   });
 

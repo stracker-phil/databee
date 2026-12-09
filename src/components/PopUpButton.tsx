@@ -43,7 +43,7 @@ export function PopUpButton<T extends string>(props: Props<T>) {
 
   const entry = (o: PopUpOption<T>): PanelEntry => ({ label: o.label, checked: o.value === value, onChoose: () => o.value !== value && onChange(o.value) });
   const entries = options.flatMap((o): PanelEntry[] => (isGroup(o) ? [{ caption: o.caption }, ...o.options.map(entry)] : [entry(o)]));
-  const classes = ["popup-button", plain ? "plain" : "", mono ? "mono" : "", className ?? ""].filter(Boolean).join(" ");
+  const classes = ["popup-button", plain ? "popup-button--plain" : "", mono ? "popup-button--mono" : "", className ?? ""].filter(Boolean).join(" ");
 
   return (
     <>

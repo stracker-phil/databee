@@ -92,7 +92,7 @@ function ColumnCrumb({ crumb, index, active, hidden, onShow }: { crumb: Crumb; i
       onClick={onShow}
     >
       <span className="trail-name">{name}</span>
-      {key !== null && <span className={active ? "trail-key active" : "trail-key"}> #{key}</span>}
+      {key !== null && <span className="trail-key" data-active={active || undefined}> #{key}</span>}
     </button>
   );
 }

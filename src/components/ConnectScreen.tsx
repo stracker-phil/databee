@@ -149,7 +149,7 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
         {form.useSocket ? (
           <label className="field">
             <span>Socket path</span>
-            <input data-stage="connect:socket-path" className="input mono" value={form.socket} onChange={(e) => set("socket", e.target.value)} placeholder="/tmp/mysql.sock" />
+            <input data-stage="connect:socket-path" className="input input--mono" value={form.socket} onChange={(e) => set("socket", e.target.value)} placeholder="/tmp/mysql.sock" />
           </label>
         ) : (
           <div className="field-row">
@@ -181,7 +181,7 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
           <input type="checkbox" checked={form.savePassword} onChange={(e) => set("savePassword", e.target.checked)} />
           Save password in Keychain
         </label>
-        <button data-stage="connect:connect" type="submit" className="btn btn-primary" disabled={busy} style={{ alignSelf: "flex-end", height: "2.154rem", padding: "0 16px" }}>
+        <button data-stage="connect:connect" type="submit" className="btn btn--primary" disabled={busy} style={{ alignSelf: "flex-end", height: "2.154rem", padding: "0 16px" }}>
           {busy ? "Connecting…" : "Connect"}
         </button>
       </form>

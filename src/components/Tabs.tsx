@@ -26,7 +26,8 @@ function TabItem({ tab, active }: { tab: Tab; active: boolean }) {
       data-stage-label={tab.title}
       data-stage-list="tabs"
       aria-selected={active}
-      className={`tab${active ? " active" : ""}${preview ? " preview" : ""}`}
+      className="tab"
+      data-preview={preview || undefined}
       onMouseDown={(e) => e.button === 0 && activateTab(tab.id)}
       onDoubleClick={() => pinTab(tab.id)}
       onAuxClick={(e) => e.button === 1 && closeTab(tab.id)}

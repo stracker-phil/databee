@@ -144,7 +144,7 @@ Derived design tokens in `src/styles/theme.css`, the same for every scheme:
 | `--fs-small`, `--fs-base`, `--fs-large` | 11.5, 13 and 17px in rem | see type |
 | `--font-ui`, `--font-mono` | Geist, JetBrains Mono | bundled defaults; Settings accepts any installed family |
 
-`--cell`, `--sel`, `--value-hover` and `--lit-solid` are derived again inside `.column.quiet` (`:root, .column.quiet`), so
+`--cell`, `--sel`, `--value-hover` and `--lit-solid` are derived again inside a quiet pane (`:root, .column[data-quiet]`), so
 a quiet pane's come from its `--accent-quiet` and `--bg-quiet`. Layout tokens in the same `:root`, in rem
 (px at the default UI size): `--radius-sm` 6px (buttons, fields, segmented controls, inline panels), `--radius`
 9px, `--radius-lg` 12px, `--sidebar-width` 250px, `--toolbar-height` 44px; `--font-ui-bundled` /
@@ -454,7 +454,7 @@ value, else the current address. The Hover column is what the status bar shows.
 - **Pending marks:** in a table tab, a row a pending plan deletes is struck through in `--danger-text` on a light
   red tint; a row it duplicates carries a 3px `--text-muted` bar; a cell it sets an accent underline. The row's tooltip
   lists the plans. The marks go away when the plan is applied or discarded. The red is change state (the
-  user's own queued write, like `.btn-danger`), not a value colored by its content, so it is not a value style.
+  user's own queued write, like `.btn--danger`), not a value colored by its content, so it is not a value style.
 
 ## Layout
 

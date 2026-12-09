@@ -63,7 +63,7 @@
 
 /* Derived from the accent wherever it is set: a quiet pane sets its own, an element with `data-accent` (the
    Settings window) its own accent. */
-:root, .column.quiet, [data-accent] {
+:root, .column[data-quiet], [data-accent] {
   --cell: color-mix(in srgb, var(--accent) 24%, transparent);
   --sel: color-mix(in srgb, var(--accent) 20%, transparent);
   --value-hover: color-mix(in srgb, var(--accent) 8%, transparent);
@@ -72,7 +72,7 @@
   --accent-text: oklch(from var(--accent) min(l, var(--accent-text-max-l)) c h);
   --focus-ring-color: var(--accent);
 }
-/* A pane beside the active one (.column.quiet): its accent toward graphite. */
+/* A pane beside the active one (.column[data-quiet]): its accent toward graphite. */
 :root, [data-accent] { --accent-quiet: color-mix(in oklab, var(--accent) 45%, var(--accent-hue-graphite)); }
 
 [data-accent="orange"] { --accent: var(--accent-hue-orange); }

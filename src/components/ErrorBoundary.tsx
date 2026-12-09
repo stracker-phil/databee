@@ -24,7 +24,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
         <p className="muted">The error was written to the log. Your connections are still open.</p>
         <pre>{this.state.error.message}</pre>
         <div style={{ display: "flex", gap: 8 }}>
-          <button className="btn btn-primary" onClick={() => this.setState({ error: null })}>
+          <button className="btn btn--primary" onClick={() => this.setState({ error: null })}>
             Try again
           </button>
           <button className="btn" onClick={() => void api.openLogFolder()}>

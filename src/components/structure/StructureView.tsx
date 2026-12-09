@@ -116,7 +116,7 @@ function ColumnRow({ column, coverage, ctx, onMenu, onOpenTable }: RowProps) {
         {column.styles.map((s) => columnStyleItem(s, ctx))}
       </span>
       <span className="col-menu" role="cell">
-        <button className="icon-btn tiny" aria-label={`Column menu ${info.name}`} onClick={(e) => onMenu({ x: e.clientX, y: e.clientY }, info.name)}>
+        <button className="icon-btn icon-btn--tiny" aria-label={`Column menu ${info.name}`} onClick={(e) => onMenu({ x: e.clientX, y: e.clientY }, info.name)}>
           <MoreHorizontal size="0.923rem" />
         </button>
       </span>

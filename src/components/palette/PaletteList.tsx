@@ -91,7 +91,6 @@ export function PaletteList({ items, active, activeRef, empty, onHover, onChoose
               role="option"
               aria-selected={i === active}
               aria-label={it.hit ? it.title : undefined}
-              className={i === active ? "active" : ""}
               onMouseEnter={() => onHover(i)}
               onClick={(e) => onChoose(i, e.metaKey)}
             >

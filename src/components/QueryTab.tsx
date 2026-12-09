@@ -202,7 +202,7 @@ export function QueryTab({ tab }: { tab: QueryTabState }) {
           <>
             <button
               data-stage="query:run"
-              className="btn btn-primary"
+              className="btn btn--primary"
               disabled={!tab.sql.trim()}
               onClick={() => run(viewRef.current ? currentStatement(viewRef.current) : tab.sql)}
             >

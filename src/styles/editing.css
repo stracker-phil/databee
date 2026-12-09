@@ -1,7 +1,7 @@
 /* ---------- editing ---------- */
 
-.btn.tiny { height: 1.692rem; padding: 0 0.615rem; font-size: 0.885rem; }
-.input.tiny { height: 1.692rem; width: 16.923rem; }
+.btn--tiny { height: 1.692rem; padding: 0 0.615rem; font-size: 0.885rem; }
+.input--tiny { height: 1.692rem; width: 16.923rem; }
 .tree-edit { display: inline-flex; gap: 0.308rem; align-items: center; }
 .vt-edit { border: none; background: none; color: var(--text-muted); opacity: 0; padding: 0 2px; }
 .vt-line:hover .vt-edit { opacity: 1; }

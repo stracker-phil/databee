@@ -11,9 +11,9 @@
 .tab:hover { color: var(--text); }
 .tab .title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab .close { opacity: 0; width: 1.385rem; height: 1.385rem; }
-.tab:hover .close, .tab.active .close { opacity: 1; }
-.tab.active { background: var(--panel-bg); color: var(--text); }
-.tab.preview .title { font-style: italic; }
+.tab:hover .close, .tab[aria-selected="true"] .close { opacity: 1; }
+.tab[aria-selected="true"] { background: var(--panel-bg); color: var(--text); }
+.tab[data-preview] .title { font-style: italic; }
 .tab-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tab-content[hidden] { display: none; }
 .tabbar .new-tab { align-self: center; margin-left: 0.308rem; width: 1.692rem; height: 1.692rem; }

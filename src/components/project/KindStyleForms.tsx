@@ -25,7 +25,7 @@ function useSave(ctx: ProjectContext) {
 function ScopeFields({ scope, error, onChange }: { scope: ScopeDraft; error: FieldError | null; onChange: (scope: ScopeDraft) => void }) {
   const field = (key: keyof ScopeDraft, label: string, placeholder: string) => (
     <Labeled label={label}>
-      <input className="input mono" aria-label={label} data-stage={`project:form:${key}`} placeholder={placeholder} value={scope[key]} onChange={(e) => onChange({ ...scope, [key]: e.target.value })} />
+      <input className="input input--mono" aria-label={label} data-stage={`project:form:${key}`} placeholder={placeholder} value={scope[key]} onChange={(e) => onChange({ ...scope, [key]: e.target.value })} />
       <FieldMessage error={error} field={key} />
     </Labeled>
   );
@@ -56,7 +56,7 @@ export function KindForm({ form, ctx }: { form: KForm; ctx: ProjectContext }) {
             <PopUpButton className="input" mono aria-label="Zone" data-stage="project:form:zone" value={form.zone} options={ZONES.map((v) => ({ value: v, label: v }))} onChange={(v) => update({ zone: v })} />
           )}
           {form.kind === "money" && (
-            <input className="input mono" aria-label="Currency from" data-stage="project:form:currency" placeholder="currency from (columns or meta keys)" value={form.currency} onChange={(e) => update({ currency: e.target.value })} />
+            <input className="input input--mono" aria-label="Currency from" data-stage="project:form:currency" placeholder="currency from (columns or meta keys)" value={form.currency} onChange={(e) => update({ currency: e.target.value })} />
           )}
         </span>
       </Labeled>
@@ -87,7 +87,7 @@ export function StyleForm({ form, ctx }: { form: SForm; ctx: ProjectContext }) {
       <Labeled label="match">
         <span className="picker">
           <PopUpButton className="input" mono aria-label="Match" data-stage="project:form:match" value={form.match} options={STYLE_MATCHES.map((v) => ({ value: v, label: v }))} onChange={(v) => update({ match: v })} />
-          <input className="input mono" aria-label="Value" data-stage="project:form:value" value={form.value} onChange={(e) => update({ value: e.target.value })} />
+          <input className="input input--mono" aria-label="Value" data-stage="project:form:value" value={form.value} onChange={(e) => update({ value: e.target.value })} />
         </span>
         <FieldMessage error={error} field="value" />
       </Labeled>

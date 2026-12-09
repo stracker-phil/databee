@@ -19,7 +19,7 @@ function ParamField({ param, value, onChange }: { param: ActionParam; value: str
   return (
     <label className="action-param">
       <span className="mono o2">{param.name}</span>
-      <input className="input mono" list={param.choices.length > 0 ? listId : undefined} value={value} onChange={(e) => onChange(e.target.value)} />
+      <input className="input input--mono" list={param.choices.length > 0 ? listId : undefined} value={value} onChange={(e) => onChange(e.target.value)} />
       {param.choices.length > 0 && (
         <datalist id={listId}>
           {param.choices.map((choice) => (
@@ -121,7 +121,7 @@ export function ActionSheet({ address, action }: { address: Address; action: Obj
           <button data-stage="dialog:cancel" type="button" className="btn" onClick={close}>
             Cancel
           </button>
-          <button data-stage="dialog:confirm" type="submit" className="btn btn-primary" disabled={!preview}>
+          <button data-stage="dialog:confirm" type="submit" className="btn btn--primary" disabled={!preview}>
             Queue change
           </button>
         </div>

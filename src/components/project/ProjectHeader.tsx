@@ -21,7 +21,7 @@ function PrefixField({ ctx }: { ctx: ProjectContext }) {
       </label>
       <input
         id="project-prefix"
-        className="input mono"
+        className="input input--mono"
         data-stage="project:prefix"
         data-stage-label="Prefix"
         value={text}

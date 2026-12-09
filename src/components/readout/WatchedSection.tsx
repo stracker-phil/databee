@@ -32,7 +32,7 @@ function LabelField({ line, onRename, onDone }: { line: WatchedLine; onRename: (
   };
   return (
     <input
-      className="input mono tiny"
+      className="input input--mono input--tiny"
       autoFocus
       aria-label={`Label of ${watchedSource(line)}`}
       placeholder={line.labelled ? undefined : line.label}

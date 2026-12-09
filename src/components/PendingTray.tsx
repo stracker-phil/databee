@@ -37,7 +37,7 @@ export function PendingTray() {
         {pending.length > 0 && (
           <>
             <button data-stage="tray:discard" className="btn" onClick={() => void discardAll()}>Discard all</button>
-            <button ref={applyRef} data-stage="tray:apply" className="btn btn-primary" disabled={applying} aria-busy={applying} onClick={() => void applyChanges()}>
+            <button ref={applyRef} data-stage="tray:apply" className="btn btn--primary" disabled={applying} aria-busy={applying} onClick={() => void applyChanges()}>
               {applying && <Loader2 size="0.923rem" className="spin" />} Apply (⌘S)
             </button>
           </>
@@ -48,12 +48,12 @@ export function PendingTray() {
           {pending.map((p) => (
             <li key={p.id}>
               <div className="tray-row">
-                <button className="icon-btn tiny" aria-label="Show SQL" onClick={() => setOpen((o) => ({ ...o, [p.id]: !o[p.id] }))}>
+                <button className="icon-btn icon-btn--tiny" aria-label="Show SQL" onClick={() => setOpen((o) => ({ ...o, [p.id]: !o[p.id] }))}>
                   {open[p.id] ? <ChevronDown size="0.846rem" /> : <ChevronRight size="0.846rem" />}
                 </button>
                 <span className="grow-text">{p.description}</span>
                 {!p.canUndo && <span className="badge" data-tooltip="No automatic undo">no undo</span>}
-                <button className="icon-btn tiny" aria-label={`Discard ${p.description}`} onClick={() => void discardChange(p.id)}>
+                <button className="icon-btn icon-btn--tiny" aria-label={`Discard ${p.description}`} onClick={() => void discardChange(p.id)}>
                   <X size="0.846rem" />
                 </button>
               </div>

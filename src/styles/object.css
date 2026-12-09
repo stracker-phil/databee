@@ -7,9 +7,9 @@
 .stack { flex: 1; min-height: 0; display: flex; overflow: hidden; background: var(--panel-bg); }
 .stack > .column { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; outline: none; }
 .stack > .splitter { flex: none; }
-.stack > .column.active::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--accent); z-index: 1; pointer-events: none; }
-.stack > .column.quiet { --accent: var(--accent-quiet); --panel-bg: var(--bg-quiet); background: var(--panel-bg); }
-.stack > .column.quiet > * { opacity: 0.85; }
+.stack > .column[data-active]::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--accent); z-index: 1; pointer-events: none; }
+.stack > .column[data-quiet] { --accent: var(--accent-quiet); --panel-bg: var(--bg-quiet); background: var(--panel-bg); }
+.stack > .column[data-quiet] > * { opacity: 0.85; }
 
 /* ---------- trail ---------- */
 /* One line in the UI font; the crumbs of the shown panes share a --band pill. Folded crumbs sit in "…" menus,
@@ -29,7 +29,7 @@
 .trail-crumb[aria-current="location"] { font-weight: 600; }
 .trail-name { overflow: hidden; text-overflow: ellipsis; }
 .trail-key { color: var(--text-muted); }
-.trail-key.active { color: var(--accent-text); }
+.trail-key[data-active] { color: var(--accent-text); }
 .trail-sep { flex: none; color: var(--text-muted); }
 .trail.tight .trail-panes, .trail.tight .trail-crumb { flex-shrink: 1; }
 

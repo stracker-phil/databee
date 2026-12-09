@@ -7,7 +7,7 @@
 /* Results share the row anatomy; the active one is selected with an accent bar. */
 .palette-list { list-style: none; margin: 0; padding: 0.462rem 0; max-height: 50vh; overflow: auto; }
 .palette-list > li:not(.palette-section) { display: flex; align-items: center; gap: 0.769rem; padding: var(--pad) 1.231rem; line-height: 20px; }
-.palette-list li.active { background: var(--sel); box-shadow: inset 2px 0 0 var(--accent); }
+.palette-list li[aria-selected="true"] { background: var(--sel); box-shadow: inset 2px 0 0 var(--accent); }
 .palette-note { font-size: var(--fs-small); }
 .palette-kind { flex: none; min-width: 3.846rem; font-family: var(--font-mono); font-size: var(--fs-small); color: var(--text-muted); }
 /* A section's label above its first result; its 20px line reaches into that result's top padding. */
@@ -20,8 +20,8 @@
 
 /* ---------- shortcuts settings ---------- */
 .shortcut-field { display: inline-flex; align-items: center; justify-content: center; width: 7rem; height: 1.692rem; border: 1px solid var(--field-line); border-radius: var(--radius-sm); background: var(--field); box-shadow: var(--shadow-inset); font-family: var(--font-ui); }
-.shortcut-field.recording { border-color: var(--accent); box-shadow: 0 0 0 3px var(--sel); color: var(--text-muted); }
-.shortcut-field.unbound { color: var(--text-muted); font-style: italic; }
+.shortcut-field[data-recording] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--sel); color: var(--text-muted); }
+.shortcut-field[data-unbound] { color: var(--text-muted); font-style: italic; }
 .shortcut-conflicts { padding: 0.462rem 0.615rem; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--warning-text) 14%, transparent); color: var(--warning-text); font-size: var(--fs-small); }
-.toast-title { display: block; margin-bottom: 0.154rem; }
-.toast-details { margin: 0.385rem 0 0; max-height: 10rem; overflow: auto; font-family: var(--font-mono); font-size: var(--data-font-size); white-space: pre-wrap; word-break: break-word; color: var(--text-secondary); }
+.toast__title { display: block; margin-bottom: 0.154rem; }
+.toast__details { margin: 0.385rem 0 0; max-height: 10rem; overflow: auto; font-family: var(--font-mono); font-size: var(--data-font-size); white-space: pre-wrap; word-break: break-word; color: var(--text-secondary); }

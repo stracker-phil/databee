@@ -1192,6 +1192,10 @@ comments. The Settings window adds `styles/settings.css` after `app.css`. There
 are no CSS modules. Icons come from `lucide-react`. Token names, values and roles are in
 [ux.md](ux.md#color-schemes-and-tokens).
 
+- **Class names** follow Burrow's BEM convention (D2): a variant is a modifier (`.btn--primary`, `.btn--danger`,
+  `.btn--tiny`, `.icon-btn--tiny`, `.input--mono`, `.popup-button--plain`, `.toast--error`, `.toast__title`), a
+  state an attribute (`aria-selected` on tabs and palette rows, `data-active` and `data-quiet` on panes,
+  `data-recording` and `data-unbound` on shortcut fields), never a bare class.
 - **Scroll boxes.** Every element that scrolls carries the `.scroller` class next to its own (e.g.
   `className="value-body scroller"`; `Modal` adds it to every sheet). Scrollbars are macOS's overlay bars;
   never add a `::-webkit-scrollbar` rule ([ADR 0032](adr/0032-native-overlay-scrollbars.md), ux.md Scrollbars).

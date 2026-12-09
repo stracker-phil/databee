@@ -14,10 +14,10 @@ function ToastItem({ toast }: { toast: Toast }) {
   const Icon = toast.kind === "error" ? AlertTriangle : toast.kind === "success" ? CheckCircle2 : Info;
   const [headline, ...rest] = toast.kind === "error" ? errorLines(toast.message) : [toast.message];
   return (
-    <div className={`toast ${toast.kind}`} role={toast.kind === "error" ? "alert" : "status"}>
+    <div className={`toast toast--${toast.kind}`} role={toast.kind === "error" ? "alert" : "status"}>
       <Icon size="1.154rem" />
-      <span className="text">
-        {toast.kind === "error" && <strong className="toast-title">Something went wrong{toast.count > 1 ? ` (×${toast.count})` : ""}</strong>}
+      <span className="toast__text">
+        {toast.kind === "error" && <strong className="toast__title">Something went wrong{toast.count > 1 ? ` (×${toast.count})` : ""}</strong>}
         {toast.kind !== "error" && toast.count > 1 && <span className="muted">×{toast.count} </span>}
         <span>{headline}</span>
         {rest.length > 0 && (
@@ -26,7 +26,7 @@ function ToastItem({ toast }: { toast: Toast }) {
             <button className="link-btn" onClick={() => setDetails((d) => !d)}>
               {details ? "Hide details" : "Details"}
             </button>
-            {details && <pre className="toast-details scroller">{rest.join("\n")}</pre>}
+            {details && <pre className="toast__details scroller">{rest.join("\n")}</pre>}
           </>
         )}
       </span>

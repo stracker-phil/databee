@@ -18,7 +18,7 @@ export function ConfirmSheet({ title, message, confirmLabel, onConfirm, onClose 
         <button data-stage="dialog:cancel" className="btn" onClick={onClose}>Cancel</button>
         <button
           data-stage="dialog:confirm"
-          className="btn btn-danger"
+          className="btn btn--danger"
           autoFocus
           onClick={() => {
             onClose();

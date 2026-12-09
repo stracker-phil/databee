@@ -44,7 +44,7 @@ function Tables({ ctx }: { ctx: ProjectContext }) {
   return (
     <>
       <div className="project-filter">
-        <input className="input mono" type="search" aria-label="Filter tables" data-stage="project:filter" data-stage-label="Filter tables" placeholder="filter tables" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <input className="input input--mono" type="search" aria-label="Filter tables" data-stage="project:filter" data-stage-label="Filter tables" placeholder="filter tables" value={filter} onChange={(e) => setFilter(e.target.value)} />
         <span className="o3">{needle ? `${shown.length} of ${rules.groups.length} tables` : `${rules.groups.length} tables with rules`}</span>
         <span className="spacer" />
         <button className="act" data-stage="project:refresh-coverage" data-stage-label="Refresh coverage" onClick={refresh}>

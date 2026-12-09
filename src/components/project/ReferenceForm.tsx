@@ -59,7 +59,7 @@ function WhenField({ ctx, form, update }: { ctx: ProjectContext; form: Form; upd
       {when.column && (
         <>
           <span className="o3">=</span>
-          <input className="input mono" aria-label="When value" data-stage="project:form:when-value" value={when.value} onChange={(e) => update({ when: { ...when, value: e.target.value } })} />
+          <input className="input input--mono" aria-label="When value" data-stage="project:form:when-value" value={when.value} onChange={(e) => update({ when: { ...when, value: e.target.value } })} />
         </>
       )}
     </span>
@@ -119,7 +119,7 @@ export function ReferenceForm({ form, ctx }: { form: Form; ctx: ProjectContext }
         <FieldMessage error={error} field="target" />
       </Labeled>
       <Labeled label="label">
-        <input className="input mono" aria-label="Label" data-stage="project:form:label" placeholder="names the incoming group" value={form.label} onChange={(e) => update({ label: e.target.value })} />
+        <input className="input input--mono" aria-label="Label" data-stage="project:form:label" placeholder="names the incoming group" value={form.label} onChange={(e) => update({ label: e.target.value })} />
         <FieldMessage error={error} field="label" />
       </Labeled>
     </FormFrame>

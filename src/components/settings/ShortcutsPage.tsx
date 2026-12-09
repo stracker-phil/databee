@@ -15,7 +15,8 @@ function ShortcutField({ value, onChange }: { value: string | null; onChange: (b
     <button
       type="button"
       data-recording={recording || undefined}
-      className={`shortcut-field${recording ? " recording" : ""}${value === null && !recording ? " unbound" : ""}`}
+      data-unbound={(value === null && !recording) || undefined}
+      className="shortcut-field"
       aria-label={recording ? "Press the new shortcut" : "Record shortcut"}
       onClick={(e) => {
         e.currentTarget.focus();
@@ -63,7 +64,7 @@ function ReassignSheet({ takeover, onReassign, onCancel }: { takeover: Takeover;
       </p>
       <div className="actions">
         <button type="button" className="btn" onClick={onCancel}>Cancel</button>
-        <button type="button" className="btn btn-primary" autoFocus onClick={onReassign}>Reassign</button>
+        <button type="button" className="btn btn--primary" autoFocus onClick={onReassign}>Reassign</button>
       </div>
     </Modal>
   );
@@ -76,11 +77,11 @@ function ShortcutRow({ command, bindings, onAssign }: { command: Command; bindin
     <Row label={command.title} anchor={shortcutRowAnchor(command.id)} description={command.menu && changed ? "The menu shows the new shortcut after a restart." : undefined}>
       <div className="shortcut-control">
         {changed ? (
-          <button type="button" className="icon-btn tiny" aria-label={`Reset ${command.title}`} data-tooltip="Reset to default" onClick={() => onAssign(command, defaultBinding(command.id))}>
+          <button type="button" className="icon-btn icon-btn--tiny" aria-label={`Reset ${command.title}`} data-tooltip="Reset to default" onClick={() => onAssign(command, defaultBinding(command.id))}>
             <RotateCcw size="0.846rem" />
           </button>
         ) : (
-          <span className="icon-btn tiny slot-hidden" aria-hidden="true" />
+          <span className="icon-btn icon-btn--tiny slot-hidden" aria-hidden="true" />
         )}
         <ShortcutField value={current} onChange={(binding) => onAssign(command, binding)} />
       </div>
