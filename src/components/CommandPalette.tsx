@@ -42,7 +42,7 @@ function PaletteSheet() {
   };
 
   return (
-    <Modal onClose={() => setPaletteOpen(false)} variant="panel" className="palette" label="Command palette" stageWindow="palette">
+    <Modal onClose={() => setPaletteOpen(false)} variant="panel" className="command-palette" label="Command palette" stageWindow="palette">
       <div className="palette-input">
         <Search size="1.077rem" aria-hidden="true" />
         <input

@@ -35,7 +35,7 @@
 .icon-rule .origin { color: var(--text-muted); font-size: var(--fs-small); }
 .icon-rule .link { color: var(--text-secondary); }
 .icon-rule .link:hover:not(:disabled) { color: var(--accent-text); text-decoration: underline; }
-.structure-icon { font-size: var(--fs-base); }
+.structure-icon { font-size: var(--fs-body); }
 .icon-sheet .icon-filter { padding: 0.923rem 1.231rem 0; }
 .icon-sheet .icon-none { grid-column: 1 / -1; padding: 0.615rem 0; font-size: var(--fs-small); }
 .icon-sheet .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.462rem, 1fr)); gap: 0.308rem; padding: 1.077rem 1.231rem; }

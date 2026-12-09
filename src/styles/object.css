@@ -115,7 +115,7 @@
 /* The name keeps its icon on its line and ends in an ellipsis only when nothing else is left to give; the count stays. */
 :is(.object, .project, .readout) .sh .tn {
   flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  border: none; background: none; padding: 0; font-family: var(--font-mono); font-size: var(--fs-base); font-weight: 600; color: var(--text);
+  border: none; background: none; padding: 0; font-family: var(--font-mono); font-size: var(--fs-body); font-weight: 600; color: var(--text);
 }
 :is(.object, .project, .readout) .sh .tn.sans { font-family: var(--font-ui); }
 .object .sh button.tn:hover { text-decoration: underline; }

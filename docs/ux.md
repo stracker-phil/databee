@@ -141,15 +141,21 @@ Derived design tokens in `src/styles/theme.css`, the same for every scheme:
 | `--grid-head-h` | `2 × --pad` + 1.3 × (data size + type size) + 1px | the height of a grid header with its type line (the tallest `.grid-head`), which Rows view grids are sized by |
 | `--row-gap`, `--row-inset`, `--focus-out` | 20px, 12px, 8px | document rows: the gap between columns, the inset at both ends, how far a focused value's outline reaches past its text; a pinned key cell covers the inset and half the gap |
 | `--ui-font-size`, `--data-font-size` | 13px, 12px | UI and data size; `applyAppearance` (`lib/theme.ts`) sets them from Settings |
-| `--fs-small`, `--fs-base`, `--fs-large` | 11.5, 13 and 17px in rem | see type |
+| `--fs-small`, `--fs-large` | 11.5 and 17px in rem; the 13px base is Burrow's `--fs-body` | see type |
 | `--font-ui`, `--font-mono` | Geist, JetBrains Mono | bundled defaults; Settings accepts any installed family |
 
 `--cell`, `--sel`, `--value-hover` and `--lit-solid` are derived again inside a quiet pane (`:root, .column[data-quiet]`), so
 a quiet pane's come from its `--accent-quiet` and `--bg-quiet`. Layout tokens in the same `:root`, in rem
-(px at the default UI size): `--radius-sm` 6px (buttons, fields, segmented controls, inline panels), `--radius`
-9px, `--radius-lg` 12px, `--sidebar-width` 250px, `--toolbar-height` 44px; `--font-ui-bundled` /
+(px at the default UI size): `--radius` 9px, `--sidebar-width` 250px, `--toolbar-height` 44px; `--font-ui-bundled` /
 `--font-mono-bundled` hold the bundled stacks. The window's own buttons don't scale, so their tokens are px:
 `--traffic-lights` 88px (the toolbar's left inset) and `--title-bar` 40px (the connect screen's drag strip).
+
+**Burrow's metrics** (`@burrow/ui/styles.css`, Burrow `docs/ui.md` → Styles) are sizes in multiples of `--px`;
+`theme.css` sets `--px: calc(1rem / 13)`, so they are px at the default 13px UI size and scale with ⌘= and ⌘-.
+DataBee takes `--radius-sm` (6px: buttons, fields, segmented controls, inline panels), `--radius-lg` (12px) and
+`--fs-body` from them and overrides `--ui-font-size` (13px, not 14px), `--radius` (9px, not 10px) and
+`--keycap-h` (18px, not 16px). Burrow's controls show their own focus ring where they style one (`.btn`: a
+3px `--focus-ring-color` ring); everything else takes Burrow's global 2px outline, 1px outside the element.
 
 **Accent:** Settings → Appearance → Look "Accent" picks the app accent from nine swatches (`AccentRow` in
 `settings/pages.tsx`); a database overrides it on its Project page, and the row names the open database's own
@@ -170,7 +176,7 @@ Settings → Appearance "UI font" and "Mono font" take any installed family name
 | Token | Size | Used for |
 |---|---|---|
 | `--fs-small` | 11.5px | column header labels, relation text and counts in section bands, captions |
-| `--fs-base` | 13px (sans, the UI size); mono values use `--data-font-size`, 12px | everything else |
+| `--fs-body` | 13px (sans, the UI size, from Burrow's metrics); mono values use `--data-font-size`, 12px | everything else |
 | `--fs-large` | 17px | the object header (table name and `#key`), the readout title, anomaly counts (`.readout-title`, `.attention-count`) |
 
 Both sizes are settings: Appearance → Text "UI size" (13px, 10–24) and "Data size" (12px, 9–28,

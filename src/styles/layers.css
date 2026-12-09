@@ -1,0 +1,8 @@
+/* Cascade layers, declared before @burrow/ui/styles.css loads: Burrow's layer beats the resets, and every
+   unlayered rule of DataBee beats both. */
+@layer reset, burrow;
+
+@layer reset {
+  input, textarea, select, button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: -1px; }
+}

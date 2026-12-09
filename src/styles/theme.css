@@ -10,10 +10,11 @@
   --font-ui: var(--font-ui-bundled);
   --font-mono: var(--font-mono-bundled);
   --ui-font-size: 13px;
+  /* Burrow's metrics scale with the UI size: its sizes are multiples of --px, px at a 13px root. */
+  --px: calc(1rem / 13);
   --data-font-size: 12px;
-  /* 11.5px, 13px and 17px at the default UI size; rem so ⌘= and ⌘- scale them */
+  /* 11.5px and 17px at the default UI size, beside Burrow's --fs-body (13px); rem so ⌘= and ⌘- scale them */
   --fs-small: 0.885rem;
-  --fs-base: 1rem;
   --fs-large: 1.308rem;
 
   --accent: var(--accent-hue-orange);
@@ -47,9 +48,8 @@
   /* A key cap's height (.keycap); a field or tab ending in one keeps the same gap beside it as above and below. */
   --keycap-h: calc(1.231rem + 2px);
 
-  --radius-sm: 0.462rem;
+  /* Burrow's --radius-sm (6px) and --radius-lg (12px) apply; DataBee's middle radius is 9px, not 10px. */
   --radius: 0.692rem;
-  --radius-lg: 0.923rem;
   --sidebar-width: 19.231rem;
   --toolbar-height: 3.385rem;
   /* The window's buttons (trafficLightPosition in tauri.conf.json) don't scale with the UI size: the toolbar's

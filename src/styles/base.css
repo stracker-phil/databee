@@ -1,6 +1,7 @@
 * { box-sizing: border-box; }
 
-html { font-size: var(--ui-font-size); background: transparent; }
+/* Keeps DataBee's line height and synthesized italics against Burrow's :root (line-height 1.4, no synthesis). */
+html { font-size: var(--ui-font-size); line-height: normal; font-synthesis: initial; background: transparent; }
 html, body, #root { height: 100%; }
 
 body {
@@ -15,10 +16,7 @@ body {
   overflow: hidden;
 }
 
-input, textarea, select, button { font: inherit; color: inherit; }
 input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
-
-:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: -1px; }
 
 /* ---------- scrollers ---------- */
 /* macOS draws its own overlay scrollbars, only while scrolling, as long as no ::-webkit-scrollbar rule exists
@@ -32,7 +30,7 @@ input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
   display: inline-flex; align-items: center; gap: 0.462rem;
   height: 2rem; padding: 0 0.769rem;
   border: 1px solid var(--field-line); border-radius: var(--radius-sm);
-  background: var(--control); cursor: default; white-space: nowrap;
+  background: var(--control); color: inherit; font-size: inherit; cursor: default; white-space: nowrap;
 }
 .btn:hover:not(:disabled) { background: var(--fill-hover); }
 .btn:active:not(:disabled) { background: var(--fill-pressed); }
@@ -56,7 +54,7 @@ input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
 .input {
   height: 2rem; padding: 0 0.615rem; width: 100%;
   border: 1px solid var(--field-line); border-radius: var(--radius-sm);
-  background: var(--field); box-shadow: var(--shadow-inset); outline: none;
+  background: var(--field); box-shadow: var(--shadow-inset); outline: none; font-size: inherit;
 }
 .input::placeholder { color: var(--text-muted); }
 .input:focus { border-color: var(--accent); box-shadow: var(--shadow-inset), 0 0 0 0.231rem var(--sel); }
@@ -74,8 +72,9 @@ input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
 .inset-field input::placeholder { color: var(--text-muted); }
 .inset-field-icon { display: inline-flex; flex: none; color: var(--text-muted); }
 .keycap {
-  flex: none; padding: 0 0.308rem; border: 1px solid var(--field-line); border-radius: 4px;
+  display: inline; flex: none; min-width: 0; height: auto; padding: 0 0.308rem; border: 1px solid var(--field-line); border-radius: 4px;
   font-family: var(--font-mono); font-size: 0.846rem; line-height: calc(var(--keycap-h) - 2px); color: var(--text-muted); white-space: nowrap;
+  background: none; text-align: start;
 }
 
 .field { display: flex; flex-direction: column; gap: 0.308rem; }
@@ -95,7 +94,7 @@ input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
    block, so no line box offsets it. On the tile its border matches the tile, so only its glyphs show. */
 .segmented {
   --seg-h: 1.538rem; --seg-inset: 3px;
-  display: inline-flex; padding: 1px; border: 1px solid var(--field-line); border-radius: var(--radius-sm); background: var(--field);
+  display: inline-flex; gap: 0; padding: 1px; border: 1px solid var(--field-line); border-radius: var(--radius-sm); background: var(--field);
 }
 .segmented button {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.308rem; white-space: nowrap;

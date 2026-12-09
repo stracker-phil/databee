@@ -22,7 +22,7 @@
 /* ---------- dialogs ---------- */
 /* Overlays (dialogs, palette, menus, toasts, popovers): --control, a --field-line border, 10px radius and a
    zero-offset glow; modal sheets sit over --scrim (docs/ux.md, Overlays). */
-.overlay { position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: center; z-index: 50; animation: fade var(--motion-fast) var(--ease-out); }
+.overlay { position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: center; padding: 0; z-index: 50; animation: fade var(--motion-fast) var(--ease-out); }
 /* Modal's sheet (`variant`): a padded .sheet for forms and messages, a .panel surface laid out by its content
    (palette, rule sheets, settings), or bare (the connect dialog brings its own card). */
 .dialog { animation: pop var(--motion-slow) var(--ease-out); }
@@ -45,7 +45,8 @@
 .action-column > :first-child { padding-left: 1.231rem; }
 .action-sql { margin: 0; font-family: var(--font-mono); font-size: var(--data-font-size); white-space: pre-wrap; user-select: text; }
 .action-error { margin: 0; color: var(--danger-text); }
-.dialog.sheet h2 { margin: 0; font-size: 1.154rem; }
+.dialog.sheet h2 { margin: 0; font-size: 1.154rem; color: var(--text); }
+.dialog.sheet p { line-height: normal; }
 .form-contents { display: contents; }
 .dialog .actions { display: flex; justify-content: flex-end; gap: 0.615rem; margin-top: 0.308rem; }
 .accent-swatches { display: flex; gap: 0.615rem; }

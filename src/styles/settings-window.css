@@ -1,7 +1,7 @@
 /* ---------- settings window: sidebar of pages, grouped cards of label/control rows ---------- */
 .settings-nav {
   flex: none; width: 190px; padding: 0 10px 16px;
-  background: var(--window-bg); border-right: 1px solid var(--hairline);
+  background: var(--window-bg); border-right: 1px solid var(--hairline); box-shadow: none;
   display: flex; flex-direction: column; gap: 0.769rem;
 }
 .settings-nav-group { display: flex; flex-direction: column; gap: 2px; }

@@ -1182,7 +1182,17 @@ the long group and the Rows grid in the app.
 The CSS is plain and global, imported in this order by `App.tsx`: `styles/fonts.css` (`@font-face` for the
 bundled fonts), `styles/schemes/<id>.css` (one file per color scheme), `styles/theme.css` (derived tokens and
 aliases) and `styles/app.css` (components). `app.css` only `@import`s one file per area, in cascade order:
-`base.css` (reset, scrollers, primitives), `layout.css`, `sidebar.css`, `tabs.css` (tabs, query tab), `grid.css`
+The style entry (`App.tsx`, and `SettingsApp.tsx` for the Settings window) imports `layers.css` first (it
+declares `@layer reset, burrow;` and holds the element reset and the fallback `:focus-visible` in `reset`),
+`fonts.css`, the scheme files, then `@burrow/ui/styles.css` (Burrow's shared stylesheets, all in the `burrow`
+layer), then `theme.css` and `app.css`. Every DataBee rule is unlayered, so it beats Burrow's whatever its
+specificity; where a Burrow block shares a DataBee class name (`.btn`, `.input`, `.menu`, `.toast`, `.keycap`,
+`.segmented`, `.overlay`, `.settings-nav`, …), Burrow's properties apply only where DataBee's rule sets none,
+and DataBee's rule restates a property where Burrow's would change its look (a flex direction, a gap, a font
+size). `html` keeps `line-height: normal` and synthesized italics against Burrow's `:root`. The palette dialog
+is `.command-palette`, since Burrow's `.palette` is its full-window overlay.
+
+`base.css` (scrollers, primitives), `layout.css`, `sidebar.css`, `tabs.css` (tabs, query tab), `grid.css`
 (grid, table tab, splitter, value column, status bar), `dialogs.css` (connect screen, dialogs),
 `settings-window.css`, `menus.css` (menus, toasts, keyframes), `values.css` (value tree, values), `object.css`
 (column stack, trail, value counts, peek, summary line, shortcut overview, object view), `project.css`,
