@@ -412,7 +412,8 @@ the retry are in [database.md](database.md#connection-health); the parts here:
 - `guard.rs`: `Guarded`, the `Database` every `Session::new` wraps the engine in.
 - `watch.rs`: `start(app)` spawns two tasks. One ticks every second and starts, per session in its own task,
   what it is due for (`tend`: a ping of an `ok` session every 10 s, a retry of a `down` one when its backoff
-  ran out). The other forwards every `HealthEvent` from `Sessions::health_events` to the page as
+  ran out); while the main window is hidden or minimized (`window::main_shown`) it skips, so a window that
+  shows again pings every overdue session once. The other forwards every `HealthEvent` from `Sessions::health_events` to the page as
   `session_health`; when it lags behind the channel, it sends every session's current state instead.
 - `commands.rs`: `reconnect_session`.
 

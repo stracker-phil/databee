@@ -123,7 +123,8 @@ command, the event and the tasks):
 - **States** (`Health`, Unix milliseconds): `ok`; `down { since, error, retryAt }`; `reconnecting { since,
   error }`. `SessionHealth` (`Session.health`) holds the state; `Sessions::insert` attaches the session to the
   `broadcast` channel its changes go out on, and `health::watch` sends each to the page as `session_health`.
-- **Ping** (`Database::ping`, `MySqlSession`): every `PING_INTERVAL` (10 s) per `ok` session, one at a time.
+- **Ping** (`Database::ping`, `MySqlSession`): every `PING_INTERVAL` (10 s) per `ok` session, one at a time,
+  while the main window shows; a hidden window pings nothing until it shows again.
   COM_PING on a pool connection, bounded by `PING_TIMEOUT` (5 s, at most the connect timeout; a timeout is a
   failure). A pool whose 3 connections are all busy counts as alive without a ping (it is answering
   queries). Then the editor connection, unless a query holds it: COM_PING, and when that fails it is

@@ -106,7 +106,7 @@ Every interval, poll and debounce, in Rust and in the page. A hidden window stop
 
 | Timer | Period | Runs while | Does |
 |---|---|---|---|
-| Health tick (`health/watch.rs` `tick`) | 1 s, missed ticks delayed | a session is open | pings an idle session every `PING_INTERVAL` (10 s), retries a lost one after 10, 30, 60 s (`RETRY_BACKOFF`); also while the window is hidden, so the status bar is current when it shows |
+| Health tick (`health/watch.rs` `tick`) | 1 s, missed ticks delayed | a session is open and the main window shows | pings an idle session every `PING_INTERVAL` (10 s), retries a lost one after 10, 30, 60 s (`RETRY_BACKOFF`); a hidden or minimized window pauses it, and when it shows, every session overdue is pinged (or retried) right away |
 | History writer (`store/history.rs`) | 500 ms after the last change | the history changed | saves `history.json` |
 | Live mode (`state/slices/live.ts` `schedule`) | `liveIntervalSecs` (2 s) | a live watch runs and the window shows | polls every live column; a hidden window pauses it until it shows |
 | Table check (`TableCheck.tsx`) | 4 s (`TABLE_CHECK_MS`) | its tab is active, the window focused, nothing pending or edited | reruns the table's check |

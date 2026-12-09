@@ -1,5 +1,6 @@
-//! The app's health tasks: one tick a second starts the pings and retries that are due, and
-//! every health change goes to the page as a `session_health` event.
+//! The app's health tasks: one tick a second starts the pings and retries that are due while the
+//! main window shows, and every health change goes to the page as a `session_health` event. A
+//! hidden window pauses them; when it shows again, every session overdue is pinged at once.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -12,6 +13,7 @@ use super::{Due, HealthEvent, check, retry};
 use crate::session::Session;
 use crate::state::AppState;
 use crate::supervise::supervise;
+use crate::window;
 
 pub const EVENT: &str = "session_health";
 const TICK: Duration = Duration::from_secs(1);
@@ -50,6 +52,9 @@ async fn tick(handle: AppHandle) {
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
     loop {
         ticks.tick().await;
+        if !window::main_shown(&handle) {
+            continue;
+        }
         for session in handle.state::<AppState>().sessions.all() {
             tend(session, Instant::now());
         }

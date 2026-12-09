@@ -55,6 +55,13 @@ pub fn main_visible(app: &AppHandle) -> bool {
         .is_some_and(|window| window.is_visible().unwrap_or(false))
 }
 
+/// Visible and not minimized: what the page's own visibility calls shown.
+pub fn main_shown(app: &AppHandle) -> bool {
+    app.get_webview_window(MAIN).is_some_and(|window| {
+        window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false)
+    })
+}
+
 /// The main window is declared hidden, so `--hidden` never flashes it; a normal launch shows it here.
 pub fn show_main(app: &AppHandle) {
     let Some(window) = app.get_webview_window(MAIN) else {

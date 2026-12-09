@@ -435,6 +435,36 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_session_left_unticked_for_an_hour_is_due_one_check_not_a_backlog() {
+        let (session, _events) = registered(&Arc::new(FakeDatabase::new()));
+        let shown_again = Instant::now() + Duration::from_secs(3600);
+
+        assert_eq!(session.health.due(shown_again), Due::Check);
+        let in_flight = session.health.begin_check(shown_again).unwrap();
+        assert_eq!(session.health.due(shown_again), Due::Nothing);
+        drop(in_flight);
+
+        assert_eq!(
+            session.health.due(shown_again + Duration::from_secs(1)),
+            Due::Nothing
+        );
+        assert_eq!(session.health.due(shown_again + PING_INTERVAL), Due::Check);
+    }
+
+    #[tokio::test]
+    async fn a_down_session_left_unticked_for_an_hour_is_due_one_retry() {
+        let db = Arc::new(FakeDatabase::new());
+        let (session, _events) = registered(&db);
+        go_down(&db, &session).await;
+        let shown_again = Instant::now() + Duration::from_secs(3600);
+
+        assert_eq!(session.health.due(shown_again), Due::Retry);
+        let attempt = session.health.begin_retry().unwrap();
+        assert_eq!(session.health.due(shown_again), Due::Nothing);
+        drop(attempt);
+    }
+
+    #[tokio::test]
     async fn a_reconnecting_session_is_neither_checked_nor_retried() {
         let db = Arc::new(FakeDatabase::new());
         let (session, _events) = registered(&db);
