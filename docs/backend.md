@@ -92,7 +92,7 @@ and Settings both reload them.
 
 The main window is declared in `tauri.conf.json`: label `main`, overlay title bar, transparent background
 with the `sidebar` vibrancy effect. The Settings window (label `settings`) is built in Rust on first use
-(`window/settings.rs`: `WebviewWindowBuilder` on `src/windows/settings/index.html?page=…`, created hidden,
+(`window/settings.rs` over Burrow's `SettingsWindow`: `src/windows/settings/index.html?page=…`, created hidden,
 overlay title bar, [ADR 0042](adr/0042-settings-is-a-searchable-window-one-key-per-command.md)); `settings::open` shows it at a
 page (emitting `open_settings` to an open window) and `settings::hide` hides it and brings `main` forward.
 Both tell the main page `settings_shown` (`true` or `false`), for the Stage hook. `capabilities/default.json`
@@ -121,7 +121,7 @@ the stores and open sessions.
 | `recent_objects` | `RecentObjectsStore` | `recent_objects.json` (rows opened per project, for the readout) |
 | `snapshots` | `SnapshotStore` | `snapshots/v2/` (snapshots of rows and saved queries, see [Watches and snapshots](#watches-and-snapshots)) |
 | `launches` | `LaunchQueue` | pending launch events and one-shot passwords by request id |
-| `secrets` | `Arc<dyn SecretStore>` | shared into blocking tasks (the Keychain may block on a dialog); `secrets::app_store()`: `Keychain` in release builds, `MemoryStore` with the demo passwords in debug builds; tests pass a `MemoryStore` |
+| `secrets` | `Arc<dyn SecretStore>` | shared into blocking tasks (the Keychain may block on a dialog); `secrets::app_store()`: `Keychain` in release builds, `MemorySecrets` with the demo passwords in debug builds; tests pass a `MemorySecrets` |
 | `sessions` | `Sessions` | open database sessions (`RwLock<HashMap<id, Arc<Session>>>`) and the `broadcast` channel of their health changes (`health_events`) |
 | `connector` | `Arc<dyn db::Connector>` | opens database connections for `session::open`; `MySqlConnector` in the app, tests replace it |
 | `config_dir` | `PathBuf` | handed to the plugins in `start_app` |
@@ -300,7 +300,7 @@ Burrow's; DataBee keeps `IpcMessage`, its handler and its wording):
   `remote::Bridge` (`open` with `focus` first brings the window to the front). The rest goes through
   `launch::queue_launches`: `LaunchQueue::push`, `launch` when it queued an event, then
   `window::bring_to_front` shows, unminimizes and focuses the window (not with `DATABEE_BACKGROUND=1`).
-- The launch `password` is a `Secret`: plain string on the wire (`connection::serialize_exposed`), redacted in
+- The launch `password` is a `Secret`: plain string on the wire (`ipc.rs` `serialize_password`), redacted in
   `IpcMessage`'s derived `Debug`. A malformed message is logged by serde's error category and its length only
   (its text can quote the input); a failed one-way message's error through `burrow_core::log_text::sanitize_log_text`.
 - **Connections:** at most 32 at once (`MAX_CONNECTIONS`); more are closed unread.
@@ -554,24 +554,27 @@ the row its `?compare=<key>` names, in parallel, and returns them with `compare_
 
 ## Secrets
 
-`secrets/mod.rs` defines the `SecretStore` trait (`get`, `set`) and `resolve_password`; each
-implementation has its own file:
+`secrets/mod.rs` takes Burrow's `burrow_core::secrets`: the `SecretStore` trait (`get`, `set`, `remove`), the
+`Keychain` and `MemorySecrets`, and adds `app_store()` and `resolve_password`.
 
-- `keychain.rs`, `Keychain`: the only file that imports `security_framework`. Generic passwords with service `"databee"` and account `ConnectionSpec::account()`
+- `Keychain::new("databee")`: generic passwords with service `"databee"` and account `ConnectionSpec::account()`
   (`user@host:port`, or `user@socket`), so one password covers every database on a server. `%`, `@` and `:` in
   the user are percent-encoded, so `a@b` on `c` and `a` on `b@c` get different entries; other users keep
-  their plain name. Compiled into release builds only (`cfg(not(debug_assertions))`).
-- `memory.rs`, `MemoryStore`: for unit tests and debug builds (`cfg(any(test, debug_assertions))`); release
-  builds never contain it.
+  their plain name. Used in release builds only (`cfg(not(debug_assertions))`).
+- `MemorySecrets`: for unit tests and debug builds (`cfg(any(test, debug_assertions))`).
+
+A `SecretError` becomes `AppError::Keychain` through a hand-written `From` in `error.rs` (Burrow's error class
+would make it `Io`): a refusal keeps the Keychain's message, a value that isn't UTF-8 reads "The stored
+secret is not text".
 
 The implementation is chosen in one function, `secrets::app_store()`, which `run` (and `mcp::run`) call: the
-`Keychain` in release builds; in debug builds a `MemoryStore` filled with the demo connections' passwords
+`Keychain` in release builds; in debug builds `MemorySecrets` filled with the demo connections' passwords
 (`test_support::demo_connections`), so the debug app never reads the Keychain
 ([ADR 0028](adr/0028-debug-build-is-a-separate-app-with-demo-data.md)). To use another store, see
 [adapting.md](adapting.md#swap-the-secret-store).
 
 `resolve_password` returns a `PasswordSource`: `Provided` (the page's password, else the CLI password for the
-launch request), `Stored` (Keychain), `None`, or `Unavailable(reason)` when the Keychain lookup failed.
+launch request), `Stored` (Keychain), `None`, or `Unavailable(reason)` when the Keychain lookup failed (the reason reads "The Keychain refused: …").
 `connect` then tries without a password; on an auth failure `db_commands::auth_error` maps the source to the
 error the UI prompts with (`Unavailable` and a rejected `Stored` password name the cause).
 
@@ -581,9 +584,9 @@ given, and consumes it only on success or an auth failure, so a timeout or netwo
 retry.
 
 `connection.rs` holds `ConnectionSpec` (`name`, `host`, `port`, `socket`, `user`, `database`; never a password)
-and `Secret`. `Secret` wraps `Zeroizing<String>` (zeroed on drop), prints as `Secret(***)`, deserializes from a
-string, has no `Serialize` impl (only `serialize_exposed` for the IPC wire format), compares only in tests, and
-gives up its value only through `expose()`.
+and re-exports Burrow's `Secret`: zeroed on drop, prints as `Secret(…)`, deserializes from a string, has no
+`Serialize` impl (only `burrow_core::secrets::serialize_exposed` for the IPC wire format, wrapped for an
+`Option` by `ipc.rs` `serialize_password`), and gives up its value only through `expose()`.
 
 ## Errors
 
@@ -700,8 +703,6 @@ To add a command:
 | `tokio` | runtime, IPC socket, Stage HTTP server |
 | `serde`, `serde_json` (`preserve_order`) | IPC, stores, JSON values in their stored key order |
 | `clap` | CLI |
-| `security-framework` | macOS Keychain |
-| `zeroize` | `Secret` is zeroed on drop |
 | `thiserror` | `AppError` |
 | `chrono`, `uuid`, `url`, `percent-encoding`, `futures-util` | time stamps, ids, URL parsing, result streaming |
 | `toml` | presets |

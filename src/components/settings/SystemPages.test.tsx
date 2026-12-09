@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
-import { api, LOG_LEVELS, type AppStatus, type ConnectionStatus } from "../../api";
+import { api, LOG_LEVELS, type AppStatus, type StatusRow } from "../../api";
 import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { capitalize } from "./controls";
@@ -12,23 +12,29 @@ import { SettingsWindow } from "./SettingsWindow";
 
 const mocked = vi.mocked(api, true);
 
-const status = (patch: Partial<AppStatus> = {}): AppStatus => ({
+const buildRows = (kind: "Debug" | "Release"): StatusRow[] => [
+  { label: "Version", value: "1.2.0", tone: "info" },
+  kind === "Debug" ? { label: "Kind", value: "Debug", tone: "info", description: "The separate debug app, on demo data." } : { label: "Kind", value: "Release", tone: "info" },
+];
+
+const status = ({ kind = "Debug", connections = [], ...patch }: Partial<AppStatus> & { kind?: "Debug" | "Release"; connections?: StatusRow[] } = {}): AppStatus => ({
+  groups: [
+    { title: "Build", rows: buildRows(kind) },
+    { title: "Open connections", rows: connections },
+  ],
   version: "1.2.0",
-  build: "debug",
   dataFolder: "~/Library/Application Support/com.example.databee",
   logFolder: "~/Library/Logs/com.example.databee",
   logLevel: "info",
   logLevelFromCli: false,
-  connections: [],
   ...patch,
 });
 
-const connection = (patch: Partial<ConnectionStatus> = {}): ConnectionStatus => ({
-  slug: "shop",
-  account: "root@db.example.com",
-  database: "wp",
-  serverVersion: "11.4.2-MariaDB",
-  health: { state: "ok" },
+const connection = (patch: Partial<StatusRow> = {}): StatusRow => ({
+  label: "shop · wp",
+  description: "root@db.example.com · 11.4.2-MariaDB",
+  value: "Connected",
+  tone: "ok",
   ...patch,
 });
 
@@ -50,7 +56,7 @@ describe("Status page", () => {
     });
 
     it("shows a release build without the debug note", async () => {
-      mocked.appStatus.mockResolvedValue(status({ build: "release" }));
+      mocked.appStatus.mockResolvedValue(status({ kind: "Release" }));
       renderPage("status");
       expect(await screen.findByText("Release")).toBeInTheDocument();
       expect(screen.queryByText("The separate debug app, on demo data.")).not.toBeInTheDocument();
@@ -63,13 +69,13 @@ describe("Status page", () => {
       expect(await screen.findByText("No open connections.")).toBeInTheDocument();
     });
 
-    it("lists each connection with its server and health", async () => {
+    it("lists each connection with its server and health as Rust reports them", async () => {
       mocked.appStatus.mockResolvedValue(
         status({
           connections: [
             connection(),
-            connection({ slug: "blog", database: null, account: "root@127.0.0.1", health: { state: "down", since: 0, error: "connection refused", retryAt: 0 } }),
-            connection({ slug: "cart", database: "wp", account: "app@db.example.com", health: { state: "reconnecting", since: 0, error: "timeout" } }),
+            connection({ label: "blog", description: "root@127.0.0.1 · 8.4.0", value: "Down: connection refused", tone: "error" }),
+            connection({ label: "cart · wp", description: "app@db.example.com · 11.4.2-MariaDB", value: "Reconnecting…", tone: "warning" }),
           ],
         }),
       );

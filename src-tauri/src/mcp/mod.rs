@@ -258,7 +258,7 @@ pub fn run(config_dir: &Path, socket: PathBuf) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::secrets::MemoryStore;
+    use crate::secrets::MemorySecrets;
     use serde_json::{Value, json};
     use std::time::Duration;
     use tempfile::{TempDir, tempdir};
@@ -278,7 +278,7 @@ mod tests {
     ];
 
     fn server(dir: &TempDir) -> DataBeeServer {
-        let reader = Reader::new(dir.path().to_path_buf(), Arc::new(MemoryStore::default()));
+        let reader = Reader::new(dir.path().to_path_buf(), Arc::new(MemorySecrets::default()));
         DataBeeServer::new(Arc::new(reader), dir.path().join("none.sock"))
     }
 

@@ -1,8 +1,8 @@
-use std::fmt;
-
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
-use zeroize::Zeroizing;
+
+/// Redacted in `Debug` output and wiped when dropped; serializes only through `serialize_exposed`.
+pub use burrow_core::secrets::Secret;
 
 /// Everything needed to reach a database, except the password.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, TS)]
@@ -64,48 +64,6 @@ fn escape_user(user: &str) -> String {
     user.replace('%', "%25")
         .replace('@', "%40")
         .replace(':', "%3A")
-}
-
-/// A password that never shows up in logs or debug output and is zeroed when dropped.
-/// It deserializes from a plain string but only serializes through `serialize_exposed`.
-#[derive(Clone)]
-pub struct Secret(Zeroizing<String>);
-
-impl Secret {
-    pub fn new(value: impl Into<String>) -> Self {
-        Self(Zeroizing::new(value.into()))
-    }
-
-    pub fn expose(&self) -> &str {
-        &self.0
-    }
-}
-
-#[cfg(test)]
-impl PartialEq for Secret {
-    fn eq(&self, other: &Self) -> bool {
-        self.expose() == other.expose()
-    }
-}
-
-impl<'de> Deserialize<'de> for Secret {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        String::deserialize(deserializer).map(Secret::new)
-    }
-}
-
-/// Writes the plain value, for `serialize_with` on the IPC wire format only.
-pub fn serialize_exposed<S: Serializer>(
-    secret: &Option<Secret>,
-    serializer: S,
-) -> Result<S::Ok, S::Error> {
-    secret.as_ref().map(Secret::expose).serialize(serializer)
-}
-
-impl fmt::Debug for Secret {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Secret(***)")
-    }
 }
 
 #[cfg(test)]
@@ -198,19 +156,5 @@ mod tests {
         };
         assert_eq!(first.account(), "a%40b@c:3306");
         assert_ne!(first.account(), second.account());
-    }
-
-    #[test]
-    fn secret_deserializes_from_a_plain_string() {
-        assert_eq!(
-            serde_json::from_str::<Secret>("\"pw\"").unwrap(),
-            Secret::new("pw")
-        );
-    }
-
-    #[test]
-    fn secret_is_redacted_in_debug_output() {
-        let debug = format!("{:?}", Secret::new("hunter2"));
-        assert!(!debug.contains("hunter2"));
     }
 }

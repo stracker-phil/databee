@@ -1,4 +1,5 @@
 // Re-exports the IPC types generated from Rust (`bun run types`); everything defined below is frontend-only.
+import type { StatusTone } from "@burrow/ui";
 import type { LogLevel, UiState } from "./types.gen";
 
 export type * from "./types.gen";
@@ -47,6 +48,35 @@ export const BUNDLED_FONTS = { ui: "Geist", mono: "JetBrains Mono" } as const;
 
 /** Shortcut overrides by command id; `null` unbinds. Rust: the `Keybindings` alias (a map, so ts-rs can't export it). */
 export type Keybindings = Record<string, string | null>;
+
+/** A Settings → Status row as Rust sends it (`burrow_core::status::StatusRow`, which ts-rs can't export). */
+export interface StatusRow {
+  label: string;
+  description?: string;
+  value: string;
+  tone: StatusTone;
+  command?: string;
+  commandLabel?: string;
+  copyText?: string;
+}
+
+export interface StatusGroup {
+  title: string;
+  rows: StatusRow[];
+}
+
+/** What `app_status` reports (Rust: `diagnostics::AppStatus`). */
+export interface AppStatus {
+  /** Settings → Status: the build and the open connections. */
+  groups: StatusGroup[];
+  version: string;
+  /** With the home folder as `~`. */
+  dataFolder: string;
+  logFolder: string;
+  logLevel: LogLevel;
+  /** The level comes from `--log-level` for this run, not from Settings. */
+  logLevelFromCli: boolean;
+}
 
 export type PaneSize = "valueColumnWidth" | "sqlEditorHeight";
 

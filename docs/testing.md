@@ -40,7 +40,7 @@ Contracts and guards that fail before a mismatch ships:
 ## Rust
 
 - **Unit tests** sit next to the code in `#[cfg(test)] mod tests`. Stores use `tempfile` directories, and
-  secrets use `MemoryStore`. Nothing touches the real config dir or the Keychain. Pure SQL builders are
+  secrets use `MemorySecrets`. Nothing touches the real config dir or the Keychain. Pure SQL builders are
   tested by exact string.
 - **Integration tests** need a server, so every one is `#[ignore]`. The core's live in `src-tauri/tests/` and use
   the public `databee_lib` API; a module's live inside the module, so they are deleted with it. The fixture

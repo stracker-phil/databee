@@ -2,7 +2,7 @@ mod extensions;
 mod open;
 mod registry;
 #[cfg(test)]
-mod testing;
+pub(crate) mod testing;
 
 pub use extensions::Extensions;
 pub use open::{OpenArgs, close, open, open_detached};

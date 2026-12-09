@@ -427,7 +427,7 @@ settingsGroups()             // the page list under its group headings
   window but reaches no anchor inside it.
 - `components/settings/`: `controls.tsx` (`Group`, `Row`, `Switch`, `Segmented`, `TextField`,
   `NumberField`), `ShortcutsPage.tsx` (grouped by scope; a taken key opens the Reassign sheet; `shortcutRows`
-  for the search), `SystemPages.tsx` (Status from `api.appStatus`, Rust's `diagnostics::app_status`; About),
+  for the search), `SystemPages.tsx` (Status: the log level, then the groups of Burrow `StatusRow`s that `api.appStatus` reports, Rust's `diagnostics::app_status`; About),
   `pages.tsx` (`registerCoreSettingsPages()`: Appearance, Shortcuts, Queries, Display, Connections, Status,
   About). Numeric bounds come from `SETTINGS_LIMITS` / `TEXT_SIZES`, the log levels from `LOG_LEVELS`.
 

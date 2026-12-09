@@ -363,7 +363,7 @@ mod tests {
     use crate::connection::ConnectionSpec;
     use crate::db::{Cell, FakeDatabase, FullText, ResultSet, StatementFailure};
     use crate::error::ErrorKind;
-    use crate::secrets::MemoryStore;
+    use crate::secrets::MemorySecrets;
     use crate::session::Session;
 
     fn spec() -> ConnectionSpec {
@@ -379,7 +379,7 @@ mod tests {
 
     fn state_with(db: FakeDatabase) -> (tempfile::TempDir, AppState) {
         let dir = tempfile::tempdir().unwrap();
-        let state = AppState::open(dir.path(), Arc::new(MemoryStore::default()));
+        let state = AppState::open(dir.path(), Arc::new(MemorySecrets::default()));
         state.sessions.insert(Session::new(
             "s1".into(),
             spec(),

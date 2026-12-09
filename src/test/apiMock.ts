@@ -45,13 +45,15 @@ export function createApiMock(): typeof realApi {
     updateSettings: vi.fn(async (s) => s),
     openLogFolder: vi.fn().mockResolvedValue(undefined),
     appStatus: vi.fn().mockResolvedValue({
+      groups: [
+        { title: "Build", rows: [{ label: "Version", value: "1.2.0", tone: "info" }, { label: "Kind", value: "Debug", tone: "info" }] },
+        { title: "Open connections", rows: [] },
+      ],
       version: "1.2.0",
-      build: "debug",
       dataFolder: "~/Library/Application Support/com.example.databee",
       logFolder: "~/Library/Logs/com.example.databee",
       logLevel: "info",
       logLevelFromCli: false,
-      connections: [],
     }),
     openUrl: vi.fn().mockResolvedValue(undefined),
     openSettings: vi.fn().mockResolvedValue(undefined),

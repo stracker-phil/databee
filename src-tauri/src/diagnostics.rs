@@ -4,73 +4,85 @@
 use std::path::Path;
 
 use burrow_core::paths::tilde;
+use burrow_core::status::{StatusGroup, StatusRow, StatusTone};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
-use ts_rs::TS;
 
 use crate::error::{AppError, AppResult};
 use crate::health::Health;
+use crate::session::Session;
 use crate::state::AppState;
 use crate::store::settings::LogLevel;
 
-#[derive(Serialize, Debug, Clone, PartialEq, TS)]
-#[ts(export, export_to = "src/api/types.gen.ts")]
+/// What `app_status` sends; the page's twin is `AppStatus` in `src/api/types.ts`, since ts-rs can't export
+/// Burrow's `StatusGroup`.
+#[derive(Serialize, Debug, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct AppStatus {
+    /// Settings → Status: the build and the open connections.
+    pub groups: Vec<StatusGroup>,
     pub version: String,
-    /// `release`, or `debug` for the separate debug app on demo data.
-    pub build: String,
     /// With the home folder as `~`.
     pub data_folder: String,
     pub log_folder: String,
     pub log_level: LogLevel,
     /// The level comes from `--log-level` for this run, not from Settings.
     pub log_level_from_cli: bool,
-    pub connections: Vec<ConnectionStatus>,
 }
 
-#[derive(Serialize, Debug, Clone, PartialEq, TS)]
-#[ts(export, export_to = "src/api/types.gen.ts")]
-#[serde(rename_all = "camelCase")]
-pub struct ConnectionStatus {
-    pub slug: String,
-    pub account: String,
-    pub database: Option<String>,
-    pub server_version: String,
-    pub health: Health,
+fn build_group() -> StatusGroup {
+    let kind = if cfg!(debug_assertions) {
+        StatusRow::new("Kind", "Debug", StatusTone::Info)
+            .describing("The separate debug app, on demo data.")
+    } else {
+        StatusRow::new("Kind", "Release", StatusTone::Info)
+    };
+    StatusGroup::new(
+        "Build",
+        vec![
+            StatusRow::new("Version", env!("CARGO_PKG_VERSION"), StatusTone::Info),
+            kind,
+        ],
+    )
+}
+
+fn connection_row(session: &Session) -> StatusRow {
+    let info = session.info();
+    let label = match &info.database {
+        Some(database) => format!("{} · {database}", info.slug),
+        None => info.slug.clone(),
+    };
+    let (value, tone) = match session.health.get() {
+        Health::Ok => ("Connected".to_string(), StatusTone::Ok),
+        Health::Down { error, .. } => (format!("Down: {error}"), StatusTone::Error),
+        Health::Reconnecting { .. } => ("Reconnecting…".to_string(), StatusTone::Warning),
+    };
+    StatusRow::new(label, value, tone)
+        .describing(format!("{} · {}", info.account, info.server_version))
+}
+
+fn connections_group(state: &AppState) -> StatusGroup {
+    let mut sessions = state.sessions.all();
+    sessions.sort_by_key(|session| {
+        let info = session.info();
+        (info.slug, info.database)
+    });
+    StatusGroup::new(
+        "Open connections",
+        sessions.iter().map(|session| connection_row(session)).collect(),
+    )
 }
 
 fn status(state: &AppState, log_folder: &Path, home: Option<&Path>) -> AppStatus {
-    let settings = state.settings.get();
-    let mut connections: Vec<ConnectionStatus> = state
-        .sessions
-        .all()
-        .iter()
-        .map(|session| {
-            let info = session.info();
-            ConnectionStatus {
-                slug: info.slug,
-                account: info.account,
-                database: info.database,
-                server_version: info.server_version,
-                health: session.health.get(),
-            }
-        })
-        .collect();
-    connections.sort_by(|a, b| (&a.slug, &a.database).cmp(&(&b.slug, &b.database)));
     AppStatus {
+        groups: vec![build_group(), connections_group(state)],
         version: env!("CARGO_PKG_VERSION").into(),
-        build: if cfg!(debug_assertions) {
-            "debug"
-        } else {
-            "release"
-        }
-        .into(),
         data_folder: tilde(&state.config_dir, home),
         log_folder: tilde(log_folder, home),
-        log_level: state.log_override.unwrap_or(settings.log_level),
+        log_level: state
+            .log_override
+            .unwrap_or(state.settings.get().log_level),
         log_level_from_cli: state.log_override.is_some(),
-        connections,
     }
 }
 
@@ -89,11 +101,11 @@ mod tests {
     use std::sync::Arc;
 
     use super::*;
-    use crate::secrets::MemoryStore;
+    use crate::secrets::MemorySecrets;
     use crate::store::settings::Settings;
 
     fn open_state(dir: &Path) -> AppState {
-        AppState::open(dir, Arc::new(MemoryStore::default()))
+        AppState::open(dir, Arc::new(MemorySecrets::default()))
     }
 
     #[test]
@@ -113,13 +125,22 @@ mod tests {
         assert_eq!(
             report,
             AppStatus {
+                groups: vec![
+                    StatusGroup::new(
+                        "Build",
+                        vec![
+                            StatusRow::new("Version", env!("CARGO_PKG_VERSION"), StatusTone::Info),
+                            StatusRow::new("Kind", "Debug", StatusTone::Info)
+                                .describing("The separate debug app, on demo data."),
+                        ]
+                    ),
+                    StatusGroup::new("Open connections", vec![]),
+                ],
                 version: env!("CARGO_PKG_VERSION").into(),
-                build: "debug".into(),
                 data_folder: format!("~/{name}"),
                 log_folder: format!("~/{name}/logs"),
                 log_level: LogLevel::Info,
                 log_level_from_cli: false,
-                connections: vec![],
             }
         );
     }
@@ -158,5 +179,22 @@ mod tests {
 
         assert_eq!(report.log_level, LogLevel::Trace);
         assert!(report.log_level_from_cli);
+    }
+
+    #[test]
+    fn status_lists_an_open_connection_with_its_health() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = open_state(dir.path());
+        state.sessions.insert(crate::session::testing::session("a"));
+
+        let report = status(&state, dir.path(), None);
+
+        let rows = &report.groups[1].rows;
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].label.starts_with("local"), "{}", rows[0].label);
+        assert_eq!(rows[0].value, "Connected");
+        assert_eq!(rows[0].tone, StatusTone::Ok);
+        let description = rows[0].description.as_deref().unwrap_or_default();
+        assert!(description.starts_with("root@127.0.0.1:3306 · "), "{description}");
     }
 }

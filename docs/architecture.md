@@ -176,7 +176,7 @@ src-tauri/                 Rust crate `databee` (lib `databee_lib`)
   src/store/               JSON stores in the config dir
   src/stage/               Stage plugin: HTTP API, request hub, commands
   src/test_support.rs      fixture-server helpers for tests (`test-util`)
-  src/secrets/             SecretStore trait; Keychain (release) and MemoryStore (debug builds, tests)
+  src/secrets/             Burrow's SecretStore: Keychain (release), MemorySecrets (debug builds, tests)
   src/bus/                 the command catalog and bus: runs commands by id for the menu, page, CLI and MCP
   src/menu.rs              native menu, built from the catalog
   src/window/              window theme, hide on close, bring-to-front, the Settings window, the navigation guard

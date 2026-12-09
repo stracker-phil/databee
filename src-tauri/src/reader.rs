@@ -258,12 +258,12 @@ async fn browse_request(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::secrets::MemoryStore;
+    use crate::secrets::MemorySecrets;
     use serde_json::json;
     use tempfile::{TempDir, tempdir};
 
     fn reader(dir: &TempDir) -> Reader {
-        Reader::new(dir.path().to_path_buf(), Arc::new(MemoryStore::default()))
+        Reader::new(dir.path().to_path_buf(), Arc::new(MemorySecrets::default()))
     }
 
     fn request<'a>(connection: &'a str, sql: &'a str) -> QueryRequest<'a> {
@@ -381,7 +381,7 @@ mod server_tests {
     use super::*;
     use crate::connection::Secret;
     use crate::db::Cell;
-    use crate::secrets::MemoryStore;
+    use crate::secrets::MemorySecrets;
     use crate::test_support::{servers, spec};
     use crate::value::{KeyPart, Provenance, RowKey};
     use tempfile::{TempDir, tempdir};
@@ -389,7 +389,7 @@ mod server_tests {
     const DB: &str = "wp_test";
 
     /// A config dir whose only saved connection, `fixture-<port>`, points at a fixture server;
-    /// its password lives in a `MemoryStore`.
+    /// its password lives in a `MemorySecrets`.
     struct Rig {
         _dir: TempDir,
         reader: Reader,
@@ -413,7 +413,7 @@ mod server_tests {
             serde_json::to_string(&[saved]).unwrap(),
         )
         .unwrap();
-        let secrets = MemoryStore::default();
+        let secrets = MemorySecrets::default();
         secrets.set(&spec.account(), &Secret::new("root")).unwrap();
         Rig {
             reader: Reader::new(dir.path().to_path_buf(), Arc::new(secrets)),

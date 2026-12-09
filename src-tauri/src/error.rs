@@ -4,6 +4,7 @@ use burrow_core::error::ErrorClass;
 use burrow_core::instance::LaunchError;
 use burrow_core::json_file::SaveError;
 use burrow_core::keybindings::KeyError;
+use burrow_core::secrets::SecretError;
 use serde::{Serialize, Serializer};
 use ts_rs::TS;
 
@@ -227,6 +228,17 @@ fn from_burrow(class: ErrorClass, message: String) -> AppError {
 }
 
 burrow_core::from_burrow_errors!(AppError, from_burrow; SaveError, KeyError, LaunchError);
+
+/// By hand, so a Keychain failure keeps its own kind: Burrow classes it `Unavailable`, like a read-only file
+/// (Burrow gap R6).
+impl From<SecretError> for AppError {
+    fn from(e: SecretError) -> Self {
+        match e {
+            SecretError::Keychain(message) => AppError::Keychain(message),
+            SecretError::NotText => AppError::Keychain(e.to_string()),
+        }
+    }
+}
 
 const MYSQL_ACCESS_DENIED: &str = "1045";
 const MYSQL_QUERY_INTERRUPTED: &str = "1317";
@@ -622,5 +634,19 @@ mod tests {
         );
         assert_eq!(no_command.kind(), ErrorKind::InvalidInput);
         assert_eq!(no_command.to_string(), KeyError::NoCommand.to_string());
+    }
+
+    #[test]
+    fn keychain_errors_keep_the_keychain_kind() {
+        let refused = AppError::from(SecretError::Keychain("The Keychain is locked".into()));
+        let not_text = AppError::from(SecretError::NotText);
+
+        assert_eq!(refused.kind(), ErrorKind::Keychain);
+        assert_eq!(refused.to_string(), "Keychain error: The Keychain is locked");
+        assert_eq!(not_text.kind(), ErrorKind::Keychain);
+        assert_eq!(
+            not_text.to_string(),
+            "Keychain error: The stored secret is not text"
+        );
     }
 }

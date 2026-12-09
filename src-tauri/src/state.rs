@@ -179,14 +179,14 @@ impl AppState {
 mod tests {
     use super::*;
     use crate::error::ErrorKind;
-    use crate::secrets::MemoryStore;
+    use crate::secrets::MemorySecrets;
     use crate::store::settings::Settings;
 
     #[test]
     fn opening_an_empty_dir_starts_with_default_settings_and_no_sessions() {
         let dir = tempfile::tempdir().unwrap();
 
-        let state = AppState::open(dir.path(), Arc::new(MemoryStore::default()));
+        let state = AppState::open(dir.path(), Arc::new(MemorySecrets::default()));
 
         assert_eq!(state.settings.get(), Settings::default());
         assert_eq!(state.config_dir, dir.path());
@@ -202,7 +202,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("settings.json"), "{ not json").unwrap();
 
-        let state = AppState::open(dir.path(), Arc::new(MemoryStore::default()));
+        let state = AppState::open(dir.path(), Arc::new(MemorySecrets::default()));
 
         assert_eq!(state.settings.get(), Settings::default());
         assert!(!dir.path().join("settings.json").exists());
@@ -245,7 +245,7 @@ mod tests {
     }
 
     fn open_state(dir: &Path) -> AppState {
-        AppState::open(dir, Arc::new(MemoryStore::default()))
+        AppState::open(dir, Arc::new(MemorySecrets::default()))
     }
 
     #[tokio::test]

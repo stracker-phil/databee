@@ -1,21 +1,16 @@
 use crate::connection::{ConnectionSpec, Secret};
-use crate::error::AppResult;
 
 #[cfg(not(debug_assertions))]
-mod keychain;
+use burrow_core::secrets::Keychain;
 #[cfg(any(test, debug_assertions))]
-mod memory;
-
-#[cfg(not(debug_assertions))]
-pub use keychain::Keychain;
-#[cfg(any(test, debug_assertions))]
-pub use memory::MemoryStore;
+pub use burrow_core::secrets::MemorySecrets;
+pub use burrow_core::secrets::SecretStore;
 
 /// Debug builds never touch the Keychain: their passwords live in memory, starting with the demo
 /// connections' (docs/adr/0028).
 #[cfg(debug_assertions)]
 pub fn app_store() -> std::sync::Arc<dyn SecretStore> {
-    let store = MemoryStore::default();
+    let store = MemorySecrets::default();
     for (spec, password) in crate::test_support::demo_connections() {
         let _ = store.set(&spec.account(), &password);
     }
@@ -24,12 +19,7 @@ pub fn app_store() -> std::sync::Arc<dyn SecretStore> {
 
 #[cfg(not(debug_assertions))]
 pub fn app_store() -> std::sync::Arc<dyn SecretStore> {
-    std::sync::Arc::new(Keychain)
-}
-
-pub trait SecretStore: Send + Sync {
-    fn get(&self, account: &str) -> AppResult<Option<Secret>>;
-    fn set(&self, account: &str, secret: &Secret) -> AppResult<()>;
+    std::sync::Arc::new(Keychain::new("databee"))
 }
 
 /// Where a password came from.
@@ -75,7 +65,7 @@ pub fn resolve_password(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::error::AppError;
+    use burrow_core::secrets::SecretError;
 
     fn spec() -> ConnectionSpec {
         ConnectionSpec {
@@ -110,7 +100,7 @@ mod tests {
 
     #[test]
     fn explicit_password_wins_over_stored_one() {
-        let store = MemoryStore::default();
+        let store = MemorySecrets::default();
         store
             .set(&spec().account(), &Secret::new("stored"))
             .unwrap();
@@ -122,7 +112,7 @@ mod tests {
 
     #[test]
     fn falls_back_to_stored_password() {
-        let store = MemoryStore::default();
+        let store = MemorySecrets::default();
         store
             .set(&spec().account(), &Secret::new("stored"))
             .unwrap();
@@ -135,7 +125,7 @@ mod tests {
     #[test]
     fn nothing_found_means_no_password() {
         assert_eq!(
-            resolve_password(None, &MemoryStore::default(), &spec()),
+            resolve_password(None, &MemorySecrets::default(), &spec()),
             PasswordSource::None
         );
     }
@@ -143,18 +133,24 @@ mod tests {
     struct FailingStore;
 
     impl SecretStore for FailingStore {
-        fn get(&self, _: &str) -> AppResult<Option<Secret>> {
-            Err(AppError::Keychain("locked".into()))
+        fn get(&self, _: &str) -> Result<Option<Secret>, SecretError> {
+            Err(SecretError::Keychain("locked".into()))
         }
-        fn set(&self, _: &str, _: &Secret) -> AppResult<()> {
-            Err(AppError::Keychain("locked".into()))
+        fn set(&self, _: &str, _: &Secret) -> Result<(), SecretError> {
+            Err(SecretError::Keychain("locked".into()))
+        }
+        fn remove(&self, _: &str) -> Result<(), SecretError> {
+            Err(SecretError::Keychain("locked".into()))
         }
     }
 
     #[test]
     fn keychain_failure_is_unavailable_without_a_secret() {
         let source = resolve_password(None, &FailingStore, &spec());
-        assert!(matches!(source, PasswordSource::Unavailable(_)));
+        assert_eq!(
+            source,
+            PasswordSource::Unavailable("The Keychain refused: locked".into())
+        );
         assert_eq!(source.secret(), None);
     }
 

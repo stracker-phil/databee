@@ -174,6 +174,7 @@ mod tests {
     use std::time::Duration;
 
     use burrow_core::lock::MutexExt;
+    use burrow_core::secrets::SecretError;
 
     use super::*;
     use crate::db::FakeDatabase;
@@ -183,7 +184,7 @@ mod tests {
     #[tokio::test]
     async fn close_removes_the_session() {
         let dir = tempfile::tempdir().unwrap();
-        let state = AppState::open(dir.path(), Arc::new(crate::secrets::MemoryStore::default()));
+        let state = AppState::open(dir.path(), Arc::new(crate::secrets::MemorySecrets::default()));
         state.sessions.insert(session("a"));
 
         close(&state, "a").await;
@@ -197,7 +198,7 @@ mod tests {
     #[tokio::test]
     async fn closing_an_unknown_session_does_nothing() {
         let dir = tempfile::tempdir().unwrap();
-        let state = AppState::open(dir.path(), Arc::new(crate::secrets::MemoryStore::default()));
+        let state = AppState::open(dir.path(), Arc::new(crate::secrets::MemorySecrets::default()));
         state.sessions.insert(session("a"));
 
         close(&state, "missing").await;
@@ -208,11 +209,14 @@ mod tests {
     struct LockedKeychain;
 
     impl SecretStore for LockedKeychain {
-        fn get(&self, _: &str) -> AppResult<Option<Secret>> {
-            Err(AppError::Keychain("locked".into()))
+        fn get(&self, _: &str) -> Result<Option<Secret>, SecretError> {
+            Err(SecretError::Keychain("locked".into()))
         }
-        fn set(&self, _: &str, _: &Secret) -> AppResult<()> {
-            Err(AppError::Keychain("locked".into()))
+        fn set(&self, _: &str, _: &Secret) -> Result<(), SecretError> {
+            Err(SecretError::Keychain("locked".into()))
+        }
+        fn remove(&self, _: &str) -> Result<(), SecretError> {
+            Err(SecretError::Keychain("locked".into()))
         }
     }
 
@@ -316,13 +320,13 @@ mod tests {
     struct Fixture {
         dir: tempfile::TempDir,
         state: AppState,
-        secrets: Arc<crate::secrets::MemoryStore>,
+        secrets: Arc<crate::secrets::MemorySecrets>,
         connector: Arc<FakeConnector>,
     }
 
     fn fixture(connector: Arc<FakeConnector>) -> Fixture {
         let dir = tempfile::tempdir().unwrap();
-        let secrets = Arc::new(crate::secrets::MemoryStore::default());
+        let secrets = Arc::new(crate::secrets::MemorySecrets::default());
         let mut state = AppState::open(dir.path(), secrets.clone());
         state.connector = connector.clone();
         Fixture {
@@ -354,7 +358,7 @@ mod tests {
         }
     }
 
-    fn stored(secrets: &crate::secrets::MemoryStore) -> Option<String> {
+    fn stored(secrets: &crate::secrets::MemorySecrets) -> Option<String> {
         secrets
             .get(&local_spec().account())
             .unwrap()
@@ -524,7 +528,7 @@ mod tests {
     #[tokio::test]
     async fn a_detached_session_connects_with_the_keychain_password_and_the_given_slug() {
         let connector = FakeConnector::default();
-        let secrets = crate::secrets::MemoryStore::default();
+        let secrets = crate::secrets::MemorySecrets::default();
         secrets
             .set(&local_spec().account(), &Secret::new("stored"))
             .unwrap();
@@ -549,7 +553,7 @@ mod tests {
             failure: Mutex::new(Some(AppError::AuthFailed("Access denied".into()))),
             ..FakeConnector::default()
         };
-        let secrets = crate::secrets::MemoryStore::default();
+        let secrets = crate::secrets::MemorySecrets::default();
         secrets
             .set(&local_spec().account(), &Secret::new("old"))
             .unwrap();
