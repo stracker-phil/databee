@@ -62,7 +62,11 @@
 /* ---------- table tab ---------- */
 .table-head { display: flex; align-items: center; gap: 0.615rem; padding: 0.462rem 0.769rem; border-bottom: 1px solid var(--line); background: var(--bg); }
 .table-head .filter { flex: 1; max-width: 40rem; }
-.filter-mode { flex: none; height: 1.385rem; padding: 0 0.385rem; border: none; border-radius: 5px; background: none; color: var(--o2); font-size: var(--fs-small); }
+/* Both labels sit hidden in the button's one grid cell, so it keeps its width when the mode toggles. */
+.filter-mode { display: inline-grid; place-items: center; flex: none; height: 1.385rem; padding: 0 0.385rem; border: none; border-radius: 5px; background: none; color: var(--o2); font-size: var(--fs-small); }
+.filter-mode > span { grid-area: 1 / 1; }
+.filter-mode-sizer { visibility: hidden; }
+.filter-mode-sizer::before { content: attr(data-label); }
 .filter-mode:hover { background: var(--row-hover); color: var(--text); }
 .structure { container: structure / inline-size; overflow: auto; padding: 1.077rem 1.385rem 1.846rem; display: flex; flex-direction: column; gap: 1.385rem; user-select: text; }
 .structure h3 { margin: 0 0 0.462rem; font-size: var(--fs-small); text-transform: uppercase; letter-spacing: 0.04em; color: var(--o2); }

@@ -4,9 +4,10 @@
 # matches only that build's app process: `databee mcp` and other CLI processes keep running.
 # Usage: scripts/stop-app.sh path/to/databee
 source "$(dirname "$0")/app-pids.sh"
-running() { app_pids "$1" >/dev/null; }
+BIN=$1
+running() { app_pids "$BIN" >/dev/null; }
 running || exit 0
-"$1" quit >/dev/null 2>&1
+"$BIN" quit >/dev/null 2>&1
 for _ in {1..50}; do
   running || exit 0
   sleep 0.1

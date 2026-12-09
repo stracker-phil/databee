@@ -130,7 +130,9 @@ function FilterBar({ tabId, initial, mode, primaryKey, onApply, onToggleMode }: 
           data-command="table.filterMode"
           onClick={onToggleMode}
         >
-          {mode === "sql" ? "SQL" : "Smart"}
+          <span>{mode === "sql" ? "SQL" : "Smart"}</span>
+          <span className="filter-mode-sizer" data-label="SQL" aria-hidden />
+          <span className="filter-mode-sizer" data-label="Smart" aria-hidden />
         </button>
       </InsetField>
     </form>
