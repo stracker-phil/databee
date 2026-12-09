@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
+import { bindingHolders, bindingOf } from "@burrow/ui";
 import { api, type RecentConnection, type SessionInfo } from "../../api";
-import { bindingFor, clearCommands, conflicts, handleKeydown, installCommands } from "../../commands";
+import { handleKeydown, installCommands } from "../../commands";
 import { selectActiveSession, useStore } from "../../state/store";
 import { connectedStore, session } from "../../test/fixtures";
 import { CommandPalette } from "../CommandPalette";
@@ -41,7 +42,7 @@ async function openSwitcher() {
   return screen.getByLabelText("Search everything");
 }
 
-describe("Switch connection (⌘⇧P)", () => {
+describe("Switch connection (⇧⌘P)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     Element.prototype.scrollIntoView = vi.fn();
@@ -58,12 +59,11 @@ describe("Switch connection (⌘⇧P)", () => {
   afterEach(() => {
     window.removeEventListener("keydown", handleKeydown, true);
     delete (Element.prototype as Partial<Element>).scrollIntoView;
-    clearCommands();
   });
 
-  it("is bound to ⌘⇧P without a conflict", () => {
-    expect(bindingFor("connection.switch")).toBe("Mod+Shift+P");
-    expect(conflicts().filter((c) => c.binding === "Mod+Shift+P")).toEqual([]);
+  it("is bound to ⇧⌘P without a conflict", () => {
+    expect(bindingOf("connection.switch")).toBe("Mod+Shift+P");
+    expect(bindingHolders("connection.switch", "Mod+Shift+P")).toEqual([]);
   });
 
   it("opens the palette with c: and lists open sessions and recents once each", async () => {

@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, type PaletteHit, type RulesInfo, type SavedEntry } from "../api";
-import { installCommands, registerCommands } from "../commands";
+import { registerPageCommands } from "@burrow/ui";
+import { installCommands } from "../commands";
 import { formatAddress } from "../lib/address";
 import { projectKey } from "../state/slices/project";
 import { selectActiveTab, useStore } from "../state/store";
@@ -149,7 +150,7 @@ describe("CommandPalette", () => {
 
   describe("command search with >", () => {
     beforeEach(() => {
-      registerCommands([
+      registerPageCommands([
         { id: "test.zebraExact", title: "Zebra", scope: "global", run: () => {} },
         { id: "test.zebraPrefix", title: "Zebra crossing", scope: "global", run: () => {} },
         { id: "test.zebraContains", title: "Big zebra", scope: "global", run: () => {} },
@@ -172,7 +173,7 @@ describe("CommandPalette", () => {
 
   describe("command ranking", () => {
     beforeEach(() => {
-      registerCommands([
+      registerPageCommands([
         { id: "test.letters", title: "Stored ideas", scope: "global", run: () => {} },
         { id: "test.sideOpen", title: "Open folder", scope: "global", run: () => {} },
         { id: "test.start", title: "Side notes", scope: "global", run: () => {} },
@@ -192,7 +193,7 @@ describe("CommandPalette", () => {
 
     beforeEach(() => {
       available = true;
-      registerCommands([{ id: "test.snapshot", title: "Snapshot probe", scope: "global", when: () => available, run: () => {} }]);
+      registerPageCommands([{ id: "test.snapshot", title: "Snapshot probe", scope: "global", when: () => available, run: () => {} }]);
     });
 
     it("keeps a command listed after it becomes unavailable, until the palette opens again", async () => {

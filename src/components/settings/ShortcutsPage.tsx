@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { Keybindings } from "../../api";
-import { bindingFor, bindingFromEvent, bindingLabel, type Command } from "../../commands";
+import { bindingOf, chordLabel, chordOfEvent, formatBinding, type PageCommand } from "@burrow/ui";
+import { menuItemOf } from "../../commands/catalog";
 import {
   defaultBinding, groupedCommands, holderOf, shortcutGroupAnchor, shortcutGroupTitle, shortcutRowAnchor, withBinding,
 } from "../../commands/shortcuts";
@@ -36,26 +37,26 @@ function ShortcutField({ value, onChange }: { value: string | null; onChange: (b
           setRecording(false);
           return;
         }
-        const binding = bindingFromEvent(e);
-        if (!binding) return;
-        onChange(binding);
+        const chord = chordOfEvent(e);
+        if (!chord) return;
+        onChange(formatBinding(chord));
         setRecording(false);
       }}
     >
-      {recording ? "Press keys…" : value ? bindingLabel(value) : "unbound"}
+      {recording ? "Press keys…" : value ? chordLabel(value) : "unbound"}
     </button>
   );
 }
 
 interface Takeover {
-  command: Command;
-  holder: Command;
+  command: PageCommand;
+  holder: PageCommand;
   binding: string;
 }
 
 /** Asks before a key moves from the command that has it; Cancel and Esc keep both as they are. */
 function ReassignSheet({ takeover, onReassign, onCancel }: { takeover: Takeover; onReassign: () => void; onCancel: () => void }) {
-  const key = bindingLabel(takeover.binding);
+  const key = chordLabel(takeover.binding);
   return (
     <Modal onClose={onCancel} labelledBy="reassign-title">
       <h2 id="reassign-title">{key} is used by “{takeover.holder.title}”</h2>
@@ -70,11 +71,11 @@ function ReassignSheet({ takeover, onReassign, onCancel }: { takeover: Takeover;
   );
 }
 
-function ShortcutRow({ command, bindings, onAssign }: { command: Command; bindings: Keybindings; onAssign: (command: Command, binding: string | null) => void }) {
-  const current = bindingFor(command.id, bindings);
+function ShortcutRow({ command, bindings, onAssign }: { command: PageCommand; bindings: Keybindings; onAssign: (command: PageCommand, binding: string | null) => void }) {
+  const current = bindingOf(command.id, bindings);
   const changed = current !== defaultBinding(command.id);
   return (
-    <Row label={command.title} anchor={shortcutRowAnchor(command.id)} description={command.menu && changed ? "The menu shows the new shortcut after a restart." : undefined}>
+    <Row label={command.title} anchor={shortcutRowAnchor(command.id)} description={menuItemOf(command.id) && changed ? "The menu shows the new shortcut after a restart." : undefined}>
       <div className="shortcut-control">
         {changed ? (
           <button type="button" className="icon-btn icon-btn--tiny" aria-label={`Reset ${command.title}`} data-tooltip="Reset to default" onClick={() => onAssign(command, defaultBinding(command.id))}>
@@ -95,7 +96,7 @@ export function ShortcutsPage() {
   const save = useStore((s) => s.saveKeybindings);
   const [takeover, setTakeover] = useState<Takeover | null>(null);
 
-  const assign = (command: Command, binding: string | null) => {
+  const assign = (command: PageCommand, binding: string | null) => {
     const holder = binding ? holderOf(bindings, command.id, binding) : undefined;
     if (binding && holder) {
       setTakeover({ command, holder, binding });

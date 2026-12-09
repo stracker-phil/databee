@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { bindingFor, bindingLabel } from "../commands/registry";
-import { useStore } from "../state/store";
+import { bindingOf, chordLabel } from "@burrow/ui";
 
 /** How long the pointer rests before a tooltip shows. */
 const SHOW_DELAY_MS = 450;
@@ -29,7 +28,7 @@ function takeTitle(element: Element) {
 /** "Toggle sidebar (⌃⌘S)": a `data-command` control ends its tooltip with the command's binding as it is now. */
 function withBinding(element: Element, text: string): string {
   const command = element.getAttribute("data-command");
-  const key = command ? bindingLabel(bindingFor(command, useStore.getState().keybindings)) : "";
+  const key = command ? chordLabel(bindingOf(command)) : "";
   return key ? `${text} (${key})` : text;
 }
 

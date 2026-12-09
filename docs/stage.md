@@ -155,7 +155,7 @@ One verb, for example `act kind=click anchor=toolbar:settings`:
     `readout:collapse:<section>` (a band's chevron: `anomalies`, `created`, `watched`, `pinned`, `recent`)
   - `palette:search` and the palette results (list `palette:results`): `palette:item:<key>` with the keys
     `hit:<address>` (a row hit; label `<table> #<key>`), `address:<address>`, `table:<name>`, `saved:<origin>:<id>` (a saved query), `cmd:<id>`,
-    `recent:<title>`, and the switch items of ⌘⇧P (`components/palette/useSwitchItems.ts`)
+    `recent:<title>`, and the switch items of ⇧⌘P (`components/palette/useSwitchItems.ts`)
     `connection:<identity>` and `database:<name>`; holding ⌥ shows the selected hit's `peek`
   - in the Settings window, which the hook does not collect (only `main` answers Stage), so `describe` does
     not list them: `settings:<page>`, `settings-nav` with `settings-nav:<page>` (list `settings-nav`),

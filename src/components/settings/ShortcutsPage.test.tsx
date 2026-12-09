@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api } from "../../api";
-import { installCommands, setOverrides } from "../../commands";
+import { installCommands } from "../../commands";
 import { useStore } from "../../state/store";
 import { connectedStore } from "../../test/fixtures";
 import { ShortcutsPage } from "./ShortcutsPage";
@@ -25,8 +25,8 @@ describe("ShortcutsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     connectedStore();
+    useStore.setState({ keybindings: {} });
     installCommands();
-    setOverrides({});
     render(<ShortcutsPage />);
   });
 

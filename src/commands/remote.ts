@@ -4,14 +4,14 @@ import { formatAddress } from "../lib/address";
 import { openFromOutside } from "../state/outside";
 import { selectActiveTab, useStore } from "../state/store";
 import { runMenuCommand } from ".";
-import { getCommand } from "./registry";
+import { getPageCommand } from "@burrow/ui";
 
 async function handle(request: RemoteRequest): Promise<unknown> {
   switch (request.type) {
     case "open":
       return openFromOutside(useStore.getState, request.address, request.connection);
     case "pageCommand":
-      if (!getCommand(request.id)) throw new Error(`No command ${request.id}`);
+      if (!getPageCommand(request.id)) throw new Error(`No command ${request.id}`);
       if (!runMenuCommand(request.id)) throw new Error(`${request.id} is not available right now`);
       return null;
     case "current": {

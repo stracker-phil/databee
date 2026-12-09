@@ -228,7 +228,7 @@ folder and its install line. The core never imports a module; modules import the
   `src/windows/settings/main.tsx` with `"settings"`. The registries a module can add to:
   - store slices: `registerSlice(slice)` in `src/state/store.ts`, typed by augmenting `Store`;
   - Settings pages: `registerSettingsPage(page)` in `src/registry/settingsPages.ts`;
-  - command scopes: `registerScope(def)` in `src/commands/scopes.ts`.
+  - command scopes: `registerPageScope(scope)` from `@burrow/ui`.
 - **Backend.** A module is an inline Tauri plugin with one install line in `lib.rs`
   ([ADR 0010](adr/0010-inline-tauri-plugins.md), [backend](backend.md#plugins)): `stage`.
 

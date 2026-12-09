@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { isTopOverlay, useOverlay } from "@burrow/ui";
-import { isRecordingTarget } from "../commands/registry";
+import { isRecordingTarget, isTopOverlay, useOverlay } from "@burrow/ui";
 
 interface Props {
   onClose: () => void;

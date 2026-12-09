@@ -8,7 +8,7 @@ export function KeyCap({ keys }: { keys: string }) {
 
 interface InsetFieldProps {
   icon: ReactNode;
-  /** Key cap text, e.g. `⌘⇧F`; empty for none. */
+  /** Key cap text, e.g. `⇧⌘F`; empty for none. */
   keys?: string;
   className?: string;
   children: ReactNode;

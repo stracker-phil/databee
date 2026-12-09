@@ -52,7 +52,7 @@ describe("Sidebar", () => {
   it("shows the filter shortcut as a key cap", () => {
     installCommands();
     render(<Sidebar />);
-    expect(screen.getByLabelText("Filter tables").closest("label")).toHaveTextContent("⌘⇧F");
+    expect(screen.getByLabelText("Filter tables").closest("label")).toHaveTextContent("⇧⌘F");
   });
 
   it("marks the row of the active table tab as selected", () => {

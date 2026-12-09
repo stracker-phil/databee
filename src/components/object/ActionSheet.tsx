@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { api, type ActionParam, type ActionPreview, type Address, type ObjectAction, type PreviewRow } from "../../api";
-import { bindingFor, bindingLabel } from "../../commands/registry";
+import { bindingOf, chordLabel } from "@burrow/ui";
 import { formatAddress } from "../../lib/address";
 import { objectTitle } from "../../lib/document";
 import { plural } from "../../lib/format";
@@ -85,7 +85,7 @@ export function ActionSheet({ address, action }: { address: Address; action: Obj
   const key = session ? JSON.stringify(params) : null;
   const result = useApiResult(key, () => api.previewAction(session!.id, formatAddress(address), action.name, params), { delayMs: PREVIEW_DELAY_MS, keepData: true });
   const preview = result.state === "loaded" ? result.data : null;
-  const apply = bindingLabel(bindingFor("changes.apply"));
+  const apply = chordLabel(bindingOf("changes.apply"));
 
   const queue = async () => {
     if (!preview || !session) return;

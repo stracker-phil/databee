@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight, Columns3, Filter, Hash, Loader2, Plus, RefreshCw, TextSearch, X } from "lucide-react";
 import { api, type AppliedFilter, type BrowsePage, type FilterMode, type TableStructure } from "../api";
-import { commandItem, EVENTS, useBindingLabel } from "../commands";
+import { useBindingLabel } from "@burrow/ui";
+import { commandItem, EVENTS } from "../commands";
 import { DEFAULT_ROW_LIMIT, singleKey } from "../lib/cells";
 import { pendingRowMarks } from "../lib/pendingMarks";
 import { useApiResult } from "../lib/useApiResult";

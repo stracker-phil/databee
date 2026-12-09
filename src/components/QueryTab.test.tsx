@@ -185,22 +185,22 @@ describe("QueryTab", () => {
 
     it("shows the bound run shortcuts", () => {
       renderTab("SELECT 1");
-      expect(screen.getByText(/⌘↵ statement/)).toBeInTheDocument();
-      expect(screen.getByText(/⌘⇧↵ all/)).toBeInTheDocument();
+      expect(screen.getByText(/⌘↩ statement/)).toBeInTheDocument();
+      expect(screen.getByText(/⇧⌘↩ all/)).toBeInTheDocument();
     });
 
     it("follows a rebinding of editor.run", async () => {
       renderTab("SELECT 1");
       await act(() => useStore.getState().saveKeybindings({ "editor.run": "Mod+Shift+R" }));
-      expect(screen.getByText(/⌘⇧R statement/)).toBeInTheDocument();
-      expect(screen.queryByText(/⌘↵ statement/)).not.toBeInTheDocument();
+      expect(screen.getByText(/⇧⌘R statement/)).toBeInTheDocument();
+      expect(screen.queryByText(/⌘↩ statement/)).not.toBeInTheDocument();
     });
 
     it("drops the run part of the hint when editor.run is unbound", async () => {
       renderTab("SELECT 1");
       await act(() => useStore.getState().saveKeybindings({ "editor.run": null }));
       expect(screen.queryByText(/ statement/)).not.toBeInTheDocument();
-      expect(screen.getByText(/⌘⇧↵ all/)).toBeInTheDocument();
+      expect(screen.getByText(/⇧⌘↩ all/)).toBeInTheDocument();
     });
   });
 

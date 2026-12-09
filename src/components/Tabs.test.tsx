@@ -26,7 +26,7 @@ describe("TabPanels empty state", () => {
   it("follows a rebinding of tabs.new", async () => {
     render(<TabPanels />);
     await act(() => useStore.getState().saveKeybindings({ "tabs.new": "Mod+Shift+N" }));
-    expect(screen.getByText(/press ⌘⇧N for a new query/)).toBeInTheDocument();
+    expect(screen.getByText(/press ⇧⌘N for a new query/)).toBeInTheDocument();
   });
 
   it("points at the plus button when tabs.new is unbound", async () => {

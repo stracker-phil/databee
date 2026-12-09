@@ -10,7 +10,7 @@ import { Toasts } from "./components/Toasts";
 import { Toolbar } from "./components/Toolbar";
 import { TooltipHost } from "./components/TooltipHost";
 import { CommandPalette } from "./components/CommandPalette";
-import { handleKeydown, installCommands, runMenuCommand, setOverrides } from "./commands";
+import { handleKeydown, installCommands, runMenuCommand } from "./commands";
 import { answerRemote } from "./commands/remote";
 import { PendingTray } from "./components/PendingTray";
 import { PeekOverlay } from "./components/value/Peek";
@@ -43,7 +43,7 @@ function useBackendEvents() {
     void api.takeLostRecents().then((backup) => {
       if (backup) toast("error", `connections.json could not be read and was moved to ${backup}; the saved connections start empty`);
     });
-    const reloadSettings = () => void loadSettings().then(() => setOverrides(useStore.getState().keybindings));
+    const reloadSettings = () => void loadSettings();
     const unlisten = [
       api.onSettingsChanged(reloadSettings),
       api.onSettingsShown(useStore.getState().setSettingsShown),

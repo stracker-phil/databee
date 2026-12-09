@@ -4,7 +4,8 @@
  * take an argument.
  */
 import type { StageCommand } from "./types";
-import { activeScopes, allCommands, bindingFor, getCommand, resolveKeydown, runCommand, type KeyLike } from "../commands";
+import { bindingOf, getPageCommand, listPageCommands, pageCommandForKey, typingTakesKey, type KeydownLike } from "@burrow/ui";
+import { runCommand } from "../commands";
 import { projectKey } from "../state/slices/project";
 import { selectActiveSession, useStore } from "../state/store";
 import { settingsSections } from "./state";
@@ -102,10 +103,10 @@ const FAMILIES: Family[] = [
 ];
 
 export function stageCommands(): StageCommand[] {
-  const registry = allCommands().map((c) => ({
+  const registry = listPageCommands().map((c) => ({
     id: stageId(c.id),
     help: c.title,
-    shortcut: stageShortcut(bindingFor(c.id)),
+    shortcut: stageShortcut(bindingOf(c.id)),
     enabled: c.when?.() !== false,
   }));
   const families = FAMILIES.map((f) => ({
@@ -130,11 +131,11 @@ export function runStageCommand(id: string): { error: string; status: 404 | 409 
     return family.run(id.slice(family.id.length)) ? null : { error: `Unknown command “${id}”; its choices list what exists now`, status: 404 };
   }
   const registryId = ALIASES[id] ?? id;
-  if (!getCommand(registryId)) return { error: `Unknown command “${id}”`, status: 404 };
+  if (!getPageCommand(registryId)) return { error: `Unknown command “${id}”`, status: 404 };
   return runCommand(registryId) ? null : cantRun;
 }
 
 /** The command a key press would run in the current view (like a menu accelerator). */
-export function commandForKeys(keys: KeyLike & { target: EventTarget | null }) {
-  return resolveKeydown(keys, activeScopes());
+export function commandForKeys(keys: KeydownLike) {
+  return typingTakesKey(keys) ? null : pageCommandForKey(keys);
 }

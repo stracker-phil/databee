@@ -300,7 +300,7 @@ composing (`nativeEvent.isComposing`): that Enter confirms the composition, not 
 - **Field:** `--field` background, 1px `--field-line` border, 6px radius, `--shadow-inset`, a leading
   icon, placeholder in `--text-muted`, optional key cap on the right (`InsetField` in `components/Field.tsx`). The
   toolbar search field ("Order ID, email, PayPal ID, table…", `⌘K`) opens the palette; the sidebar filter
-  carries `⌘⇧F`, the table filter bar `⌘F`. Plain `.input` controls (dialogs, Settings) share the frame
+  carries `⇧⌘F`, the table filter bar `⌘F`. Plain `.input` controls (dialogs, Settings) share the frame
   without the icon. Key caps follow the user's bindings.
 - **Segmented control** (`.segmented`): a field-styled track (rounded, 1px inner padding); segments in `--text-secondary`,
   hover primary text; the selected segment is a rounded tile in `--field-line` (the track's border color), its
@@ -376,7 +376,7 @@ same page.
 - **Search** (⌘F) finds every row, not only pages: each page lists its rows (`rows`, by anchor) and a test fails
   when the list and the rendered page differ. Typing replaces the page list with one list of matching pages and
   rows, ranked like the palette (the label starting with the text, then a word of it, then every word, then the
-  letters in order); a row hit shows two lines, the page and the row's title. ↵ or a click opens the page
+  letters in order); a row hit shows two lines, the page and the row's title. ↩ or a click opens the page
   scrolled to the row and washes it in the accent once (`--motion-highlight`), again on every pick. A first Esc
   clears the search; nothing matching shows "No Results".
 - **Pages:** Appearance, Shortcuts; Queries, Display, Connections; Presentations (Stage), Status (version and
@@ -432,7 +432,7 @@ value, else the current address. The Hover column is what the status bar shows.
   elsewhere the preview tab). The icon is decorative (`aria-hidden`, no button, no tab stop, no pointer events):
   the value's own click acts. It comes from the same `clickEffect` the click follows, so they never disagree.
   No indicator where a click does not navigate: enums (filter), the own row's key (toggles Document/Rows), a
-  Document's serialized value (expands in place), dangling references. The palette is a list chosen with ↵ and
+  Document's serialized value (expands in place), dangling references. The palette is a list chosen with ↩ and
   shows none.
 - **Table icons:** every table has an icon (`[[icon]]` rules, [presets.md](presets.md#icon-table-icons); `table`
   where no rule gives one, and until the database's rules are loaded), drawn in `--text-secondary` at the size of the text
@@ -480,14 +480,14 @@ value, else the current address. The Hover column is what the status bar shows.
   queries until it is back`) instead of an error: running queries, opening a table or a row that is not
   loaded (switching to an open tab works), paging, sorting and filtering, back and forward to what is not
   loaded, switching databases, ⌘R, edits, apply and undo. Live mode pauses, the palette's row search is off
-  (its footer says so), and the ⌘⇧P switcher badges the session `connection lost`. Retry needs no password;
+  (its footer says so), and the ⇧⌘P switcher badges the session `connection lost`. Retry needs no password;
   coming back to the window retries once, and DataBee retries by itself after 10 s, 30 s, then every 60 s.
   When the connection is back, the view reloads as with ⌘R.
 - **Tab bar** (`--window-bg`): tabs are cells separated by `--hairline`; the active tab takes `--panel-bg` and joins the
   content; preview tabs show italic titles. Tabs: readout (first, one per connection), query, table, object,
   project.
 - **Sidebar** (`--window-bg`): the Tables/History switch, the filter field, a `db · N tables` caption, then the
-  database tree. `view.sidebar` (⌘⌃S, the palette, or the ▤ button) hides it entirely (no rail); the state
+  database tree. `view.sidebar` (⌃⌘S, the palette, or the ▤ button) hides it entirely (no rail); the state
   is persisted per connection (`sidebarHidden` in `ui_state.json`).
 - **Status bar** (`--window-bg`), left to right: ▤ sidebar toggle, the active tab's address in mono
   (`databee://my-shop/db/wp_posts?post_type=page`; a click copies it; `· filtered` follows when a typed SQL
@@ -506,11 +506,11 @@ value, else the current address. The Hover column is what the status bar shows.
   graphite (`--accent-quiet`, so keys, links, the focused value's outline and `--sel` in them are muted), their
   background is the darker scheme token `--bg-quiet` and their content is at 85% opacity, so one pane and one strong focus
   ring stand out. A single pane is never quiet; `h`/`l` move it (to a hidden column too, which then
-  shows), a click in a pane activates it; ⌘⌥← / ⌘⌥→ do the same from anywhere in the tab (the keyboard focus
+  shows), a click in a pane activates it; ⌥⌘← / ⌥⌘→ do the same from anywhere in the tab (the keyboard focus
   moves into the pane, also from the sidebar), but not while text is edited. Every column after the first has a
-  close button (×) in its header, which pops back to the column left of it; ⌘⇧W does that for the active pane.
+  close button (×) in its header, which pops back to the column left of it; ⇧⌘W does that for the active pane.
   The columns right of a closed one were drilled from it, so they close with it; the first column never closes
-  as a pane (⌘W closes the tab). ⌘⌥↵ opens the active pane's row (a value column's: the row it came from) as a
+  as a pane (⌘W closes the tab). ⌥⌘↩ opens the active pane's row (a value column's: the row it came from) as a
   tab of its own, not a preview, and leaves the current tab as it is; a tab rooted at that row is reused. It is
   offered for every pane whose row is not the tab's first row. Back and forward restore the stack each address had.
 - **Scrollbars:** none styled ([ADR 0032](adr/0032-native-overlay-scrollbars.md)). Every scroll box keeps
@@ -532,8 +532,8 @@ value, else the current address. The Hover column is what the status bar shows.
 - **Pane dividers:** a `--hairline` hairline between two panes, accent on hover and keyboard focus; dragging it (or ← / → while it has the focus)
   resizes the two panes next to it, never below 560px; a double-click makes all panes equal. The widths belong
   to the tab (not saved, not in history) and start equal again when the number of panes changes.
-- **Maximize:** the ⤢ button in a pane's header (⌘⇧↵, `column.maximize`) shows only that pane, at the full
-  width; the button (now ⤡, "Restore panes") or ⌘⇧↵ restores the panes, and `Esc` restores them before it
+- **Maximize:** the ⤢ button in a pane's header (⇧⌘↩, `column.maximize`) shows only that pane, at the full
+  width; the button (now ⤡, "Restore panes") or ⇧⌘↩ restores the panes, and `Esc` restores them before it
   closes any column. Drilling while maximized keeps the stack maximized on the new column; `h`/`l` and the trail
   switch the maximized pane. The trail stays. It is offered while a tab has several columns and Panes side by
   side is more than 1; a stack down to one column is no longer maximized.
@@ -567,13 +567,13 @@ is left to fold do names end in an ellipsis (`.trail.tight`, `.trail-name`). A n
   moving anywhere else keeps the peek open. Releasing ⌥ (or the window losing focus) closes it. One peek shows at
   a time.
 - **Peek:** holding ⌥ over a reference, or with a reference focused, shows a `--control` overlay below it: head
-  `table #key` with "⌥ peek · ↵ open", the target's [summary](#summary-line) as a two-column table (name in `--text-secondary`, value with its secondary text;
+  `table #key` with "⌥ peek · ↩ open", the target's [summary](#summary-line) as a two-column table (name in `--text-secondary`, value with its secondary text;
   one line per value, the card 320–560px wide by its content, a longer value ends in an ellipsis), footer
   `via customer_id → wp_users.ID · preset woocommerce`. A reference to a set (a table address, e.g. a guest
   order's `billing_email`) heads the card `wp_wc_orders · billing_email = x` and lists "N rows match" with up to
-  5 rows (`#key` and summary, each opens its row on click), "N more · ↵ opens all" beyond them, and "no row
+  5 rows (`#key` and summary, each opens its row on click), "N more · ↩ opens all" beyond them, and "no row
   matches" for none. The row the reference is stored in is left out of the set and the count ("N other rows
-  match", "no other row matches"). Releasing ⌥ hides it; ↵ while it shows opens the target like Enter.
+  match", "no other row matches"). Releasing ⌥ hides it; ↩ while it shows opens the target like Enter.
 - **Shortcut overview:** `?` opens a dialog listing the bound commands of the scopes active at that moment,
   most specific scope first, with their key caps; `?` or Esc closes it.
 
@@ -621,8 +621,8 @@ build-setting levels, a Problems panel.
   with the title (`edit reference`) and `from <opener>` in mono `--text-muted`, labelled fields in two columns
   (source and target as table and column selects, `when` as column `=` value, label), a foot with the live
   coverage line (`0 of 1 resolve`, the warning "no source value matches a target; the rule is probably wrong ·
-  unresolved: …" in `--text-secondary`), Cancel `⎋` (`--text-secondary`) and Save to project `⌘↵` (accent). A Rust error shows in
-  `--danger-text` small text under the field it names. ⎋ closes, ⌘↵ saves.
+  unresolved: …" in `--text-secondary`), Cancel `⎋` (`--text-secondary`) and Save to project `⌘↩` (accent). A Rust error shows in
+  `--danger-text` small text under the field it names. ⎋ closes, ⌘↩ saves.
 - Actions are plain accent text buttons separated by ` · `: edit, reset (an edited preset or inferred rule),
   remove (a project rule); no chips or icons.
 
@@ -666,7 +666,7 @@ title | value | source table in `--text-muted`). Then a collapsible section band
   value, in the order they were added: its label (mono; opens the row once it is found) | the value as stored now, by its
   kind (an array or object as a tree, serialized data expandable) | where it is read, in `--text-muted`
   (`wp_options.option_value · option_name woocommerce-ppcp-data-common › merchant_country`) | a rename and a
-  remove icon on hover. Renaming (`LabelField`): ↵ or blur saves, an empty label restores the default, ⎋ cancels. A value whose row, column or key is gone says `missing` in italic `--text-muted` and why;
+  remove icon on hover. Renaming (`LabelField`): ↩ or blur saves, an empty label restores the default, ⎋ cancels. A value whose row, column or key is gone says `missing` in italic `--text-muted` and why;
   it never disappears. "Watch on readout" is in the context menu of every sourced grid cell, Document value
   and value tree node, and the `value.watch` / `object.watch` commands (no default key);
 - **recently created**: one timeline of the newest rows across every entity with a `created` column, newest
@@ -739,8 +739,9 @@ default in Rust's command catalog (`bus/catalog.rs`, [ADR 0036](adr/0036-command
 which also gives the native menu items their keys. Bare keys fire only in
 the `table` and `object` scopes (`commands/values.ts` for the value keys; `p` also in a query tab's results), never in inputs, the editor or dialogs. `Tab` is never bound: it moves the keyboard focus everywhere. The
 column keys act only while the keyboard focus is in the stack (or nowhere), so the sidebar and the tab bar
-keep their arrow keys; the ⌘⌥ and ⌘⇧ pane keys act from anywhere in an object tab, except while text is edited. A key and its arrow are two commands (`object.down`, `object.downArrow`), each
-rebindable.
+keep their arrow keys; the ⌥⌘ and ⇧⌘ pane keys act from anywhere in an object tab, except while text is edited. A key and its arrow are two commands (`object.down`, `object.downArrow`), each
+rebindable. Labels are written as macOS writes them, the same on the page and in the menu: modifiers in the
+order ⌃⌥⇧⌘, then the key, `↩` for Enter and `Space` for the space bar (`⇧⌘K`, `⌥↩`).
 
 | Key | Scope | Action |
 |---|---|---|
@@ -749,31 +750,31 @@ rebindable.
 | `h` / `l`, ← / → | object | move the active column (a focused grid keeps ← / →) |
 | `Enter` | object | drill into the focused reference or another row's key (next column), open serialized data as a value column (`object.drill`); grids handle Enter themselves: open the row as an object, a reference's target, a value column for serialized data or long text |
 | `Esc` | global | restore a maximized stack, else close the rightmost column, a stack's or a tab's value column (`columns.close`); overlays, menus and inputs take `Esc` first |
-| ⌘⇧↵ | object | maximize the active pane, or restore the panes (`column.maximize`) |
-| ⌘⌥← / ⌘⌥→ | object | make the pane on the left / right active and focus it, from anywhere in the tab but not while text is edited (`column.focusLeft`, `column.focusRight`) |
-| ⌘⇧W | object | close the active pane and the panes drilled from it (those to its right); the first column stays, ⌘W closes the tab (`column.close`) |
-| ⌘⌥↵ | object | open the active pane's row (a value column's: the row it came from) as a new tab, not a preview; the current tab stays as it is (`column.openInTab`) |
+| ⇧⌘↩ | object | maximize the active pane, or restore the panes (`column.maximize`) |
+| ⌥⌘← / ⌥⌘→ | object | make the pane on the left / right active and focus it, from anywhere in the tab but not while text is edited (`column.focusLeft`, `column.focusRight`) |
+| ⇧⌘W | object | close the active pane and the panes drilled from it (those to its right); the first column stays, ⌘W closes the tab (`column.close`) |
+| ⌥⌘↩ | object | open the active pane's row (a value column's: the row it came from) as a new tab, not a preview; the current tab stays as it is (`column.openInTab`) |
 | ⌘[ / ⌘] | global | back / forward through the active tab's address history (also the ‹ › toolbar buttons of table and object tabs); without history the keys stay with the editor |
-| `⌥` (held) | object, grid | peek the hovered or focused reference; ↵ opens it (not a command) |
+| `⌥` (held) | object, grid | peek the hovered or focused reference; ↩ opens it (not a command) |
 | `y` / `Y` / `e` / `f` | table, object | copy raw / copy as SQL condition / edit / filter by value (table grids: the `table` scope; documents and Rows grids: the `object` scope) |
 | `r` | table, object | add a reference from this column or meta key: opens the Project page with the rule sheet prefilled (context menu: "Add reference…", "Kind…", "Style…") |
 | `w` | object | live mode on/off for the active column (`object.live`) |
 | `s` | object | take a snapshot of the active column's row, after a label prompt (`object.snapshot`) |
 | `x` | object | dismiss the change marks of the active column (`object.dismissChanges`) |
 | `p` | editor (focus in the results) | pin the tab's saved query: Not pinned, Count, Value or Rows(n) (`query.pin`) |
-| ⌘⌫ / ⌘D / ⌘⇧⌫ | table | delete / duplicate the selected row, set the selected cell to NULL (queued for review; ⌘⌫ on a row already pending deletion takes the delete back); not in text fields or the editor |
+| ⌘⌫ / ⌘D / ⇧⌘⌫ | table | delete / duplicate the selected row, set the selected cell to NULL (queued for review; ⌘⌫ on a row already pending deletion takes the delete back); not in text fields or the editor |
 | ⌘S | global, editor | `changes.apply` applies pending changes; with nothing pending, `query.save` (its fallback) saves the query tab |
-| ⌘↵ / ⌘⇧↵ | editor | run the statement at the cursor / all statements |
+| ⌘↩ / ⇧⌘↩ | editor | run the statement at the cursor / all statements |
 | ⌘F | table | focus the table's `WHERE` filter |
-| ⌘⇧F | db | focus the sidebar filter |
+| ⇧⌘F | db | focus the sidebar filter |
 | ⌘K / ⌘P | global | palette / palette with `t:` (tables) |
-| ⌘⇧P | global | switch connection or database: the palette with `c:` (`connection.switch`, also File menu) |
+| ⇧⌘P | global | switch connection or database: the palette with `c:` (`connection.switch`, also File menu) |
 | ⌘T / ⌘W | global | new query tab / close the tab, or hide the window when no tab is open (`tabs.close`); DataBee keeps running until ⌘Q |
 | ⌃Tab / ⌃⇧Tab | db | next / previous tab |
 | ⌘R | global | refresh the current view |
 | ⌘N / ⌘, | global | new connection / Settings |
 | ⌘= / ⌘- / ⌘0 | global | zoom in / out / reset |
-| ⌘⌃S | global | toggle the sidebar |
+| ⌃⌘S | global | toggle the sidebar |
 | `?` | global | shortcut overview |
 
 Scopes are the registry's (`src/commands/index.ts`, `registerCoreScopes`): `global`, `db` under it, `table`
@@ -789,7 +790,7 @@ settings.status`), also from the palette.
 The palette is the main navigation. Sections, in order: Recent, row hits, saved queries, Connections and Databases (`c:`), Tables, Commands. Row hits are
 grouped in sections titled by what they are (`objects with id 4711`, `rows that reference 4711`) and render
 with the value grammar: the table name (or `table.column`) in `--text-secondary`, `#key` in the accent, then the summary
-values. Enter opens a hit in the current object tab's column stack (or a new object tab); ⌘↵ opens a new
+values. Enter opens a hit in the current object tab's column stack (or a new object tab); ⌘↩ opens a new
 tab; holding ⌥ peeks the selected hit. The footer lists the keys and the prefixes.
 
 | Input | Result |
@@ -800,6 +801,6 @@ tab; holding ⌥ peeks the selected hit. The footer lists the keys and the prefi
 | `@john` | entities whose rule marks them `people = true`, searched on their `search` and `search_exact` columns and meta keys |
 | text of 6+ characters | values in the entities' `search` columns and non-key reference targets (external ids); shorter text matches only tables and commands |
 | `q:` | saved queries: the project's, the global ones and the presets' pinned ones, with their origin |
-| `c:` | switch connection (⌘⇧P): open sessions (the active one marked `current`, others `open`), then recent connections, each with its name, `host:port / database` and slug; then the active connection's databases (`current` marked). A database with its own accent has a dot in that hue before its name. Fuzzy: substring, else the characters in order within one field. Enter activates an open session, connects a recent one (asking for the password when needed; the other sessions stay open), or switches the database |
+| `c:` | switch connection (⇧⌘P): open sessions (the active one marked `current`, others `open`), then recent connections, each with its name, `host:port / database` and slug; then the active connection's databases (`current` marked). A database with its own accent has a dot in that hue before its name. Fuzzy: substring, else the characters in order within one field. Enter activates an open session, connects a recent one (asking for the password when needed; the other sessions stay open), or switches the database |
 | `=value` | find everywhere: every `[[meta]]` value, the `[[find]]` sources and the entities' search columns, one section per table and column |
 | `databee://…` | open the address |

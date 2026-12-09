@@ -111,7 +111,7 @@ export function PaletteFooter({ prefix, hasEntities, hasHit }: { prefix: Prefix;
   const lost = useStore((s) => !!s.activeSessionId && !!s.health[s.activeSessionId]);
   return (
     <div className="palette-foot o3">
-      <span>{prefix === "c:" ? "↵ connect or switch" : hasHit ? "↵ open in column · ⌘↵ new tab · ⌥ peek" : "↵ open · ⌘↵ new tab"}</span>
+      <span>{prefix === "c:" ? "↩ connect or switch" : hasHit ? "↩ open in column · ⌘↩ new tab · ⌥ peek" : "↩ open · ⌘↩ new tab"}</span>
       {lost && <span role="status">connection lost: rows are not searched</span>}
       {prefix === "#" && !hasEntities && <span>no entities: # reads tables under 1M estimated rows</span>}
       <span className="mono">{PREFIX_HINTS}</span>

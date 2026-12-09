@@ -1,5 +1,5 @@
 /** `?`: the bound commands of the scopes that were active, most specific scope first, from the registry. */
-import { allCommands, bindingFor, bindingLabel, scopeLabel, specificity, type Overrides } from "../commands";
+import { bindingOf, chordLabel, getPageScope, listPageCommands, usePageCommands } from "@burrow/ui";
 import { useStore } from "../state/store";
 import { KeyCap } from "./Field";
 import { Modal } from "./Modal";
@@ -10,15 +10,20 @@ interface Group {
   rows: { id: string; title: string; keys: string }[];
 }
 
-function shortcutGroups(scopes: string[], custom: Overrides): Group[] {
-  const ordered = [...scopes].sort((a, b) => specificity(b) - specificity(a));
+function depth(scope: string): number {
+  const parent = getPageScope(scope)?.parent;
+  return parent === undefined ? 0 : depth(parent) + 1;
+}
+
+function shortcutGroups(scopes: string[]): Group[] {
+  const ordered = [...scopes].sort((a, b) => depth(b) - depth(a));
   return ordered
     .map((scope) => ({
       scope,
-      label: scopeLabel(scope),
-      rows: allCommands()
+      label: getPageScope(scope)?.label ?? scope,
+      rows: listPageCommands()
         .filter((c) => c.scope === scope)
-        .map((c) => ({ id: c.id, title: c.title, keys: bindingLabel(bindingFor(c.id, custom)) }))
+        .map((c) => ({ id: c.id, title: c.title, keys: chordLabel(bindingOf(c.id)) }))
         .filter((row) => row.keys),
     }))
     .filter((group) => group.rows.length > 0);
@@ -26,11 +31,11 @@ function shortcutGroups(scopes: string[], custom: Overrides): Group[] {
 
 export function ShortcutsDialog({ scopes }: { scopes: string[] }) {
   const close = useStore((s) => s.closeDialog);
-  const custom = useStore((s) => s.keybindings);
+  usePageCommands();
   return (
     <Modal onClose={close} className="shortcuts" labelledBy="shortcuts-title">
       <h2 id="shortcuts-title">Keyboard shortcuts</h2>
-      {shortcutGroups(scopes, custom).map((group) => (
+      {shortcutGroups(scopes).map((group) => (
         <section key={group.scope} aria-label={group.label}>
           <h3>{group.label}</h3>
           <dl>

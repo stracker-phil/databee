@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, t
 import { ChevronDown, ChevronRight, Filter, History, RefreshCw, Table2, Trash2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { api, type HistoryEntry, type TableInfo } from "../api";
-import { EVENTS, useBindingLabel } from "../commands";
+import { useBindingLabel } from "@burrow/ui";
+import { EVENTS } from "../commands";
 import { copyText } from "../lib/clipboard";
 import { compactCount, formatBytes, formatCount, relativeTime } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";

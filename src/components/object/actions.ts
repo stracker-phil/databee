@@ -1,5 +1,5 @@
 import { api, type ActionWrite, type Address, type ObjectAction } from "../../api";
-import type { Command } from "../../commands";
+import type { PageCommand } from "@burrow/ui";
 import { documentText, objectAddress } from "../../lib/document";
 import { fail, selectActiveTab, selectDocument, selectSessionBySlug, useStore } from "../../state/store";
 import type { MenuEntry } from "../ContextMenu";
@@ -45,7 +45,7 @@ export function actionMenu(address: Address, actions: ObjectAction[]): MenuEntry
 }
 
 /** The active object's actions as palette commands (`>`); they exist only while that document is loaded. */
-export function objectActionCommands(): Command[] {
+export function objectActionCommands(): PageCommand[] {
   const s = useStore.getState();
   const tab = selectActiveTab(s);
   if (tab?.kind !== "object") return [];

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import CodeMirror from "@uiw/react-codemirror";
-import { useBindingLabel } from "../commands";
+import { useBindingLabel } from "@burrow/ui";
 import { MySQL, sql } from "@codemirror/lang-sql";
 import { Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
@@ -32,7 +32,7 @@ export function QueryEditor({ value, onChange, schema, dark, onView }: Props) {
   const extensions = useMemo(
     () => [
       sql({ dialect: MySQL, schema, upperCaseKeywords: true }),
-      // ⌘↵ / ⇧⌘↵ are app commands (editor.run / editor.runAll); keep CodeMirror from inserting a newline.
+      // ⌘↩ / ⇧⌘↩ are app commands (editor.run / editor.runAll); keep CodeMirror from inserting a newline.
       Prec.highest(keymap.of([{ key: "Mod-Enter", run: () => true }, { key: "Shift-Mod-Enter", run: () => true }])),
       EditorView.lineWrapping,
       codeTheme(dark),

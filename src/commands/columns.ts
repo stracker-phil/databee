@@ -7,7 +7,7 @@ import { maximizable, objectColumnAt } from "../lib/columns";
 import { drillable, openValueAt } from "../components/value/open";
 import { hasValueColumn, selectActiveTab, selectCollapsedGroups, selectDocument, selectFocusedValue, selectMaxPanes, useStore, type ObjectTab } from "../state/store";
 import type { Handler } from "./catalog";
-import { isTextInput } from "./registry";
+import { isTextInput } from "@burrow/ui";
 
 const focused = () => document.activeElement;
 const typing = () => isTextInput(focused());

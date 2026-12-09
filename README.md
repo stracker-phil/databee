@@ -54,7 +54,7 @@ If you want it on your machine or your platform, point a coding agent at [AGENTS
   references it, rows matched by preset patterns (logs, scheduled actions) and its timestamps as events.
   References open as a stack of columns; ⌥ peeks.
 - **Pane stack:** the columns of an object tab show as resizable panes side by side (1 to 3, Settings →
-  Appearance, "Panes side by side"); a trail above them lists every column, hidden ones too. ⌘⇧↵ maximizes
+  Appearance, "Panes side by side"); a trail above them lists every column, hidden ones too. ⇧⌘↩ maximizes
   the active pane.
 - **Click indicators:** a passive icon next to a link shows what a click does: a chevron opens a column beside
   it, an arrow moves the whole view or opens a tab.
@@ -190,29 +190,29 @@ database, and project rules cannot be edited from MCP. An agent's answer can be 
 | Shortcut | Command | Where |
 |---|---|---|
 | ⌘K / ⌘P | Command palette / open table or record | everywhere |
-| ⌘⇧P | Switch connection or database | everywhere |
+| ⇧⌘P | Switch connection or database | everywhere |
 | ⌘[ / ⌘] | Back / forward in the tab's history | everywhere |
 | ⌘= / ⌘- / ⌘0 | Zoom in / out / reset | everywhere |
 | ⌘R | Refresh the current view | everywhere |
-| ⌘⌫ / ⌘D / ⌘⇧⌫ | Delete / duplicate the selected row, set the selected cell to NULL (queued for review) | table |
+| ⌘⌫ / ⌘D / ⇧⌘⌫ | Delete / duplicate the selected row, set the selected cell to NULL (queued for review) | table |
 | ⌘S | Apply pending changes; in a query tab with nothing pending, save the query | everywhere / editor |
-| ⌘N / ⌘, / ⌘⌃S | New connection / Settings / toggle sidebar | everywhere |
+| ⌘N / ⌘, / ⌃⌘S | New connection / Settings / toggle sidebar | everywhere |
 | ? | Keyboard shortcuts | everywhere |
 | ⎋ | Restore a maximized pane, else close the rightmost column | everywhere |
 | ⌘F | WHERE filter | Table |
 | ⌃⌥X | Switch the WHERE filter between smart and SQL | Table |
-| ⌘⇧F | Filter tables | Database |
+| ⇧⌘F | Filter tables | Database |
 | ⌘T / ⌘W | New query tab / close tab (hides the window when no tab is open) | everywhere |
 | ⌃Tab / ⌃⇧Tab | Next / previous tab | Database |
-| ⌘↵ / ⇧⌘↵ | Run statement / run all | editor |
+| ⌘↩ / ⇧⌘↩ | Run statement / run all | editor |
 | P | Pin the saved query (focus in the results) | editor |
 | J / K, ↓ / ↑ | Next / previous value | object |
 | H / L, ← / → | Column to the left / right | object |
-| ↵ | Open the focused reference in a new column | object |
-| ⌘⇧↵ | Maximize or restore the active pane | object |
-| ⌘⌥← / ⌘⌥→ | Focus the pane on the left / right | object |
-| ⌘⇧W | Close the active pane and the panes opened from it | object |
-| ⌘⌥↵ | Open the active pane's row in a new tab | object |
+| ↩ | Open the focused reference in a new column | object |
+| ⇧⌘↩ | Maximize or restore the active pane | object |
+| ⌥⌘← / ⌥⌘→ | Focus the pane on the left / right | object |
+| ⇧⌘W | Close the active pane and the panes opened from it | object |
+| ⌥⌘↩ | Open the active pane's row in a new tab | object |
 | ⌘1 / ⌘2 | Document / Rows view | object |
 | W / S / X | Live mode / snapshot / dismiss change marks | object |
 | ⌥ (hold) | Peek the hovered or focused reference | object, grid |

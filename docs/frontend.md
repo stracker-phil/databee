@@ -24,12 +24,12 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
    (release) leaves it out. It renders `<ErrorBoundary><App/></ErrorBoundary>`.
 6. `App.tsx` imports the stylesheets (fonts, the scheme files, `theme.css`, `app.css` with its area files) and calls
    `useBackendEvents()` once:
-   1. `loadSettings()` loads settings and keybindings. `installCommands()` runs again to apply the user's
-      bindings, then `drainLaunches()` pulls the queued launch requests (`take_launch_events`) into
+   1. `loadSettings()` loads settings and keybindings (`installCommands` hands every change of the store's
+      `keybindings` to Burrow's `setBindingOverrides`). `installCommands()` runs again, then `drainLaunches()` pulls the queued launch requests (`take_launch_events`) into
       `handleLaunchEvents` (`session` slice). `loadAccents()` loads the databases' accents.
       `take_lost_recents` names the backup when `connections.json` could not be read at startup, and an
       error toast says so (once per app run).
-   2. It subscribes to `settings_changed` (load settings again, then `setOverrides`), `settings_shown`
+   2. It subscribes to `settings_changed` (load settings again), `settings_shown`
       (`setSettingsShown`), `launch` (drain again), `page_command` (menu clicks → `runMenuCommand`), `remote`
       (requests from `databee open` / `databee command` → `answerRemote` in `src/commands/remote.ts`, which
       always replies with `remoteReply`) and `session_health` (`setHealth`, see [Connection health](#connection-health)).
@@ -189,7 +189,7 @@ Conventions:
   share one panel, `MenuPanel` (`MenuPanel.tsx`, entries `PanelEntry`: items, `"separator"` and `{ caption }`
   starting a group; placed at a point or below a button, flipped and kept inside the window from its measured
   size). It focuses the checked item or the first, handles ↑↓, Home/End, letter jump and Escape itself (marked
-  `data-own-keys`, so `isRecordingTarget` keeps the app's shortcuts and `Modal`'s Escape away from it), and closes
+  `data-own-keys`, so `handleKeydown` keeps the app's shortcuts away from it), and closes
   on an outside press, scroll, window blur or resize, returning the focus to its opener. `PopUpButton`
   (`PopUpButton.tsx`) replaces native `<select>`: `value`, `options` (`PopUpOption` or `PopUpGroup` with a
   caption), `onChange`, an accessible name from `aria-label` or a `<label htmlFor={id}>`, `mono` for table and
@@ -234,10 +234,11 @@ errors (`AppError.account`).
 
 ## Commands, shortcuts, palette, menu
 
-Every user action that has a shortcut or appears in the palette is a `Command` (`src/commands/registry.ts`):
+Every user action that has a shortcut or appears in the palette is a page command in Burrow's registry
+(`@burrow/ui`, `PageCommand`; Burrow's `docs/ui.md` → Page commands). DataBee's commands always have a scope:
 
 ```ts
-{ id, title, scope, defaultBinding?, when?, run, menu?, fallbackFor?, skipInText? }
+{ id, title, scope, defaultBinding?, when?, run, fallbackFor?, skipInText?, aboveOverlays?, repeatable? }
 ```
 
 Every command is declared once in Rust's catalog (`CATALOG` in `src-tauri/src/bus/catalog.rs`, see Catalog
@@ -245,35 +246,35 @@ below); the page adds the handlers, `APP_HANDLERS` in `src/commands/index.ts` pl
 (`VALUE_COMMANDS`, `ROW_COMMANDS`, `OBJECT_VALUE_COMMANDS`, `COLUMN_COMMANDS`, `LIVE_COMMANDS`). The default
 bindings are listed in [ux.md](ux.md#keys).
 
-- **Bindings** are strings like `Mod+Shift+K`, where `Mod` means ⌘. They are normalized to the order
-  `Mod, Ctrl, Alt, Shift` and shown as `⌘⇧K`. A trailing `++` is the `+` key (`Mod+Shift++`).
-- **Scopes** are registered (`src/commands/scopes.ts`) and form a tree through their `parent`:
-  ```ts
-  interface ScopeDef { id, parent, label, isActive() }
-  registerScope(def)          // replaces a scope with the same id; throws on an unknown parent
-  activeScopes()              // every registered scope whose isActive() is true
-  isAncestor(a, scope), specificity(scope), scopeLabel(id)
-  ```
-  The core registers `global` → `db` → `table` / `editor` and `global` → `object` (`registerCoreScopes()`,
+- **Bindings** are strings like `Mod+Shift+K`, where `Mod` means ⌘. They are stored in the order
+  `Mod, Ctrl, Alt, Shift` and labeled in macOS order, `⌃⌥⇧⌘` then the key (`chordLabel`: `⇧⌘K`, `⌥↩`,
+  `⌘Space`), as the native menu writes them. A trailing `++` is the `+` key (`Mod+Shift++`). `bindingOf(id)`
+  is the effective binding, `useBindingLabel(id)` its live label.
+- **Scopes** are Burrow's (`registerPageScope({ id, parent?, label, isActive })`, `activePageScopes()`,
+  `getPageScope(id)`) and form a tree through their `parent`. The core registers `global` → `db` → `table` / `editor` and `global` → `object` (`registerCoreScopes()`,
   called by `installCommands`); a module registers its scopes before `installCommands` runs. Registering a
   command with an unregistered scope throws, which catches typos. When several commands match a key, the
-  most specific active scope wins; specificity is the depth in the parent chain (`global` is 0). The
+  innermost active scope wins. The
   `label` names the scope in Settings → Shortcuts.
-- **Keys.** `handleKeydown` runs in the capture phase, so app shortcuts beat CodeMirror and inputs. Inside text
+- **Keys.** `handleKeydown` (`commands/index.ts`) runs in the capture phase, so app shortcuts beat CodeMirror and
+  inputs; it leaves keys inside an open menu panel (`[data-own-keys]`) alone and hands the rest to Burrow's
+  `handlePageKeydown`, which finds the command (`pageCommandForKey`) and follows `keyVerdict`. Inside text
   inputs, only `Mod`/`Ctrl` combinations and Escape fire, and not those of a `skipInText` command (the row
-  commands' ⌘⌫, ⌘D, ⌘⇧⌫ edit text there). While a dialog, the palette or any registered sheet or popover
-  is open (`overlayTakesKeys`), only the commands in `MODAL_ALLOWED` (Settings, the shortcut overview, zoom) run; other keys reach the overlay. Native menu items
+  commands' ⌘⌫, ⌘D, ⇧⌘⌫ edit text there). While a dialog, the palette or any registered sheet or popover
+  is open (`overlayTakesKeys`), only the commands in `ABOVE_OVERLAYS` (Settings, the shortcut overview, zoom;
+  registered `aboveOverlays`) run; other keys reach the overlay. Native menu items
   go through `runMenuCommand`, which applies the same rule. Auto-repeated keydowns are swallowed unless the
-  command is in `REPEATABLE` (zoom, back/forward, next/previous tab, the focus moves of the column stack). Keys inside a `[data-recording]`
-  element (the Settings → Shortcuts recorder) or an open menu (`[data-own-keys]`) are left alone, so already-bound combos can be recorded.
+  command is in `REPEATABLE` (`repeatable`: zoom, back/forward, next/previous tab, the focus moves of the column stack). Keys inside a `[data-recording]`
+  element (the Settings → Shortcuts recorder) are left alone, so already-bound combos can be recorded.
   A keydown during IME composition (`isComposing`) is the input method's, never a command.
-  A plain ↵ or Space on a focused button, link or option activates it, even when a command is bound to that key
+  A plain ↩ or Space on a focused button, link or option activates it, even when a command is bound to that key
   (`activatesControl`).
-- **Key names.** `bindingFromEvent` uses `e.key`, so punctuation follows the user's layout. With ⌥ held,
+- **Key names.** Burrow's `chordOfEvent` uses `e.key`, so punctuation follows the user's layout. With ⌥ held,
   for dead keys and for non-Latin characters it uses the physical key from `e.code` instead (`KeyK` → `K`,
-  `Digit1` → `1`, `Minus` → `-`), so ⌥⌘K records as `Mod+Alt+K`.
+  `Digit1` → `1`, `Minus` → `-`), so ⌥⌘K records as `Mod+Alt+K`; ⇧ with ⌘ or ⌃ on a digit keeps the digit
+  (`Mod+Shift+1`).
 - **Overrides** come from `keybindings.json` (`null` unbinds). Settings → Shortcuts records new bindings and
-  flags conflicts in overlapping scopes.
+  flags conflicts in overlapping scopes (`bindingHolders`).
 - **Palette** (`CommandPalette.tsx`, `components/palette/`) is the main navigation. Its sections, in order:
   Recent, row hits (an `Address` item for `databee://…`, then Rust's sections), Saved queries (`q:`), Connections and Databases (`c:`), Tables, Commands (those
   whose `when()` passes, plus the active object's rule actions, `objectActionCommands()`).
@@ -292,11 +293,11 @@ bindings are listed in [ux.md](ux.md#keys).
     names. It scrolls the active item into view. `PaletteFooter` lists the keys and the prefixes, and for `#` without entities says that it reads
     only tables under 1M estimated rows.
   - Enter on a hit (`openHit`) drills into the active object tab's stack (`drill` after its active column),
-    else opens an object tab; ⌘↵ (`goAlt`) always opens a tab. A hit whose address is not a row opens with
-    `openAddress`. Tables open in the preview tab, pinned with ⌘↵. Holding ⌥ peeks the selected hit
+    else opens an object tab; ⌘↩ (`goAlt`) always opens a tab. A hit whose address is not a row opens with
+    `openAddress`. Tables open in the preview tab, pinned with ⌘↩. Holding ⌥ peeks the selected hit
     (`usePeekHeld`, `palette/usePeekHeld.ts`; `PeekCard` under its row). `openAddress` of a `?find=<value>` address opens the palette with `=<value>`,
     and so does "Find everywhere" on a value.
-  - `c:` (`connection.switch`, ⌘⇧P) is the connection switcher, `useSwitchItems` (`palette/useSwitchItems.ts`):
+  - `c:` (`connection.switch`, ⇧⌘P) is the connection switcher, `useSwitchItems` (`palette/useSwitchItems.ts`):
     Connections (open sessions, the active one first, then `api.listRecents` minus the open identities) and
     Databases (`selectVisibleDatabases` of the active session), scored with `fuzzyScore`. An item whose database
     has its own accent (`accents`, see [Styling](#styling)) shows an `AccentDot` before its title; an open
@@ -309,8 +310,9 @@ bindings are listed in [ux.md](ux.md#keys).
   gives Rust-run commands (`settings.open`, zoom, `window.hide`) a `run` that calls `api.runCommand`;
   `tabs.close` (⌘W) calls `window.hide` when no tab is open, so the window hides instead of closing.
 - **Menu.** Native menu items of page commands emit `page_command` with a command id; `runMenuCommand` runs
-  that command, or the one whose `menu` names it, whose scope is active and whose `when()` passes
-  (`databee command` uses it too for page commands). The movement keys of the column stack (J/K/H/L, arrows, ↵, ⎋) have no menu item. See
+  that command, or the one whose menu item it is (`menuItemOf(id)` in `catalog.ts`: its own item or the one it
+  shares, from the catalog's `menuLabel` and `menuShares`), whose scope is active and whose `when()` passes
+  (`databee command` uses it too for page commands). The movement keys of the column stack (J/K/H/L, arrows, ↩, ⎋) have no menu item. See
   [backend.md](backend.md#native-menu) for the Rust side of `menu`.
 
 Some targets live inside a component, such as running the editor's statement or focusing the WHERE field.
@@ -423,7 +425,7 @@ settingsGroups()             // the page list under its group headings
   main page `settings_shown` (true or false), kept as `settingsWindow` for the Stage hook.
 - The window re-renders on registration (`useSettingsPagesVersion`), so a page may register after it opened.
   Search: typing in the field above the page list (⌘F) replaces it with the ranked pages and rows (two-line
-  row hits); ↵ opens the first hit, a first Esc clears it; "No Results" when none matches. Burrow's `trackWindowFocus` dims the page list while the window is in the background (`window-blurred`).
+  row hits); ↩ opens the first hit, a first Esc clears it; "No Results" when none matches. Burrow's `trackWindowFocus` dims the page list while the window is in the background (`window-blurred`).
 - The Stage hook lists `settingsPages()` as the settings window's sections and the `settings:open:<page>`
   choices, so a registered page is reachable from Stage without further code. Stage opens and closes the
   window but reaches no anchor inside it.
@@ -467,7 +469,7 @@ survive. The sidebar width is the `--sidebar-width` token in `theme.css`. There 
   `db · N tables` caption, then the tree. Rows are `.si` items (`sel` for the active table). All tabs of the active session
 stay mounted; inactive panels are `hidden`. Tabs use a roving `tabIndex` with Left/Right arrows
 (`TabItem`; icon, tooltip and anchor from `TAB_VIEWS`). Shortcut hints (new tab, run statement, run all, editor placeholder) come from
-`useBindingLabel(commandId)` in `commands/index.ts`, so they follow rebinding.
+`useBindingLabel(commandId)` (`@burrow/ui`), so they follow rebinding.
 
 ### Values
 
@@ -528,7 +530,7 @@ ellipsis). For a set (`matches`) it heads the
 card with the table and its filter and lists the match rows (`#key` + `SummaryLine`, buttons that open the row;
 the card is `pointer-events: none` except for them). `PeekTarget.from` is the row the reference is stored in
 (`data-from` on the value, `rowIdentity` in `lib/provenance.ts`): a match with that identity is dropped and the
-total lowered, and a set that resolved to that very row reads "no other row matches". ↵ while it shows opens
+total lowered, and a set that resolved to that very row reads "no other row matches". ↩ while it shows opens
 the target with `openTarget` (the next column when the reference is in a stack column).
 
 **Summary line** (`value/SummaryLine.tsx`): renders a `Summary` (Rust's one row-summary rule) as
@@ -540,7 +542,7 @@ unnamed `detail` values.
 `OBJECT_VALUE_COMMANDS`, ids `object.*`, scope `object`) act on the focused value, `selectFocusedValue`: the
 selected grid cell of the active tab, else the active column of an object tab: the focused value of its Document view, or a value column's value (none while its row is `missing`). They are rebindable
 like every command.
-Bare keys never fire in inputs or the editor (`resolveKeydown`).
+Bare keys never fire in inputs or the editor (Burrow's `keyVerdict`).
 
 | Command | Key | Does |
 |---|---|---|
@@ -567,7 +569,7 @@ cell before it opens):
 |---|---|---|
 | `row.delete` | ⌘⌫ | queues `deleteRow` for the selected row of a table tab (`rowTarget()`: a single-column key); on a row already pending deletion it discards that plan |
 | `row.duplicate` | ⌘D | queues `duplicateRow` |
-| `value.setNull` | ⌘⇧⌫ | pins the tab and queues `setCell` with `NULL` for the selected cell |
+| `value.setNull` | ⇧⌘⌫ | pins the tab and queues `setCell` with `NULL` for the selected cell |
 | `row.openObject` | | opens the row as an object tab |
 | `row.copyTsv`, `row.copyJson`, `grid.copyAllTsv`, `grid.copyAllJson` | | copy the selected row or every row of the selected cell's grid (scope `db`, so query results too); `ResultsGrid` registers its rows by result with `useGridRows` (`commands/gridRows.ts`) |
 
@@ -597,13 +599,13 @@ however many components ask. `<TableIcon database table sessionId? effect? fallb
 object tabs (`tabViews.tsx`; an object tab whose root has no table falls back to the generic icon),
 `GroupHeader` and `ObjectHeader` (table buttons, `effect="go"`; the plain table name outside a stack has none),
 its "Also matched" (`go`), palette table items and hits (`PaletteList`, no effect: the palette is chosen with
-↵), the readout (status values' tables; entity queries' table buttons and the `#key` links of recently created
+↩), the readout (status values' tables; entity queries' table buttons and the `#key` links of recently created
 and opened rows, `go`), `TableSection`; and in `Value` before a reference or a row's key (`LeadIcon`).
 
 `project/IconControl.tsx` shows a table's `IconRow` (`[icon] menu · preset wordpress: *meta`, `· edited in
 project, was …`; without a rule `[icon] table (default)`) and "icon…", which opens `IconPicker` in a `Modal`
 (`rule-sheet icon-sheet`): a filter field ("Filter icons", focused; it keeps the names that contain the typed
-text, ↵ picks the first), a grid of the matching `ICON_NAMES` (the shown one pressed, `table` without a rule;
+text, ↩ picks the first), a grid of the matching `ICON_NAMES` (the shown one pressed, `table` without a rule;
 "No icon matches" when none does), "Reset to preset" or "Remove <pattern>" for a project rule (`removeIcon` of
 its pattern), Cancel. A choice stores `setIcon { rule: { table: <rule
 name>, icon } }` through `ProjectContext.change` (`changeProject`), so it bumps `dataVersion` and reloads
@@ -925,7 +927,7 @@ collapsed)` (`lib/document.ts`: the values in view order, collapsed groups and t
 `object.left`/`object.right` and their arrows move the active column (a hidden one shows); `object.drill` (Enter) opens the focused
 value (`openValueAt`: one reference target or another row's key as the next column, the own key toggles the
 view, serialized data as a value column); `columns.close` (Escape, scope `global`) restores a maximized stack, else closes the rightmost column;
-`column.maximize` (⌘⇧↵, scope `object`, no conflict with `editor.runAll` in the `editor` scope) toggles
+`column.maximize` (⇧⌘↩, scope `object`, no conflict with `editor.runAll` in the `editor` scope) toggles
 maximize of the active pane while `maximizable` holds. The focus, column and drill keys act only while the
 keyboard focus is in `.stack`, the `.trail` or on nothing, never in inputs; the arrows and Enter leave a
 focused grid or pane divider alone, Enter a focused button. `columns.close` and `column.maximize` work wherever
@@ -933,13 +935,13 @@ the focus is: `canClose` refuses while text is edited or a menu is open, `canMax
 
 The pane keys are ⌘ combinations (scope `object`), which the registry fires in inputs too, so their `when`
 refuses while text is edited (`isTextInput`: inputs, textareas, CodeMirror) or a menu is open; otherwise they act
-wherever the focus is in the tab: `column.focusLeft` / `column.focusRight` (⌘⌥← / ⌘⌥→, while the stack has
+wherever the focus is in the tab: `column.focusLeft` / `column.focusRight` (⌥⌘← / ⌥⌘→, while the stack has
 several columns) make the neighbouring column active (`setActiveColumn`; from outside the stack they blur the
-focused element first, so `useFocusActive` moves the focus into the new pane); `column.close` (⌘⇧W, while the
-active column is not the first) runs `closeActiveColumn`; `column.openInTab` (⌘⌥↵) opens the active column's row
+focused element first, so `useFocusActive` moves the focus into the new pane); `column.close` (⇧⌘W, while the
+active column is not the first) runs `closeActiveColumn`; `column.openInTab` (⌥⌘↩) opens the active column's row
 (`objectColumnAt`, so a value column's owner) with `openObject(address, { preview: false })`, offered while that
-row is not the tab's first row (which `openObject` would reuse). None of them repeats while held. The peek's ↵
-ignores ⌘ and ⌃, so ⌘⌥↵ with ⌥ pressed first does not also open the peeked target.
+row is not the tab's first row (which `openObject` would reuse). None of them repeats while held. The peek's ↩
+ignores ⌘ and ⌃, so ⌥⌘↩ with ⌥ pressed first does not also open the peeked target.
 
 ### Addresses and history
 
@@ -1052,7 +1054,7 @@ address call it. It has no history (`nav` stays empty).
 - **Forms** (`lib/ruleForms.ts`): form state lives in the tab, so it survives switching tabs, and every opener
   (a row's "edit", `openProject({ form })` from a value) shows it as the same sheet: `FormFrame` renders a
   `Modal` panel with the palette's classes (`variant="panel"`, `palette rule-sheet`, Stage window `rule-form`); ⎋ closes through the
-  modal, ⌘↵ saves from any field. `referenceFormFromRow` sets `replacing` for a row the project stores
+  modal, ⌘↩ saves from any field. `referenceFormFromRow` sets `replacing` for a row the project stores
   (`storedInProject`: project or `edited`) and `ruleId` to a preset row's id, so saving overrides it;
   `referenceRule` maps the real tables of the pickers to rule names through `ProjectRules.tables`;
   `fieldError` maps the path of `AppError.field` (`reference.when.meta_key`, `kind.in[0]`) to the form field
@@ -1084,7 +1086,7 @@ The tab uses its full width; tables align their columns with CSS subgrid (`.read
 - **watched** (region "Watched values"), always (an empty line when nothing is watched; the band's hint says how
   to watch), between needs attention and recently created: one `WatchedRow` per
   `readout.watched` line: the label (`WatchedLabel`: opens the row when it was found; while renaming a
-  `LabelField`, where ↵ or leaving saves once, a blank label resets it, ⎋ cancels) | the value (`CurrentValue`:
+  `LabelField`, where ↩ or leaving saves once, a blank label resets it, ⎋ cancels) | the value (`CurrentValue`:
   `Value` in grid density, serialized data in full density so it expands in place; a `tree` as `ValueTree`, whose
   nodes watch `line.path` plus their keys; `missing` in italic `--text-muted` with its reason; an error in red) | the
   source (`sourceText` of `line.source` and the path, `--text-muted`) | rename and remove buttons, shown on row hover or
@@ -1255,7 +1257,7 @@ are no CSS modules. Icons come from `lucide-react`. Token names, values and role
   - The toolbar leaves `padding-left: var(--traffic-lights)` (88px, not scaled) for the traffic lights.
   - `data-tauri-drag-region` marks the draggable areas.
   - `user-select: none` applies globally; inputs and `.selectable` opt back in.
-  - Shortcut labels use the ⌘⌃⌥⇧ glyphs.
+  - Shortcut labels use the ⌃⌥⇧⌘ glyphs.
 
 ## Tests
 

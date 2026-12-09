@@ -1,7 +1,8 @@
 import { createContext, useContext } from "react";
 import { X } from "lucide-react";
 import type { Address, Document } from "../../api";
-import { paneMenu, useBindingLabel } from "../../commands";
+import { useBindingLabel } from "@burrow/ui";
+import { paneMenu } from "../../commands";
 import { formatAddress } from "../../lib/address";
 import { objectTitle, type ObjectView } from "../../lib/document";
 import { wholeTable } from "../../state/slices/nav";

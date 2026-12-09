@@ -1,8 +1,7 @@
 /** Shortcut editing rules for Settings → Shortcuts: groups by where a key works, one key per command. */
 import type { Keybindings } from "../api";
 import type { SettingsRow } from "../registry/settingsPages";
-import { allCommands, bindingFor, conflicts, type Command } from "./registry";
-import { scopeLabel } from "./scopes";
+import { bindingHolders, bindingOf, getPageScope, listPageCommands, type PageCommand } from "@burrow/ui";
 
 /** Where each scope's keys work, in the order the groups show. Module scopes follow under their own label. */
 const SCOPE_GROUPS: [scope: string, title: string][] = [
@@ -13,19 +12,19 @@ const SCOPE_GROUPS: [scope: string, title: string][] = [
   ["object", "In an object tab"],
 ];
 
-export const shortcutGroupTitle = (scope: string) => SCOPE_GROUPS.find(([id]) => id === scope)?.[1] ?? scopeLabel(scope);
+export const shortcutGroupTitle = (scope: string) => SCOPE_GROUPS.find(([id]) => id === scope)?.[1] ?? getPageScope(scope)?.label ?? scope;
 export const shortcutGroupAnchor = (scope: string) => `shortcuts-in-${scope}`;
 export const shortcutRowAnchor = (id: string) => `shortcut:${id}`;
 
 /** The commands with a key of their own (a fallback takes another's), grouped by scope in `SCOPE_GROUPS` order. */
-export function groupedCommands(): { scope: string; commands: Command[] }[] {
+export function groupedCommands(): { scope: string; commands: PageCommand[] }[] {
   const order = (scope: string) => {
     const index = SCOPE_GROUPS.findIndex(([id]) => id === scope);
     return index === -1 ? SCOPE_GROUPS.length : index;
   };
-  const groups = new Map<string, Command[]>();
-  for (const command of allCommands()) {
-    if (command.fallbackFor) continue;
+  const groups = new Map<string, PageCommand[]>();
+  for (const command of listPageCommands()) {
+    if (command.fallbackFor || command.scope === undefined) continue;
     groups.set(command.scope, [...(groups.get(command.scope) ?? []), command]);
   }
   return [...groups.entries()]
@@ -41,13 +40,11 @@ export function shortcutRows(): SettingsRow[] {
   ]);
 }
 
-export const defaultBinding = (id: string) => bindingFor(id, {});
+export const defaultBinding = (id: string) => bindingOf(id, {});
 
 /** The command that loses `binding` when `id` takes it, if any (same key in an overlapping scope). */
-export function holderOf(bindings: Keybindings, id: string, binding: string): Command | undefined {
-  const clash = conflicts({ ...bindings, [id]: binding }).find((c) => c.binding === binding && (c.a.id === id || c.b.id === id));
-  if (!clash) return undefined;
-  return clash.a.id === id ? clash.b : clash.a;
+export function holderOf(bindings: Keybindings, id: string, binding: string): PageCommand | undefined {
+  return bindingHolders(id, binding, bindings)[0];
 }
 
 /** `bindings` with `id` set to `binding`; the default binding drops the override, so nothing is left to reset. */

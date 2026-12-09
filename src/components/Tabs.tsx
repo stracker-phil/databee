@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Plus, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
-import { useBindingLabel } from "../commands";
+import { useBindingLabel } from "@burrow/ui";
 import { useStore, type Tab } from "../state/store";
 import { isPreviewTab } from "../state/slices/tabs";
 import { tabView } from "./tabViews";

@@ -94,7 +94,7 @@ interface FrameProps {
   onSave: () => void;
 }
 
-/** A modal sheet styled like the palette: ⎋ closes it, ⌘↵ saves from any field. */
+/** A modal sheet styled like the palette: ⎋ closes it, ⌘↩ saves from any field. */
 export function FormFrame({ title, opener, anchor, children, footer, saving, error, onCancel, onSave }: FrameProps) {
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key !== "Enter" || !e.metaKey) return;
@@ -117,7 +117,7 @@ export function FormFrame({ title, opener, anchor, children, footer, saving, err
             Cancel <span className="kbd" aria-hidden="true">⎋</span>
           </button>
           <button className="act" data-stage={`${anchor}:save`} disabled={saving} onClick={onSave}>
-            Save to project <span className="kbd" aria-hidden="true">⌘↵</span>
+            Save to project <span className="kbd" aria-hidden="true">⌘↩</span>
           </button>
         </div>
       </section>

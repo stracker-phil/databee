@@ -1,8 +1,7 @@
-import { ranked } from "@burrow/ui";
+import { bindingOf, chordLabel, listPageCommands, ranked, type PageCommand } from "@burrow/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { PaletteHit, SavedEntry, TableInfo } from "../../api";
-import { allCommands, bindingFor, bindingLabel, type Command } from "../../commands";
 import { AddressError, formatAddress, parseAddress } from "../../lib/address";
 import { projectKey } from "../../state/slices/project";
 import { savedOriginText } from "../../state/slices/saved";
@@ -28,7 +27,7 @@ export interface Item {
   /** The table a table item opens, for its icon. */
   table?: { database: string; table: string };
   go: () => void;
-  /** ⌘↵: tables and addresses open in a kept tab, row hits in a new tab. */
+  /** ⌘↩: tables and addresses open in a kept tab, row hits in a new tab. */
   goAlt?: () => void;
 }
 
@@ -83,12 +82,12 @@ function addressItems(prefix: Prefix, needle: string): Item[] {
 }
 
 /** The commands that can run now, read once per opening so the list holds still while it is open. */
-const enabledCommands = (): Command[] => [...allCommands(), ...objectActionCommands()].filter((c) => c.when?.() !== false);
+const enabledCommands = (): PageCommand[] => [...listPageCommands(), ...objectActionCommands()].filter((c) => c.when?.() !== false);
 
-function commandItems(commands: Command[], prefix: Prefix, needle: string): Item[] {
+function commandItems(commands: PageCommand[], prefix: Prefix, needle: string): Item[] {
   if (prefix !== null && prefix !== ">") return [];
   return ranked(commands, needle, (c) => [c.title, c.id])
-    .map((c): Item => ({ key: `cmd:${c.id}`, section: "Commands", title: c.title, binding: bindingLabel(bindingFor(c.id)), go: () => {
+    .map((c): Item => ({ key: `cmd:${c.id}`, section: "Commands", title: c.title, binding: chordLabel(bindingOf(c.id)), go: () => {
         close();
         void c.run();
       },

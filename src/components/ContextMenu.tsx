@@ -1,7 +1,5 @@
 import { useCallback, useState } from "react";
-import { bindingFor, bindingLabel, getCommand } from "../commands/registry";
-import { activeScopes } from "../commands/scopes";
-import { useStore } from "../state/store";
+import { activePageScopes, bindingOf, chordLabel, getPageCommand, usePageCommands } from "@burrow/ui";
 import { MenuPanel, type PanelEntry } from "./MenuPanel";
 
 export interface MenuItem {
@@ -52,10 +50,10 @@ export function useContextMenu() {
 
 /** The key label of a command in an active scope, "" otherwise; follows the user's rebinding. */
 function useCommandKey() {
-  const custom = useStore((s) => s.keybindings);
-  const scopes = activeScopes();
+  usePageCommands();
+  const scopes = activePageScopes();
   return (id: string) => {
-    const command = getCommand(id);
-    return command && scopes.includes(command.scope) ? bindingLabel(bindingFor(id, custom)) : "";
+    const scope = getPageCommand(id)?.scope;
+    return scope && scopes.includes(scope) ? chordLabel(bindingOf(id)) : "";
   };
 }

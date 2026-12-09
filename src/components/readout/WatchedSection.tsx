@@ -13,7 +13,7 @@ import { LineError, openAddress, Section, type Collapse } from "./Section";
 /** `wp_options.option_value · option_name woocommerce-ppcp-data-common › merchant_country`: where the watch reads. */
 const watchedSource = (line: WatchedLine) => sourceText(line.source) + line.path.map((step) => ` › ${step}`).join("");
 
-/** ↵ or leaving the field saves (blank: the default label), ⎋ cancels; each only once. */
+/** ↩ or leaving the field saves (blank: the default label), ⎋ cancels; each only once. */
 function LabelField({ line, onRename, onDone }: { line: WatchedLine; onRename: (label: string | null) => void; onDone: () => void }) {
   const stored = line.labelled ? line.label : "";
   const [text, setText] = useState(stored);

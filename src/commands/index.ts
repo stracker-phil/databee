@@ -1,16 +1,15 @@
-import { overlayTakesKeys } from "@burrow/ui";
+import {
+  activePageScopes, canRunPageCommand, getPageCommand, handlePageKeydown, listPageCommands, registerPageCommands, registerPageScope,
+  runPageCommand, setBindingOverrides,
+} from "@burrow/ui";
 import { api } from "../api";
 import { selectActivePending, selectActiveSession, selectActiveTab, selectCanNav, selectCanUndo, useStore, type Tab } from "../state/store";
-import { allCommands, bindingFor, bindingLabel, getCommand, isRecordingTarget, registerCommands, resolveKeydown, setOverrides } from "./registry";
-import { activeScopes, registerScope } from "./scopes";
-import { catalogCommands, type Handler } from "./catalog";
+import { catalogCommands, menuItemOf, type Handler } from "./catalog";
 import { COLUMN_COMMANDS } from "./columns";
 import { LIVE_COMMANDS } from "./live";
 import { OBJECT_VALUE_COMMANDS, VALUE_COMMANDS } from "./values";
 import { ROW_COMMANDS } from "./rows";
 
-export * from "./registry";
-export * from "./scopes";
 export { EDIT_VALUE_EVENT, watchValue } from "./values";
 export { commandItem } from "./menuItems";
 export { paneMenu } from "./columns";
@@ -28,18 +27,18 @@ function activeTabIs(kind: Tab["kind"]): boolean {
 
 /** Registers the core scopes; safe to call again (tests and re-installs do). */
 export function registerCoreScopes() {
-  registerScope({ id: "global", parent: null, label: "Everywhere", isActive: () => true });
-  registerScope({ id: "db", parent: "global", label: "Database", isActive: () => true });
-  registerScope({ id: "table", parent: "db", label: "Table", isActive: () => activeTabIs("table") });
-  registerScope({ id: "editor", parent: "db", label: "Editor", isActive: () => activeTabIs("query") });
-  registerScope({ id: "object", parent: "global", label: "Object", isActive: () => activeTabIs("object") });
+  registerPageScope({ id: "global", label: "Everywhere", isActive: () => true });
+  registerPageScope({ id: "db", parent: "global", label: "Database", isActive: () => true });
+  registerPageScope({ id: "table", parent: "db", label: "Table", isActive: () => activeTabIs("table") });
+  registerPageScope({ id: "editor", parent: "db", label: "Editor", isActive: () => activeTabIs("query") });
+  registerPageScope({ id: "object", parent: "global", label: "Object", isActive: () => activeTabIs("object") });
 }
 
 /** `?` opens the overview of the scopes active now; pressed again it closes it. */
 function toggleShortcuts() {
   const s = useStore.getState();
   if (s.dialog?.type === "shortcuts") return s.closeDialog();
-  if (!s.dialog) s.openDialog({ type: "shortcuts", scopes: activeScopes() });
+  if (!s.dialog) s.openDialog({ type: "shortcuts", scopes: activePageScopes() });
 }
 
 function withQueryTab(run: (tab: Extract<Tab, { kind: "query" }>) => unknown) {
@@ -134,64 +133,50 @@ const APP_HANDLERS: Handler[] = [
   ...LIVE_COMMANDS,
 ];
 
+/** While a sheet, popover or the palette is open, only these run; other keys belong to the overlay. */
+const ABOVE_OVERLAYS = new Set(["settings.open", "help.shortcuts", "view.zoomIn", "view.zoomOut", "view.zoomReset"]);
+
+/** Commands that keep firing while their key is held. */
+const REPEATABLE = new Set(["view.zoomIn", "view.zoomOut", "nav.back", "nav.forward", "tabs.next", "tabs.previous", "object.down", "object.downArrow", "object.up", "object.upArrow"]);
+
+let followsStore = false;
+
 /**
- * Registers the core scopes and the app's commands (again after `clearCommands`) and syncs user overrides
- * from the store. Module scopes must be registered first, or their commands throw.
+ * Registers the core scopes and the app's commands (again after `resetPageCommands`) and hands the store's
+ * keybindings to the registry, now and whenever they change. Module scopes must be registered first, or their
+ * commands throw.
  */
 export function installCommands() {
+  if (!followsStore) {
+    followsStore = true;
+    useStore.subscribe((s, prev) => s.keybindings !== prev.keybindings && setBindingOverrides(s.keybindings));
+  }
   registerCoreScopes();
-  if (allCommands().length === 0) registerCommands(catalogCommands(APP_HANDLERS));
-  setOverrides(useStore.getState().keybindings);
+  if (listPageCommands().length === 0) {
+    registerPageCommands(catalogCommands(APP_HANDLERS).map((c) => ({ ...c, aboveOverlays: ABOVE_OVERLAYS.has(c.id), repeatable: REPEATABLE.has(c.id) })));
+  }
+  setBindingOverrides(useStore.getState().keybindings);
 }
 
-/** The key label of a command (`⌘T`), or "" when unbound; follows the user's rebinding. */
-export function useBindingLabel(id: string): string {
-  const custom = useStore((s) => s.keybindings);
-  return bindingLabel(bindingFor(id, custom));
-}
-
-/** Runs a command by id (native menu items and tests use this). */
+/** Runs a command by id when its `when` allows, whatever scope is active or overlay is open. */
 export function runCommand(id: string): boolean {
-  const c = getCommand(id);
+  const c = getPageCommand(id);
   if (!c || c.when?.() === false) return false;
   void c.run();
   return true;
 }
 
-/** While a dialog or the palette is open, only these run; other keys belong to the overlay. */
-const MODAL_ALLOWED = new Set(["settings.open", "help.shortcuts", "view.zoomIn", "view.zoomOut", "view.zoomReset"]);
-
-/** Commands that keep firing while their key is held. */
-const REPEATABLE = new Set(["view.zoomIn", "view.zoomOut", "nav.back", "nav.forward", "tabs.next", "tabs.previous", "object.down", "object.downArrow", "object.up", "object.upArrow"]);
-
-function blockedByOverlay(id: string): boolean {
-  const s = useStore.getState();
-  return (s.dialog !== null || s.paletteOpen || overlayTakesKeys()) && !MODAL_ALLOWED.has(id);
-}
-
-/** Runs a menu item or `databee command` id: the command, or the one sharing its menu item, in an active scope. */
+/**
+ * Runs a menu item or `databee command` id: the command, or the one sharing its menu item, in an active scope.
+ * An open overlay holds it back unless the command is `aboveOverlays`.
+ */
 export function runMenuCommand(id: string): boolean {
-  const scopes = activeScopes();
-  const target = allCommands().find((c) => (c.id === id || c.menu === id) && scopes.includes(c.scope) && c.when?.() !== false);
-  if (!target || blockedByOverlay(target.id)) return false;
-  void target.run();
-  return true;
+  const target = listPageCommands().find((c) => (c.id === id || menuItemOf(c.id) === id) && canRunPageCommand(c.id, { fromMenuBar: true }));
+  return !!target && runPageCommand(target.id);
 }
 
-/** ↵ and Space activate the focused button or link rather than a command, also when one is bound to them. */
-function activatesControl(e: KeyboardEvent): boolean {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || (e.key !== "Enter" && e.key !== " ")) return false;
-  return e.target instanceof Element && !!e.target.closest('button, a[href], [role="button"], [role="option"]');
-}
-
-/** Capture-phase keydown handler for the window. Keys in an open menu belong to it (`data-own-keys`). */
+/** Capture-phase keydown handler for the window. Keys in an open menu panel belong to it (`data-own-keys`). */
 export function handleKeydown(e: KeyboardEvent) {
-  if (e.isComposing || isRecordingTarget(e.target) || activatesControl(e)) return;
-  const c = resolveKeydown(e, activeScopes());
-  if (!c || blockedByOverlay(c.id)) return;
-  e.preventDefault();
-  e.stopPropagation();
-  // A held key is swallowed rather than passed on, so the native menu accelerator does not repeat it either.
-  if (e.repeat && !REPEATABLE.has(c.id)) return;
-  void c.run();
+  if (e.target instanceof Element && e.target.closest("[data-own-keys]")) return;
+  handlePageKeydown(e);
 }

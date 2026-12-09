@@ -1,5 +1,5 @@
 import type { Cell, Provenance } from "../../api";
-import { useBindingLabel } from "../../commands";
+import { useBindingLabel } from "@burrow/ui";
 import { clockTime, sinceText, type ChangeLine, type ChangeMarks } from "../../lib/diff";
 import { formatCount } from "../../lib/format";
 import { oldText } from "./groups";

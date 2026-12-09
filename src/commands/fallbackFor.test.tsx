@@ -4,13 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
+import { bindingHolders, bindingOf, pageCommandForKey } from "@burrow/ui";
 import { api } from "../api";
 import { CommandPalette } from "../components/CommandPalette";
 import { Dialogs } from "../components/Dialogs";
 import { useStore } from "../state/store";
 import { connectedStore, pendingChange, queryTab } from "../test/fixtures";
-import { bindingFor, clearCommands, conflicts, handleKeydown, installCommands, resolveKeydown, setOverrides } from "./index";
-import { activeScopes } from "./scopes";
+import { handleKeydown, installCommands } from "./index";
 
 const mocked = vi.mocked(api, true);
 
@@ -28,12 +28,11 @@ describe("a command that falls back to another command's key", () => {
   afterEach(() => {
     window.removeEventListener("keydown", handleKeydown, true);
     delete (Element.prototype as Partial<Element>).scrollIntoView;
-    clearCommands();
   });
 
   describe("with nothing pending", () => {
     it("resolves ⌘S to query.save", () => {
-      expect(resolveKeydown(modS, activeScopes())?.id).toBe("query.save");
+      expect(pageCommandForKey(modS)?.id).toBe("query.save");
     });
 
     it("saves the query of the active tab on ⌘S", async () => {
@@ -61,7 +60,7 @@ describe("a command that falls back to another command's key", () => {
     beforeEach(() => useStore.setState({ pending: [pendingChange({ id: 4 })] }));
 
     it("resolves ⌘S to changes.apply", () => {
-      expect(resolveKeydown(modS, activeScopes())?.id).toBe("changes.apply");
+      expect(pageCommandForKey(modS)?.id).toBe("changes.apply");
     });
 
     it("applies the changes on ⌘S instead of saving the query", async () => {
@@ -74,20 +73,21 @@ describe("a command that falls back to another command's key", () => {
 
   describe("bindings", () => {
     it("reports no conflict for ⌘S", () => {
-      expect(conflicts().filter((c) => c.binding === "Mod+S")).toEqual([]);
+      expect(bindingHolders("changes.apply", "Mod+S")).toEqual([]);
+      expect(bindingHolders("query.save", "Mod+S")).toEqual([]);
     });
 
     it("gives query.save the binding of changes.apply, also after a rebinding", () => {
-      expect(bindingFor("query.save")).toBe("Mod+S");
-      setOverrides({ "changes.apply": "Mod+Shift+S" });
-      expect(bindingFor("query.save")).toBe("Mod+Shift+S");
-      expect(bindingFor("changes.apply")).toBe("Mod+Shift+S");
-      expect(conflicts({ "changes.apply": "Mod+Shift+S" }).filter((c) => c.binding === "Mod+Shift+S")).toEqual([]);
+      expect(bindingOf("query.save")).toBe("Mod+S");
+      useStore.setState({ keybindings: { "changes.apply": "Mod+Shift+S" } });
+      expect(bindingOf("query.save")).toBe("Mod+Shift+S");
+      expect(bindingOf("changes.apply")).toBe("Mod+Shift+S");
+      expect(bindingHolders("changes.apply", "Mod+Shift+S", { "changes.apply": "Mod+Shift+S" })).toEqual([]);
     });
 
     it("does not unbind query.save by an override on query.save itself", () => {
-      setOverrides({ "query.save": "Mod+J" });
-      expect(bindingFor("query.save")).toBe("Mod+S");
+      useStore.setState({ keybindings: { "query.save": "Mod+J" } });
+      expect(bindingOf("query.save")).toBe("Mod+S");
     });
   });
 });

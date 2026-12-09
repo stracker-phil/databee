@@ -1,7 +1,6 @@
 import { trackWindowFocus } from "@burrow/ui";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api";
-import { setOverrides } from "../../commands";
 import { SettingsWindow, type SettingsRequest } from "../../components/settings/SettingsWindow";
 import { Toasts } from "../../components/Toasts";
 import { TooltipHost } from "../../components/TooltipHost";
@@ -30,10 +29,7 @@ function initialPage(): string | undefined {
 /** Loads the settings, and again whenever any window changed them. */
 function useSettings() {
   useEffect(() => {
-    const load = async () => {
-      await useStore.getState().loadSettings();
-      setOverrides(useStore.getState().keybindings);
-    };
+    const load = () => useStore.getState().loadSettings();
     void load();
     const unlisten = api.onSettingsChanged(() => void load());
     return () => void unlisten.then((fn) => fn()).catch(() => {});

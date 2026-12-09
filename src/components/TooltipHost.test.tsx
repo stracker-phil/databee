@@ -378,7 +378,7 @@ describe("TooltipHost", () => {
       act(() => useStore.setState({ keybindings: { "tabs.new": "Mod+Shift+N" } }));
       await hover();
 
-      expect(screen.getByRole("tooltip")).toHaveTextContent("New query tab (⌘⇧N)");
+      expect(screen.getByRole("tooltip")).toHaveTextContent("New query tab (⇧⌘N)");
     });
 
     it("adds no binding when the command is unbound", async () => {

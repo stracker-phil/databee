@@ -1,4 +1,4 @@
-/** Holding ⌥ peeks the hovered, else the focused, reference (docs/ux.md, Peek); ↵ opens it. */
+/** Holding ⌥ peeks the hovered, else the focused, reference (docs/ux.md, Peek); ↩ opens it. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { api, type Address, type Peek, type PeekMatch, type Summary } from "../../api";
 import { formatAddress, parseAddress } from "../../lib/address";
@@ -67,7 +67,7 @@ const overlayOpen = () => {
   return s.dialog !== null || s.paletteOpen;
 };
 
-/** The reference the ⌥ peek is on (`altPeek`), else the focused one; ↵ closes it until ⌥ is pressed again. */
+/** The reference the ⌥ peek is on (`altPeek`), else the focused one; ↩ closes it until ⌥ is pressed again. */
 function usePeekKeys(): [PeekTarget | null, () => void] {
   const { held, target } = useAltPeek();
   const [closedOn, setClosedOn] = useState<{ target: Element | null } | null>(null);
@@ -87,7 +87,7 @@ function useOpenKey(target: PeekTarget | null, close: () => void) {
   useEffect(() => {
     if (!target) return;
     const onKey = (e: KeyboardEvent) => {
-      // ⌘↵ and ⌃↵ belong to commands (⌘⌥↵ opens the active pane in a tab while ⌥ is still held).
+      // ⌘↩ and ⌃↩ belong to commands (⌥⌘↩ opens the active pane in a tab while ⌥ is still held).
       if (e.key !== "Enter" || e.metaKey || e.ctrlKey) return;
       e.preventDefault();
       e.stopPropagation();
@@ -192,7 +192,7 @@ function Matches({ data, from, onOpen }: { data: Peek; from: string | null; onOp
           <SummaryLine summary={match.summary} />
         </button>
       ))}
-      {total > shown.length && <div className="peek-row o3">{total - shown.length} more · ↵ opens all</div>}
+      {total > shown.length && <div className="peek-row o3">{total - shown.length} more · ↩ opens all</div>}
     </>
   );
 }
@@ -251,7 +251,7 @@ export function PeekCard({ target, onClose }: { target: PeekTarget; onClose?: ()
     <aside ref={ref} className="peek" aria-label={label} data-stage="peek" style={position(target.rect, width)}>
       <div className="peek-head">
         <PeekTitle address={address} />
-        <span className="o3">⌥ peek · ↵ open</span>
+        <span className="o3">⌥ peek · ↩ open</span>
       </div>
       {loaded.state === "loading" && <div className="peek-row o3">Loading…</div>}
       {loaded.state === "failed" && <div className="peek-row o3">{loaded.error.message}</div>}

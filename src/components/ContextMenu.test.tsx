@@ -63,7 +63,7 @@ describe("ContextMenu", () => {
       connectedStore({ tabs: [tableTab()] });
       useStore.setState({ keybindings: { "row.delete": "Mod+Shift+X" } });
       renderMenu(items);
-      expect(screen.getByRole("menuitem", { name: "Delete row" })).toHaveTextContent("Delete row⌘⇧X");
+      expect(screen.getByRole("menuitem", { name: "Delete row" })).toHaveTextContent("Delete row⇧⌘X");
     });
 
     it("shows no key while the command's scope is inactive", () => {

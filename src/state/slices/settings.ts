@@ -1,4 +1,3 @@
-import { setOverrides } from "../../commands/registry";
 import { api, type Keybindings, type Settings } from "../../api";
 import { fail } from "../requests";
 import type { Slice } from "../store";
@@ -39,7 +38,6 @@ export const settingsSlice: Slice<SettingsSlice> = {
       try {
         const saved = await api.setKeybindings(bindings);
         set({ keybindings: saved });
-        setOverrides(saved);
       } catch (e) {
         fail(e, "Could not save shortcuts");
       }

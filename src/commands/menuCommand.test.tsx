@@ -1,13 +1,14 @@
-import { act } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api } from "../api";
+import { Modal } from "../components/Modal";
 import { useStore } from "../state/store";
 import { connectedStore, queryTab, tableTab } from "../test/fixtures";
 import { objectDocument } from "../test/objectFixtures";
-import { clearCommands, installCommands, runMenuCommand } from "./index";
+import { installCommands, runMenuCommand } from "./index";
 
 const mocked = vi.mocked(api, true);
 
@@ -23,8 +24,6 @@ describe("runMenuCommand", () => {
     connectedStore({ tabs: [queryTab({ saved: { id: "sq1", origin: { kind: "project" }, database: "db", pin: null } })] });
     installCommands();
   });
-
-  afterEach(() => clearCommands());
 
   it("runs the query variant of a shared item while a saved query tab is active", () => {
     expect(runMenuCommand("object.snapshot")).toBe(true);
@@ -58,8 +57,12 @@ describe("runMenuCommand", () => {
     expect(runMenuCommand("no.such.command")).toBe(false);
   });
 
-  it("yields to an open dialog except for the commands that stay allowed", () => {
-    useStore.getState().openDialog({ type: "prompt", title: "Open", value: "", onSubmit: () => {} });
+  it("yields to an open sheet except for the commands that stay allowed", () => {
+    render(
+      <Modal onClose={() => {}} label="Sheet">
+        <button>Apply</button>
+      </Modal>,
+    );
     expect(runMenuCommand("tabs.new")).toBe(false);
     expect(useStore.getState().tabs).toHaveLength(1);
     expect(runMenuCommand("view.zoomReset")).toBe(true);

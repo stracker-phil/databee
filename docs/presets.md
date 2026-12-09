@@ -638,7 +638,7 @@ value; a kind or style scoped to the column, or to the meta key in that meta tab
 value's text).
 
 **The rule sheet.** Every form (from a row's "edit", or from a value) opens in a modal sheet styled like
-the palette over the Project page: ⎋ closes it, ⌘↵ saves.
+the palette over the Project page: ⎋ closes it, ⌘↩ saves.
 
 **Reference form.** Source and target are table and column pickers over `tables` and the schema cache (a
 new target table preselects its single-column primary key); `when` is one `column = value` (a stored rule

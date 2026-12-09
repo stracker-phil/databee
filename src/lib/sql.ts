@@ -71,7 +71,7 @@ function isOnlyComments(text: string): boolean {
 }
 
 /**
- * What ⌘↵ runs: the selection if there is one, otherwise the statement under the cursor
+ * What ⌘↩ runs: the selection if there is one, otherwise the statement under the cursor
  * (or the closest one before it when the cursor sits between statements).
  */
 export function statementAt(sql: string, cursor: number, selection?: Range): Range | null {
