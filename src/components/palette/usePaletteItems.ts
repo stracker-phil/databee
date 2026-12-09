@@ -19,7 +19,7 @@ export interface Item {
   title: string;
   subtitle?: string;
   badge?: string;
-  /** Secondary text in --o2, e.g. where a saved query is stored. */
+  /** Secondary text in --text-secondary, e.g. where a saved query is stored. */
   note?: string;
   binding?: string;
   hit?: PaletteHit;

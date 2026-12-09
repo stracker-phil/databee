@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
+import { accentHueTokens, PALETTE_TOKENS } from "@burrow/ui";
 import { describe, expect, it } from "vitest";
 import { SCHEMES } from "../api/types";
 
@@ -13,6 +14,7 @@ const all: [string, string][] = readdirSync(srcDir, { recursive: true, encoding:
   .map((rel: string): [string, string] => [join(srcDir, rel), readFileSync(join(srcDir, rel), "utf8")]);
 
 const schemeFiles = all.filter(([path]) => path.startsWith(schemesDir));
+const themeCss = readFileSync(join(srcDir, "styles", "theme.css"), "utf8");
 const scanned = all.filter(([path]) => !path.startsWith(schemesDir) && !/\.test\.tsx?$/.test(path) && !path.endsWith("types.gen.ts"));
 
 const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -68,6 +70,27 @@ describe("scheme files", () => {
     expect(expected.length).toBeGreaterThan(0);
     for (const [path, source] of rest) {
       expect({ path, props: customProperties(source) }).toEqual({ path, props: expected });
+    }
+  });
+});
+
+// PALETTE_TOKENS omits the fonts that Burrow's ui.md lists under Type.
+const CONTRACT = [...PALETTE_TOKENS, "--font-ui", "--font-mono"];
+
+describe("Burrow's token contract", () => {
+  it("is declared for every scheme, by the scheme file or the shared derivations in theme.css", () => {
+    expect(PALETTE_TOKENS.length).toBeGreaterThan(0);
+    const shared = customProperties(themeCss);
+    for (const [path, source] of schemeFiles) {
+      const declared = [...customProperties(source), ...shared];
+      expect({ path, missing: CONTRACT.filter((token) => !declared.includes(token)) }).toEqual({ path, missing: [] });
+    }
+  });
+
+  it("has an accent hue token in every scheme file for each hue the accent row offers", () => {
+    for (const [path, source] of schemeFiles) {
+      const declared = customProperties(source);
+      expect({ path, missing: accentHueTokens().filter((token) => !declared.includes(token)) }).toEqual({ path, missing: [] });
     }
   });
 });

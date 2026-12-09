@@ -284,7 +284,7 @@ bindings are listed in [ux.md](ux.md#keys).
     `PaletteFooter` says `connection lost: rows are not searched`. The hits come in Rust's sections, titled by what they are (`objects with id 4711`, `rows that
     reference 4711`, `people matching jane`, `external id …`, `<table>.<column>` for `=`; see
     [architecture](architecture.md#palette-search)).
-  - `PaletteList` renders a hit as its `source` (table, or `table.column`) in `--o2`, `#` and its key in the
+  - `PaletteList` renders a hit as its `source` (table, or `table.column`) in `--text-secondary`, `#` and its key in the
     accent, then its detail `Value`s; other items as title, badge and key cap. A section's label is an
     `li role="presentation"` (`.palette-section`) before its first option, so options keep their indices and
     names. It scrolls the active item into view. `PaletteFooter` lists the keys and the prefixes, and for `#` without entities says that it reads
@@ -359,7 +359,7 @@ every project) and the `[[pinned]]` queries of the applied presets (`{ kind: "pr
 replaced. The `saved` slice keeps them by `session/database`.
 
 - `q:` in the palette lists them (`savedItems` in `usePaletteItems.ts`, scored by title, then id): the title,
-  the origin in `--o2` (`Item.note`), `pinned` as the badge when the query has a pin. Enter runs
+  the origin in `--text-secondary` (`Item.note`), `pinned` as the badge when the query has a pin. Enter runs
   `openSavedQuery`: a query tab with the SQL, run at once. A project or global query that is already open is
   activated instead; a preset query opens as an unsaved tab titled `copy of <title>`.
 - A query tab remembers where it came from (`QueryTab.saved: SavedRef { id, origin, database, pin }`). The
@@ -375,7 +375,7 @@ replaced. The `saved` slice keeps them by `session/database`.
 
 ### Value counts
 
-Every grid column header has a menu (right-click, `ResultsGrid`'s `columnMenu`) with **Value counts**: a `--pop`
+Every grid column header has a menu (right-click, `ResultsGrid`'s `columnMenu`) with **Value counts**: a `--control`
 popover (`ValueCounts`) listing the column's most frequent stored values (`value_counts`, top 50) with their
 counts. Each value renders with `Value`; a click (or Enter) on its row filters:
 
@@ -445,7 +445,7 @@ status bar and `PeekOverlay`). In `Workspace`, `main` (`TabBar`,
 `TabPanels`, `TableFocus`) keeps the same tree position whatever the sidebar does: a hidden sidebar (`view.sidebar`,
 `selectSidebarHidden`) leaves an empty slot and adds `no-sidebar`, so CodeMirror history and table pages
 survive. The sidebar width is the `--sidebar-width` token in `theme.css`. There are no inset panels: chrome
-(`--chrome`) and content (`--bg`) meet at `--line` hairlines. Values open as columns, never in a docked pane.
+(`--window-bg`) and content (`--panel-bg`) meet at `--hairline` hairlines. Values open as columns, never in a docked pane.
 
 - **Toolbar:** `ConnectionText` shows `connection / database` as mono text; a transparent native select over
   each name (`Connection` only with several sessions, `Database` always) opens the picker. A database with its
@@ -590,7 +590,7 @@ component is cheap; until the database's `rulesInfo` is loaded, or for a table i
 `DEFAULT_ICON` (`table`), so the glyph is there from the first render and only changes shape; `null` only
 without a table. When `rulesInfo` is missing it calls `ensureRulesInfo` (`project` slice), which loads it once
 however many components ask. `<TableIcon database table sessionId? effect? fallback? />` renders `IconGlyph`
-(`.tbl-icon`, `1em`, `--o2`, `aria-hidden`, `data-icon=<name>`), inside `OpenSwap` with an `effect`
+(`.tbl-icon`, `1em`, `--text-secondary`, `aria-hidden`, `data-icon=<name>`), inside `OpenSwap` with an `effect`
 ([Values](#values)), or `fallback` without a table. It is placed before table names: `Sidebar` rows, table and
 object tabs (`tabViews.tsx`; an object tab whose root has no table falls back to the generic icon),
 `GroupHeader` and `ObjectHeader` (table buttons, `effect="go"`; the plain table name outside a stack has none),
@@ -611,7 +611,7 @@ name>, icon } }` through `ProjectContext.change` (`changeProject`), so it bumps 
 
 `ResultsGrid` resets its selection and inline editor when `rows` changes identity and clamps indices
 before use. It renders the header itself and each virtual row as `GridRow` (`grid/GridRow.tsx`, cells as `GridCell`). It has no row-number column. Header cells show the column name with the sort arrow, and the type
-below it. Hover is plain CSS (`--row-hover` on the row, `--cell` on the cell), so crossing cells never
+below it. Hover is plain CSS (`--fill-hover` on the row, `--cell` on the cell), so crossing cells never
 re-renders the grid. Cells render `Value` with `density="grid"`, from the `valueAt(row, col)` prop
 (`TableTab`: `lib/values.ts` `valueAt` on the page; `QueryTab`: `resultValueAt`; without it `cellValue`);
 values are built once per row and rows identity, so `Value`'s memo holds while the grid re-renders. The
@@ -700,7 +700,7 @@ the page into the `TableCheckStatus` the hint draws, and editing pauses without 
 per `dataVersion` with `useApiResult`, the last one kept while the next loads;
 [presets.md](presets.md#the-structure-view)). The page only renders: Rust resolves which rules apply to which
 column. One grid row per column (`role="row"`, Stage anchor `structure:column:<name>`): name, type (`columnFacts`:
-`nullable`/`not null`, `default …`, extras, comment in `--o3`), key marks (`PK`, `UNI`/`idx` with the index name and the column's
+`nullable`/`not null`, `default …`, extras, comment in `--text-muted`), key marks (`PK`, `UNI`/`idx` with the index name and the column's
 position in it), then the kind, reference and value-style cells, each a stack of rule items. Below:
 a "meta keys" block per `MetaKeyRules`, "Referenced by", "Entities", "Actions" (`writesSummary` from
 `object/actions.ts`) and the DDL. Above the columns, the table's `IconControl` (`TableProfile.icon`;
@@ -1085,8 +1085,8 @@ The tab uses its full width; tables align their columns with CSS subgrid (`.read
   `readout.watched` line: the label (`WatchedLabel`: opens the row when it was found; while renaming a
   `LabelField`, where ↵ or leaving saves once, a blank label resets it, ⎋ cancels) | the value (`CurrentValue`:
   `Value` in grid density, serialized data in full density so it expands in place; a `tree` as `ValueTree`, whose
-  nodes watch `line.path` plus their keys; `missing` in italic `--o3` with its reason; an error in red) | the
-  source (`sourceText` of `line.source` and the path, `--o3`) | rename and remove buttons, shown on row hover or
+  nodes watch `line.path` plus their keys; `missing` in italic `--text-muted` with its reason; an error in red) | the
+  source (`sourceText` of `line.source` and the path, `--text-muted`) | rename and remove buttons, shown on row hover or
   focus (`labelWatched`, `unwatchValue`).
 - **recently created** (region "Recently created"), when there are entities: `EntityChip`s (group
   "Entities"), each a toggle (`aria-pressed`, all on by default, kept in component state) with
@@ -1196,8 +1196,11 @@ are no CSS modules. Icons come from `lucide-react`. Token names, values and role
   `className="value-body scroller"`; `Modal` adds it to every sheet). Scrollbars are macOS's overlay bars;
   never add a `::-webkit-scrollbar` rule ([ADR 0032](adr/0032-native-overlay-scrollbars.md), ux.md Scrollbars).
 - **Color schemes.** A scheme file sets every scheme token under `[data-scheme="<id>"]`: surfaces, text,
-  hairlines, shadows, the scrim, the accent hues `--a-*`, the value-style colors `--style-*` and the CodeMirror
-  colors `--code-*`. `applyAppearance` sets `data-scheme` on `<html>` from `theme` (system, light or dark)
+  hairlines, shadows, the scrim, the status text colors (`--danger-text`, `--positive-text`, `--warning-text`),
+  the accent hues `--accent-hue-*`, the value-style colors `--style-*` and the CodeMirror colors `--code-*`.
+  The names are Burrow's token contract (`PALETTE_TOKENS`); the contract tokens no scheme needs to vary
+  (`--fill-*`, `--control-pressed`, `--control-shadow`, `--tooltip-*`, `--focus-ring-color`, `--accent-text`)
+  are derived in `theme.css`, and `colors.test.ts` checks that every contract token is declared. `applyAppearance` sets `data-scheme` on `<html>` from `theme` (system, light or dark)
   and the `lightScheme` / `darkScheme` settings; `App.tsx` reapplies when macOS switches appearance. Rust
   (`window/mod.rs`) sets the native window theme from `theme`. The
   selector is not tied to `<html>`, so Settings previews a scheme inside a swatch. Adding a scheme: a new file
@@ -1205,7 +1208,7 @@ are no CSS modules. Icons come from `lucide-react`. Token names, values and role
   `src/api/types.ts`.
 - **No color literals** (`#hex`, `rgb(`, `hsl(`) outside `styles/schemes/`. Everything else uses a token or
   a `color-mix()` of tokens.
-- **Derived tokens.** `theme.css` derives the opacity levels (`--o2`, `--o3`, `--dimmed` at 0.3), the accent
+- **Derived tokens.** `theme.css` derives the opacity levels (`--text-secondary`, `--text-muted`, `--dimmed` at 0.3), the accent
   mixes (`--cell`, `--sel`, `--value-hover`, `--lit-solid`), `--accent` from `html[data-accent]` (default orange), the type sizes
   (`--fs-*`) and the row height `--row-h` from `--pad`. `--bg-quiet` is a scheme token (`schemes/*.css`), not
   derived.

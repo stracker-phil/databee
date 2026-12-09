@@ -16,9 +16,17 @@
   --fs-base: 1rem;
   --fs-large: 1.308rem;
 
-  --accent: var(--a-orange);
-  --o2: color-mix(in srgb, var(--text) var(--o2-mix), transparent);
-  --o3: color-mix(in srgb, var(--text) var(--o3-mix), transparent);
+  --accent: var(--accent-hue-orange);
+  --text-secondary: color-mix(in srgb, var(--text) var(--text-secondary-mix), transparent);
+  --text-muted: color-mix(in srgb, var(--text) var(--text-muted-mix), transparent);
+  /* The rest of Burrow's token contract (PALETTE_TOKENS), derived from the scheme's colors. */
+  --fill-subtle: color-mix(in srgb, var(--text) 6%, transparent);
+  --fill-pressed: color-mix(in srgb, var(--text) 12%, transparent);
+  --control-pressed: color-mix(in srgb, var(--text) 12%, var(--control));
+  --control-shadow: none;
+  --tooltip-bg: var(--control);
+  --tooltip-text: var(--text);
+  --tooltip-border: var(--field-line);
   /* What the linked table highlight leaves of everything else (TableFocus). */
   --dimmed: 0.3;
 
@@ -49,8 +57,8 @@
   --traffic-lights: 88px;
   --title-bar: 40px;
 
-  --chart-green: var(--style-green);
-  --chart-orange: var(--a-orange);
+  --chart-green: var(--positive-text);
+  --chart-orange: var(--accent-hue-orange);
 }
 
 /* Derived from the accent wherever it is set: a quiet pane sets its own, an element with `data-accent` (the
@@ -59,20 +67,21 @@
   --cell: color-mix(in srgb, var(--accent) 24%, transparent);
   --sel: color-mix(in srgb, var(--accent) 20%, transparent);
   --value-hover: color-mix(in srgb, var(--accent) 8%, transparent);
-  --lit-solid: color-mix(in srgb, var(--accent) 15%, var(--bg));
+  --lit-solid: color-mix(in srgb, var(--accent) 15%, var(--panel-bg));
   /* The accent as text: no lighter than the scheme allows, so it stays readable on light surfaces. */
   --accent-text: oklch(from var(--accent) min(l, var(--accent-text-max-l)) c h);
+  --focus-ring-color: var(--accent);
 }
 /* A pane beside the active one (.column.quiet): its accent toward graphite. */
-:root, [data-accent] { --accent-quiet: color-mix(in oklab, var(--accent) 45%, var(--a-graphite)); }
+:root, [data-accent] { --accent-quiet: color-mix(in oklab, var(--accent) 45%, var(--accent-hue-graphite)); }
 
-[data-accent="orange"] { --accent: var(--a-orange); }
+[data-accent="orange"] { --accent: var(--accent-hue-orange); }
 
-[data-accent="gold"] { --accent: var(--a-gold); }
-[data-accent="blue"] { --accent: var(--a-blue); }
-[data-accent="purple"] { --accent: var(--a-purple); }
-[data-accent="red"] { --accent: var(--a-red); }
-[data-accent="magenta"] { --accent: var(--a-magenta); }
-[data-accent="indigo"] { --accent: var(--a-indigo); }
-[data-accent="teal"] { --accent: var(--a-teal); }
-[data-accent="graphite"] { --accent: var(--a-graphite); }
+[data-accent="gold"] { --accent: var(--accent-hue-gold); }
+[data-accent="blue"] { --accent: var(--accent-hue-blue); }
+[data-accent="purple"] { --accent: var(--accent-hue-purple); }
+[data-accent="red"] { --accent: var(--accent-hue-red); }
+[data-accent="magenta"] { --accent: var(--accent-hue-magenta); }
+[data-accent="indigo"] { --accent: var(--accent-hue-indigo); }
+[data-accent="teal"] { --accent: var(--accent-hue-teal); }
+[data-accent="graphite"] { --accent: var(--accent-hue-graphite); }

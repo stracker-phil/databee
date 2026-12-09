@@ -16,7 +16,7 @@ const layer = (color: string) => `linear-gradient(${color}, ${color})`;
 
 /**
  * The row's background as drawn, opaque so the overlay can leave the row's box: the row's and its ancestors'
- * translucent layers over the first opaque one (the window's vibrancy has none, so `--chrome` stands in).
+ * translucent layers over the first opaque one (the window's vibrancy has none, so `--window-bg` stands in).
  */
 function backgroundLayers(row: HTMLElement): string[] {
   const layers: string[] = [];
@@ -27,7 +27,7 @@ function backgroundLayers(row: HTMLElement): string[] {
     layers.push(layer(color));
     if (alpha === 1) return layers;
   }
-  return [...layers, layer("var(--chrome)")];
+  return [...layers, layer("var(--window-bg)")];
 }
 
 /**

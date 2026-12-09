@@ -3,43 +3,49 @@
   color-scheme: dark;
 
   /* surfaces */
-  --chrome: #1e1f1c;
-  --bg: #272822;
+  --window-bg: #1e1f1c;
+  --panel-bg: #272822;
   --bg-quiet: #1e1f1c;
   --shade: #000000;
-  --pop: #3e3d32;
+  --control: #3e3d32;
   --field: #1e1f1c;
   --field-line: #49483e;
   --text: #f8f8f2;
   /* secondary and meta text: --text at these strengths, each at least 3:1 on every surface (contrast.test.ts) */
-  --o2-mix: 68%;
-  --o3-mix: 52%;
+  --text-secondary-mix: 68%;
+  --text-muted-mix: 52%;
   --text-strong: #ffffff;
-  --line: #34352d;
+  --hairline: #34352d;
+  --border: #34352d;
   --band: #2d2e27;
-  --row-hover: #31322b;
-  --shadow: 0 0 28px rgba(0, 0, 0, 0.38);
-  --shadow-small: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --fill-hover: #31322b;
+  --shadow-popover: 0 0 28px rgba(0, 0, 0, 0.38);
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.25);
   --shadow-inset: inset 0 1px 2px rgba(0, 0, 0, 0.15);
   --scrim: rgba(10, 10, 8, 0.55);
   /* text and marks drawn on an accent or value-style fill */
-  --on-accent: #272822;
+  --text-on-accent: #272822;
   --accent-text-max-l: 1;
   /* the thumb of a switch, on either track */
   --knob: #f8f8f2;
 
   /* accent hues */
-  --a-orange: #fd971f;
-  --a-gold: #e6db74;
-  --a-blue: #66d9ef;
-  --a-purple: #ae81ff;
-  --a-red: #f92672;
-  --a-magenta: #fc5fa3;
-  --a-indigo: #9a8cff;
-  --a-teal: #78dcc4;
-  --a-graphite: #8f908a;
+  --accent-hue-orange: #fd971f;
+  --accent-hue-gold: #e6db74;
+  --accent-hue-blue: #66d9ef;
+  --accent-hue-purple: #ae81ff;
+  --accent-hue-red: #f92672;
+  --accent-hue-magenta: #fc5fa3;
+  --accent-hue-indigo: #9a8cff;
+  --accent-hue-teal: #78dcc4;
+  --accent-hue-graphite: #8f908a;
 
-  /* value-style colors */
+  /* status text: errors, success, warnings */
+  --danger-text: #f92672;
+  --positive-text: #a6e22e;
+  --warning-text: #e6db74;
+
+  /* value-style colors (project rules pick them by name) */
   --style-red: #f92672;
   --style-green: #a6e22e;
   --style-yellow: #e6db74;

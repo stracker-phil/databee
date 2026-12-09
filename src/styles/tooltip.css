@@ -3,7 +3,7 @@
 .tooltip {
   position: fixed; z-index: 1000; width: max-content; max-width: min(420px, calc(100vw - 16px));
   padding: 0.231rem 0.538rem; border-radius: 6px; transform: translateX(-50%);
-  background: var(--pop); border: 1px solid var(--field-line); box-shadow: var(--shadow-small); color: var(--text);
+  background: var(--tooltip-bg); border: 1px solid var(--tooltip-border); box-shadow: var(--shadow-raised); color: var(--tooltip-text);
   font-size: var(--fs-small); line-height: 1.35; white-space: pre-line; pointer-events: none;
   animation: tooltip-in var(--motion-fast) var(--ease-out);
 }

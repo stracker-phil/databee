@@ -25,8 +25,8 @@ const toSchemeId = (id: string): SchemeId => SCHEMES.find((scheme) => scheme.id 
 function SchemePreview({ scheme, accent }: { scheme: SchemeId; accent: string }) {
   return (
     <span className="scheme-preview" data-scheme={scheme} aria-hidden="true">
-      <span style={{ background: "var(--bg)", color: "var(--text)" }}>Aa</span>
-      <span style={{ background: `var(--a-${accent})` }} />
+      <span style={{ background: "var(--panel-bg)", color: "var(--text)" }}>Aa</span>
+      <span style={{ background: `var(--accent-hue-${accent})` }} />
     </span>
   );
 }

@@ -18,7 +18,7 @@ export function AccentSwatches({ value, stage, small, onChange }: {
           data-tooltip={a}
           data-stage={`${stage}:${a}`}
           data-stage-list={stage}
-          style={{ background: `var(--a-${a})` }}
+          style={{ background: `var(--accent-hue-${a})` }}
           onClick={() => onChange(a)}
         />
       ))}
@@ -28,5 +28,5 @@ export function AccentSwatches({ value, stage, small, onChange }: {
 
 /** A small dot in an accent hue, before the name of a database with its own accent. */
 export function AccentDot({ accent }: { accent: string }) {
-  return <span className="accent-dot" data-accent={accent} style={{ background: `var(--a-${accent})` }} aria-hidden="true" />;
+  return <span className="accent-dot" data-accent={accent} style={{ background: `var(--accent-hue-${accent})` }} aria-hidden="true" />;
 }

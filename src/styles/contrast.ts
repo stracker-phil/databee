@@ -32,7 +32,7 @@ export function hexTokens(css: string): Record<string, string> {
   return Object.fromEntries([...text.matchAll(/^\s*(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,6})\s*;/gm)].map((m) => [m[1], m[2]]));
 }
 
-/** The share of `--text` a derived text level keeps in a scheme file (`--o2-mix: 68%;` for `--o2`), as 0 to 1. */
+/** The share of `--text` a derived text level keeps in a scheme file (`--text-secondary-mix: 68%;` for `--text-secondary`), as 0 to 1. */
 export function textMixAlpha(schemeCss: string, token: string): number {
   const text = schemeCss.replace(/\/\*[\s\S]*?\*\//g, "");
   const match = text.match(new RegExp(`^\\s*${token}-mix\\s*:\\s*(\\d+(?:\\.\\d+)?)%\\s*;`, "m"));

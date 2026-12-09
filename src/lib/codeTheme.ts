@@ -8,7 +8,7 @@ export function codeTheme(dark: boolean) {
   return [
     EditorView.theme(
       {
-        "&": { color: "var(--code-name)", backgroundColor: "var(--bg)" },
+        "&": { color: "var(--code-name)", backgroundColor: "var(--panel-bg)" },
         ".cm-content": { caretColor: "var(--code-cursor)", fontFamily: "var(--font-mono)" },
         ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--code-cursor)" },
         "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": {
@@ -16,10 +16,10 @@ export function codeTheme(dark: boolean) {
         },
         ".cm-activeLine": { backgroundColor: "var(--code-active-line)" },
         ".cm-selectionMatch, .cm-searchMatch": { backgroundColor: "var(--code-match)" },
-        ".cm-gutters": { backgroundColor: "var(--bg)", color: "var(--code-gutter)", border: "none" },
+        ".cm-gutters": { backgroundColor: "var(--panel-bg)", color: "var(--code-gutter)", border: "none" },
         ".cm-activeLineGutter": { backgroundColor: "var(--code-active-line)", color: "var(--text)" },
-        ".cm-placeholder": { color: "var(--o3)" },
-        ".cm-tooltip": { backgroundColor: "var(--pop)", border: "1px solid var(--field-line)", color: "var(--text)" },
+        ".cm-placeholder": { color: "var(--text-muted)" },
+        ".cm-tooltip": { backgroundColor: "var(--control)", border: "1px solid var(--field-line)", color: "var(--text)" },
         ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "var(--sel)", color: "var(--text)" },
       },
       { dark },
