@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Toasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
@@ -7,7 +8,6 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 import { api, type RecentConnection } from "../../api";
 import { useStore } from "../../state/store";
 import { connectedStore, session } from "../../test/fixtures";
-import { Toasts } from "../Toasts";
 import { ConnectionSlugs } from "./ConnectionSlugs";
 
 const mocked = vi.mocked(api, true);

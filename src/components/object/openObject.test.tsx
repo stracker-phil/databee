@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,6 +10,7 @@ import { address, formatAddress } from "../../lib/address";
 import { useStore } from "../../state/store";
 import { browsePage, columnMeta, connectedStore, num, resultSet, tableTab, text } from "../../test/fixtures";
 import { activeObject } from "../../test/objectFixtures";
+import { renderWithHosts as render } from "../../test/render";
 import { TableTab } from "../TableTab";
 
 const mocked = vi.mocked(api, true);
@@ -51,7 +52,7 @@ describe("opening a row as an object from a table tab", () => {
     it("offers Open as object, which opens the row's object tab", async () => {
       render(<TableTab tab={tab} />);
       fireEvent.contextMenu(await screen.findByText("Second"));
-      await userEvent.click(screen.getByRole("menuitem", { name: "Open as object" }));
+      await userEvent.click(screen.getByRole("menuitem", { name: /^Open as object/ }));
       expect(activeObject()).toMatchObject({ view: "document", sessionId: "s1" });
       expect(formatAddress(activeObject().address)).toBe("databee://shop/db/wp_posts/8");
     });
@@ -60,7 +61,7 @@ describe("opening a row as an object from a table tab", () => {
       mocked.describeTable.mockResolvedValue({ ...structure, indexes: [], primaryKey: [] });
       render(<TableTab tab={tab} />);
       fireEvent.contextMenu(await screen.findByText("Second"));
-      expect(screen.queryByRole("menuitem", { name: "Open as object" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("menuitem", { name: /^Open as object/ })).not.toBeInTheDocument();
     });
   });
 

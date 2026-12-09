@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
@@ -97,7 +98,7 @@ describe("object tabs", () => {
     it("toasts when Rust cannot keep the recent object", async () => {
       mocked.rememberObject.mockRejectedValueOnce({ kind: "io", message: "disk full", code: null });
       store().openObject(orderAddress);
-      await vi.waitFor(() => expect(store().toasts.at(-1)?.message).toContain("disk full"));
+      await vi.waitFor(() => expect(shownToasts().at(-1)?.message).toContain("disk full"));
     });
 
     it("ignores an address that is not a row", () => {
@@ -108,7 +109,7 @@ describe("object tabs", () => {
     it("toasts when no open connection has the address's slug", () => {
       store().openObject({ ...orderAddress, connection: "ghost" });
       expect(store().tabs).toEqual([]);
-      expect(store().toasts.at(-1)?.message).toBe("No open connection is named ghost");
+      expect(shownToasts().at(-1)?.message).toBe("No open connection is named ghost");
     });
   });
 
@@ -169,7 +170,7 @@ describe("object tabs", () => {
       mocked.document.mockRejectedValue({ kind: "invalid_input", message: "No order 9999", code: null });
       await store().openEntity("order", "9999");
       expect(store().tabs).toEqual([]);
-      expect(store().toasts.at(-1)?.message).toContain("Could not open order #9999: No order 9999");
+      expect(shownToasts().at(-1)?.message).toContain("Could not open order #9999: No order 9999");
     });
   });
 

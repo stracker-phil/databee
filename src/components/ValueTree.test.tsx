@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { DecodedValue, ValueChild, ValueNode } from "../api";
+import { renderWithHosts as render } from "../test/render";
 import { ValueTree } from "./ValueTree";
 
 const str = (text: string): ValueNode => ({ kind: "string", text });

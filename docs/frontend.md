@@ -21,7 +21,8 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
    (`.cm-editor`) keep the native Cut/Copy/Paste menu.
 5. `main.tsx` assigns the store to `window.databee` only when `import.meta.env.VITE_DEV_HOOKS` is `"1"`, which
    `bun run build:app` sets for the debug bundle the dev scripts drive; `bun run build`
-   (release) leaves it out. It renders `<ErrorBoundary><App/></ErrorBoundary>`.
+   (release) leaves it out. It renders `<ErrorBoundary><App/></ErrorBoundary>`: `ErrorBoundary.tsx` wraps Burrow's
+   crash screen, writing the crash to the log (`api.logError`) and offering the log folder (`api.openLogFolder`).
 6. `App.tsx` imports the stylesheets (fonts, the scheme files, `theme.css`, `app.css` with its area files) and calls
    `useBackendEvents()` once:
    1. `loadSettings()` loads settings and keybindings (`installCommands` hands every change of the store's
@@ -33,8 +34,10 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
       (`setSettingsShown`), `launch` (drain again), `page_command` (menu clicks → `runMenuCommand`), `remote`
       (requests from `databee open` / `databee command` → `answerRemote` in `src/commands/remote.ts`, which
       always replies with `remoteReply`) and `session_health` (`setHealth`, see [Connection health](#connection-health)).
-   3. It adds a capture-phase `keydown` → `handleKeydown`, `error` / `unhandledrejection` → error toast,
-      `beforeunload` → `flushUiState`, and window `focus` → `retryLostSessions`.
+   3. It adds a capture-phase `keydown` → `handlePageKeydown`, `beforeunload` → `flushUiState`, and window
+      `focus` → `retryLostSessions`.
+   `App` also passes Burrow's `useWindowErrors` a reporter: an uncaught error or unhandled rejection becomes the
+   error toast `Unexpected error: <message>`.
 7. `useSettingsLook(settings, selectEffectiveAccent)` (`lib/theme.ts`) keeps the scheme and accent in step
    with the settings and macOS (Burrow's `useAppearance`), and applies `applyMetrics` and `syncRowHeight()`
    whenever the settings change.
@@ -49,7 +52,7 @@ Layout:
 - Without a session, the window shows `ConnectScreen`.
 - With sessions, it shows `AppShell` (`Toolbar`, `Workspace`, `PendingTray`, `StatusBar`, `PeekOverlay`;
   `useValueHover` listens on it).
-- `Dialogs`, `CommandPalette` and `Toasts` always render on top.
+- `Dialogs`, `CommandPalette`, `MenuHost` and `Toasts` always render on top.
 - `TooltipHost` (`components/TooltipHost.tsx`) renders the window's one tooltip; the Settings window mounts
   its own. It shows every `data-tooltip` (components write it instead of `title`), takes a stray `title` over and appends a `data-command` control's binding ([docs/ux.md → Tooltips](ux.md#tooltips)).
 
@@ -68,7 +71,7 @@ App
    ├─ PendingTray
    ├─ StatusBar                        ▤ sidebar toggle, provenance or address, presets, pending n, live
    └─ PeekOverlay                      while ⌥ is held
-Dialogs (ShortcutsDialog among them) · CommandPalette · Toasts · TooltipHost
+Dialogs (ShortcutsDialog among them) · CommandPalette · MenuHost · Toasts · TooltipHost
 ```
 
 ## Store
@@ -78,7 +81,7 @@ root: it creates the store, keeps the slice registry and re-exports the selector
 and the state types, so components import everything from `state/store`.
 
 - `src/state/slices/*.ts`: one file per slice (`settings`, `session`, `tabs` (tab lifecycle), `query`
-  (`runQuery`, `cancelQuery`), `changes`, `data`, `saved`, `ui` (toasts, dialogs, palette, hover, recent),
+  (`runQuery`, `cancelQuery`), `changes`, `data`, `saved`, `ui` (the `toast` action, dialogs, palette, hover, recent),
   `viewState` (the persisted per-connection `uiState` and its debounced writer), `nav`, `objects`, `columns`,
   `project`, `readout`, `live`, `health`). Each exports its
   member interface and a `Slice<T>`: `create(set, get)` returns the initial state and actions,
@@ -135,7 +138,7 @@ and the state types, so components import everything from `state/store`.
 | `rulesInfo` | `RulesInfo` by `session/database`: prefix, applied presets, entities, `tableEntities`, table icons ([Table icons](#table-icons)) |
 | `coverage` | reference coverage counts by `session/database` (`CoverageCache`: `generation`, `results`; [Project tabs](#project-tabs)) |
 | `accents` | each database's own accent by `accentKey(slug, database)` ([Styling](#styling)) |
-| `paletteOpen`, `keybindings`, `toasts` | as named |
+| `paletteOpen`, `keybindings` | as named |
 | `recentNav` | the last 20 tables and entities opened per session (`RecentNav.sessionId`); the palette's Recent lists the active session's, and closing a session drops its entries |
 
 Conventions:
@@ -147,6 +150,8 @@ Conventions:
   `selectVisibleDatabases` (the active session's databases without system schemas unless shown or current; use
   with `useShallow`). `state/store` also re-exports slice selectors: `selectEffectiveAccent`,
   `selectDatabaseAccent` (`project`), `selectChangeTarget`, `selectActiveLive`, `selectCanDismissMarks` (`live`).
+- Toasts are Burrow's (`Toasts` in `App.tsx` and `SettingsApp.tsx`; its time runs only while the window shows).
+  The store's `toast(kind, message)` (`ui` slice) writes an error to the Rust log and calls Burrow's `toast()`.
 - Store actions wrap API errors in `fail(e, context)`, which shows an error toast and writes the message to
   the Rust log; a `connection_lost` error becomes a short `info` toast (`<context>: connection lost`)
   instead. Components that call `api` directly use the exported `fail` too, and update the UI only
@@ -177,24 +182,22 @@ Conventions:
   and returns focus to the opener on close unless the closing action focused something else. It handles
   Escape in the capture phase and stops it there, so only the sheet closes (keys inside `[data-recording]` or an open menu
   pass through). It registers as a sheet with `@burrow/ui`'s overlay registry (`useOverlay`), and only the topmost
-  overlay answers Escape (`isTopOverlay`): a nested sheet closes before the one under it, an open `MenuPanel` or
+  overlay answers Escape (`isTopOverlay`): a nested sheet closes before the one under it, an open menu or
   `ValueCounts` popover (both registered as popovers) before its sheet. An Escape that ends an IME composition
-  closes nothing. The palette renders inside `Modal` too. Every context menu is `ContextMenu.tsx`: callers build
-  `MenuEntry[]` (items `MenuItem` `{ label, action, disabled?, title?, detail?, command? }`, `detail` a second
-  line in `.menu-detail`, used by `actionMenu`, `command` the command whose key shows on the right; and
-  `"separator"`) and call `open(anchor, entries)`
-  from `useContextMenu()`, rendering its `element`; the anchor is a pointer event (its default menu is
-  suppressed) or a point. The menu portals into `document.body`, so it never inherits the font of the grid or
-  document it opened from, and `.menu` in `menus.css` sets the UI font itself. Context menus and pop-up buttons
-  share one panel, `MenuPanel` (`MenuPanel.tsx`, entries `PanelEntry`: items, `"separator"` and `{ caption }`
-  starting a group; placed at a point or below a button, flipped and kept inside the window from its measured
-  size). It focuses the checked item or the first, handles ↑↓, Home/End, letter jump and Escape itself (marked
-  `data-own-keys`, so `handleKeydown` keeps the app's shortcuts away from it), and closes
-  on an outside press, scroll, window blur or resize, returning the focus to its opener. `PopUpButton`
-  (`PopUpButton.tsx`) replaces native `<select>`: `value`, `options` (`PopUpOption` or `PopUpGroup` with a
-  caption), `onChange`, an accessible name from `aria-label` or a `<label htmlFor={id}>`, `mono` for table and
-  column names, `plain` for the toolbar's text-only names, and `data-stage`/`data-stage-label` passed through.
-  Hidden sizer spans drawing every label as generated content keep its width at the widest choice.
+  closes nothing. The palette renders inside `Modal` too. Menus are Burrow's: one `MenuHost` per window (`App.tsx`,
+  `SettingsApp.tsx`) draws the menu `openMenu` asked for, portaled into `document.body` with its own font, keys
+  (↑↓, Home/End, letter jump, Escape) and dismissal (outside press, scroll, blur, resize), registered as a
+  popover. Every context menu goes through `ContextMenu.tsx`: callers build `MenuEntry[]` (items `MenuItem`
+  `{ label, action, disabled?, title?, detail?, command? }`, `detail` a second line, used by `actionMenu`,
+  `command` the command whose key shows on the right while its scope is active; and `"separator"`) and call
+  `showContextMenu(anchor, entries)`, which maps them to Burrow's rows (`text`, `run`, `enabled`, `hint`); the
+  anchor is a pointer event (its default menu is suppressed) or a point. `PopUpButton` (`PopUpButton.tsx`)
+  replaces native `<select>` and opens its choices with `openMenu` under the button (`useMenuOpenOn` for
+  `aria-expanded`): `value`, `options` (`PopUpOption` or `PopUpGroup` with a caption), `onChange`, an accessible
+  name from `aria-label` or a `<label htmlFor={id}>`, `mono` for table and column names, `plain` for the
+  toolbar's text-only names, and `data-stage`/`data-stage-label` passed through. It stays DataBee's rather than
+  Burrow's `PopUpButton` for `plain` (Burrow gap U3). Hidden sizer spans drawing every label as generated content
+  keep its width at the widest choice.
 - Writes: `queueChange` asks Rust to plan a row edit (`planChange`), keeps the returned plan with the table it
   writes (`target`) and resolves to its id (null when refused); `queueActionPreview(sessionId, id)` queues the plan of a rule action's preview (`queueActionPreview`); `applyChanges` sends the active session's plan ids, `undoLast` the newest batch id
   (`undoBatch`); `discardChange` / `discardAll` drop plans in Rust too. The page never sends SQL to write.
@@ -256,9 +259,8 @@ bindings are listed in [ux.md](ux.md#keys).
   command with an unregistered scope throws, which catches typos. When several commands match a key, the
   innermost active scope wins. The
   `label` names the scope in Settings → Shortcuts.
-- **Keys.** `handleKeydown` (`commands/index.ts`) runs in the capture phase, so app shortcuts beat CodeMirror and
-  inputs; it leaves keys inside an open menu panel (`[data-own-keys]`) alone and hands the rest to Burrow's
-  `handlePageKeydown`, which finds the command (`pageCommandForKey`) and follows `keyVerdict`. Inside text
+- **Keys.** Burrow's `handlePageKeydown` runs in the capture phase (`App.tsx`), so app shortcuts beat CodeMirror
+  and inputs; it finds the command (`pageCommandForKey`) and follows `keyVerdict`. Inside text
   inputs, only `Mod`/`Ctrl` combinations and Escape fire, and not those of a `skipInText` command (the row
   commands' ⌘⌫, ⌘D, ⇧⌘⌫ edit text there). While a dialog, the palette or any registered sheet or popover
   is open (`overlayTakesKeys`), only the commands in `ABOVE_OVERLAYS` (Settings, the shortcut overview, zoom;
@@ -351,7 +353,7 @@ sending its keys to a rendered `<App/>`.
 | Values | `value/Value.tsx` (`Value`: one stored value drawn by its kind), `value/useValueHover.ts` (the status bar's hover listener), `value/useOpenValue.tsx` and `value/open.ts` (what a click or Enter on a value opens, `ColumnContext`), `value/ValueColumnView.tsx` (a value column), `value/Peek.tsx` (`PeekOverlay`), `value/altPeek.ts` (`useAltPeek`: whether ⌥ is held alone and the element it peeks, by the ⌥ peek rule in [ux.md](ux.md): `[data-db-change]` first, else `[data-peek]` or `[data-ref]`; one shared set of window listeners, so one peek at a time), see [Values](#values) |
 | Objects | `object/`: `ObjectPanel` (the stack, pane dividers), `Trail`, `PaneMaximize` (`PaneContext`), `useWidth`, `ObjectColumnView`, `ObjectHeader`, `DocumentView`, `RowsView`, `GroupHeader`, `groups`, `fields`, `actions` (`actionMenu`, `objectActionCommands`), `ChangeList`, `CompareView`, `WideTable` (a row table that scrolls sideways in its own box; `pinned` keeps a primary-key first column in view; used by `groups` and `ChangeList`), `useDocument`, `useViewScroll`, `useCollapsedGroups`, see [Object tabs](#object-tabs) and [Column stack](#column-stack) |
 | Project | `project/`: `ProjectPanel`, `ProjectHeader`, `Overview`, `TableSection`, `ReferenceLines`, `RuleSections`, `ReferenceForm`, `KindStyleForms`, `coverage`, `formParts`, see [Project tabs](#project-tabs) |
-| Overlays | `Modal`, `Dialogs` (the insert dialog sets each column to a value, NULL or its default; default leaves it out of the INSERT; the pin dialog picks Not pinned, Count, Value or Rows with a row count), `SettingsWindow` (in its own window, see [Settings pages](#settings-pages)), `ShortcutsDialog` (`?`: the bound commands of the scopes active when it opened, most specific first, from the registry), `CommandPalette` (with `palette/`: `parse`, `usePaletteItems`, `useRowHits`, `useSwitchItems`, `PaletteList`), `ContextMenu`, `MenuPanel`, `PopUpButton`, `SnapshotsDialog`, `Toasts`, `TooltipHost` (one per window: every `title` as a styled tooltip, cut-off text in full, a `data-command` control's live binding appended; `styles/tooltip.css`) |
+| Overlays | `Modal`, `Dialogs` (the insert dialog sets each column to a value, NULL or its default; default leaves it out of the INSERT; the pin dialog picks Not pinned, Count, Value or Rows with a row count), `SettingsWindow` (in its own window, see [Settings pages](#settings-pages)), `ShortcutsDialog` (`?`: the bound commands of the scopes active when it opened, most specific first, from the registry), `CommandPalette` (with `palette/`: `parse`, `usePaletteItems`, `useRowHits`, `useSwitchItems`, `PaletteList`), `ContextMenu` (`showContextMenu`), `PopUpButton`, `SnapshotsDialog`, `TooltipHost` (one per window: every `title` as a styled tooltip, cut-off text in full, a `data-command` control's live binding appended; `styles/tooltip.css`) |
 | Readout | `readout/Readout.tsx` (the sections: `Section.tsx`, `StatusHeader.tsx`, `Anomalies.tsx`, `WatchedSection.tsx`, `CreatedSection.tsx`, `PinnedSection.tsx`, `RecentSection.tsx`; loading: `useReadout.ts`), see [Readout](#readout) |
 
 ### Saved queries
@@ -723,7 +725,7 @@ a "meta keys" block per `MetaKeyRules`, "Referenced by", "Entities", "Actions" (
   and `StyleForm` with a `ProjectContext` built by `useRuleControls`: the store's `projectRules` (loaded with
   `loadProjectRules`, for `tables`) and a `ProjectTab`-shaped object from the table tab. Until the project's
   rules load, the controls are hidden and the "Add …" items disabled.
-- **Column menu** (`useContextMenu`, on right-click or the row's `⋯` button): "Add reference…" (a reference
+- **Column menu** (`showContextMenu`, on right-click or the row's `⋯` button): "Add reference…" (a reference
   form from the column), "Add value style…" and "Add kind…" (scoped to `<ruleName>.<column>`;
   `structure/forms.ts`), "Open rows" (the Data view).
 
@@ -1197,7 +1199,7 @@ is `.command-palette`, since Burrow's `.palette` is its full-window overlay.
 
 `base.css` (scrollers, primitives), `layout.css`, `sidebar.css`, `tabs.css` (tabs, query tab), `grid.css`
 (grid, table tab, splitter, value column, status bar), `dialogs.css` (connect screen, dialogs),
-`settings-window.css`, `menus.css` (menus, toasts, keyframes), `values.css` (value tree, values), `object.css`
+`settings-window.css`, `menus.css` (the mono menu's size, pop-up buttons, the toast stack's place, keyframes), `values.css` (value tree, values), `object.css`
 (column stack, trail, value counts, peek, summary line, shortcut overview, object view), `project.css`,
 `readout.css`, `utilities.css`, `editing.css`, `palette.css` (palette, shortcuts settings) and `live.css` (live
 mode, table icons, live check, connection health), with `motion.css` (the duration tokens) first and `tooltip.css` (the `TooltipHost` bubble) last; each is sectioned with `/* ---------- name ---------- */`

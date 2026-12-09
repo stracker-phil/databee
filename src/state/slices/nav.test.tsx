@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Toasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
@@ -7,7 +8,6 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 import App from "../../App";
 import { api } from "../../api";
 import { installCommands, runCommand } from "../../commands";
-import { Toasts } from "../../components/Toasts";
 import { address, formatAddress } from "../../lib/address";
 import { browsePage, columnMeta, connectedStore, queryTab, session, tableTab, text, value } from "../../test/fixtures";
 import { objectDocument } from "../../test/objectFixtures";

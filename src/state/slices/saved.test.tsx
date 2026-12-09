@@ -1,10 +1,10 @@
 import { act, render, screen } from "@testing-library/react";
+import { Toasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type SavedEntry } from "../../api";
-import { Toasts } from "../../components/Toasts";
 import { connectedStore, queryTab, session } from "../../test/fixtures";
 import { selectActiveTab, useStore, type QueryTab } from "../store";
 

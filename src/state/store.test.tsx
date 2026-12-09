@@ -1,5 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { shownToasts, Toasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
@@ -9,7 +10,6 @@ import { api, type ExecuteResponse, type SessionInfo } from "../api";
 import { installCommands, runCommand } from "../commands";
 import { StatusBar } from "../components/StatusBar";
 import { TabBar } from "../components/Tabs";
-import { Toasts } from "../components/Toasts";
 import { Toolbar } from "../components/Toolbar";
 import { columnMeta, connectedStore, pendingChange, queryTab, resultSet, session, text } from "../test/fixtures";
 import { objectDocument } from "../test/objectFixtures";
@@ -58,6 +58,22 @@ describe("store behavior", () => {
     vi.clearAllMocks();
     mocked.execute.mockReset();
     connectedStore();
+  });
+
+  describe("toast", () => {
+    it("shows an error toast and writes its message to the log", () => {
+      useStore.getState().toast("error", "Could not save the note");
+
+      expect(shownToasts()).toEqual([expect.objectContaining({ kind: "error", message: "Could not save the note" })]);
+      expect(mocked.logError).toHaveBeenCalledWith("Could not save the note");
+    });
+
+    it("shows an info toast without logging it", () => {
+      useStore.getState().toast("info", "Lost the connection to Shop");
+
+      expect(shownToasts()).toEqual([expect.objectContaining({ kind: "info", message: "Lost the connection to Shop" })]);
+      expect(mocked.logError).not.toHaveBeenCalled();
+    });
   });
 
   describe("disconnect", () => {

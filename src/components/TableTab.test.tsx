@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Toasts } from "@burrow/ui";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,8 +9,8 @@ import { api, EMPTY_UI_STATE, type BrowsePage, type Cell, type TableProfile, typ
 import { installCommands } from "../commands";
 import { useStore, type TableTab as TableTabState } from "../state/store";
 import { browsePage, connectedStore, num, pendingChange, queryTab, resultSet, session, tableTab, text, value } from "../test/fixtures";
+import { renderWithHosts as render } from "../test/render";
 import { TableTab } from "./TableTab";
-import { Toasts } from "./Toasts";
 
 const mocked = vi.mocked(api, true);
 
@@ -343,14 +344,14 @@ describe("TableTab", () => {
       mocked.browseTable.mockResolvedValue(browsePage({ keys: [[{ column: "id", value: "1" }], [{ column: "id", value: "2" }]] }));
       render(<TableTab tab={tab} />);
       fireEvent.contextMenu(await screen.findByText("Hello world"));
-      expect(screen.getByRole("menuitem", { name: "Delete row" })).toBeInTheDocument();
+      expect(screen.getByRole("menuitem", { name: /^Delete row/ })).toBeInTheDocument();
     });
 
     it("opens the row as an object from the row menu", async () => {
       mocked.browseTable.mockResolvedValue(browsePage({ keys: [[{ column: "ID", value: "1" }], [{ column: "ID", value: "2" }]] }));
       render(<TableTab tab={tab} />);
       fireEvent.contextMenu(await screen.findByText("Hello world"));
-      await userEvent.click(screen.getByRole("menuitem", { name: "Open as object" }));
+      await userEvent.click(screen.getByRole("menuitem", { name: /^Open as object/ }));
       expect(useStore.getState().tabs.at(-1)).toMatchObject({ kind: "object", address: { connection: "shop", target: { kind: "row", table: "wp_posts", key: "1" } } });
     });
   });
@@ -365,7 +366,7 @@ describe("TableTab", () => {
     it("marks only the deleted row until the plan is discarded", async () => {
       render(<TableTab tab={tab} />);
       fireEvent.contextMenu(await screen.findByText("Hello world"));
-      await userEvent.click(screen.getByRole("menuitem", { name: "Delete row" }));
+      await userEvent.click(screen.getByRole("menuitem", { name: /^Delete row/ }));
       await waitFor(() => expect(rowAt(0)).toHaveClass("pending-delete"));
       expect(rowAt(1)).not.toHaveClass("pending-delete");
 
@@ -376,7 +377,7 @@ describe("TableTab", () => {
     it("marks a duplicated row", async () => {
       render(<TableTab tab={tab} />);
       fireEvent.contextMenu(await screen.findByText("Hello world"));
-      await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate row" }));
+      await userEvent.click(screen.getByRole("menuitem", { name: /^Duplicate row/ }));
       await waitFor(() => expect(rowAt(0)).toHaveClass("pending-duplicate"));
       expect(rowAt(1)).not.toHaveClass("pending-duplicate");
     });
@@ -407,7 +408,7 @@ describe("TableTab", () => {
       mocked.browseTable.mockResolvedValue(statusPage);
       render(<Live />);
       fireEvent.contextMenu(await screen.findByRole("columnheader", { name: /status/ }));
-      await userEvent.click(await screen.findByRole("menuitem", { name: "Value counts" }));
+      await userEvent.click(await screen.findByRole("menuitem", { name: /^Value counts/ }));
     }
     const openCounts = async () => {
       await showCounts();
@@ -722,10 +723,10 @@ describe("TableTab", () => {
       const columns = [{ column: { ...structure.columns[1], name: "post_author" }, primaryKey: false, indexes: [], kinds: [], references: [], styles: [] }];
       mocked.tableRules.mockResolvedValue({ ...profile, columns });
       const { rerender } = render(<TableTab tab={structureTab} />);
+      const iconButton = await screen.findByRole("button", { name: "icon…" });
+      await waitFor(() => expect(iconButton).toBeEnabled());
       await userEvent.click(await screen.findByRole("button", { name: "Column menu post_author" }));
-      const item = await screen.findByRole("menuitem", { name: "Add value style…" });
-      await waitFor(() => expect(item).toBeEnabled());
-      await userEvent.click(item);
+      await userEvent.click(await screen.findByRole("menuitem", { name: "Add value style…" }));
       expect(await screen.findByRole("dialog", { name: "new value style" })).toBeInTheDocument();
 
       rerender(<TableTab tab={{ ...structureTab, table: "wp_users", title: "wp_users" }} />);

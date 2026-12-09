@@ -6,7 +6,7 @@ import { foldSteps, trailUnits, type TrailMore, type TrailUnit } from "../../lib
 import { wholeTable } from "../../state/slices/nav";
 import { projectKey } from "../../state/slices/project";
 import { selectDocument, useStore, type ObjectTab, type Store } from "../../state/store";
-import { useContextMenu, type MenuEntry } from "../ContextMenu";
+import { showContextMenu, type MenuEntry } from "../ContextMenu";
 import { useWidth } from "./useWidth";
 
 /** The entity the rules name the row by (its document's, else its table's only one); chrome, so the table name is the fallback. */
@@ -107,7 +107,6 @@ interface Props {
 /** The root row's table, then a crumb per column; crumbs of hidden columns fold into "…" menus when they don't fit. */
 export function Trail({ tab, start, end }: Props) {
   const ref = useRef<HTMLElement>(null);
-  const menu = useContextMenu();
   const crumbs = useCrumbs(tab);
   const width = useWidth(ref);
   const root = tab.columns[0];
@@ -127,7 +126,7 @@ export function Trail({ tab, start, end }: Props) {
       ...more.columns.map((index) => ({ label: crumbs[index].label, action: () => setActiveColumn(tab.id, index) })),
     ];
     const r = button.getBoundingClientRect();
-    menu.open({ x: r.left, y: r.bottom }, items);
+    showContextMenu({ x: r.left, y: r.bottom }, items);
   };
 
   const render = (unit: TrailUnit): ReactNode => {
@@ -153,7 +152,6 @@ export function Trail({ tab, start, end }: Props) {
   return (
     <nav ref={ref} className={steps >= max ? "trail tight" : "trail"} aria-label="Trail" data-stage="trail" data-stage-label="Trail">
       {separated(items, "trail")}
-      {menu.element}
     </nav>
   );
 }

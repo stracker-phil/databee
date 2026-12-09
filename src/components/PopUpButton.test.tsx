@@ -1,3 +1,4 @@
+import { MenuHost } from "@burrow/ui";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -15,16 +16,19 @@ type Props = Partial<Parameters<typeof PopUpButton<string>>[0]>;
 function Harness({ initial = "apple", onChange = () => {}, ...props }: Props & { initial?: string }) {
   const [value, setValue] = useState(initial);
   return (
-    <PopUpButton
-      aria-label="Fruit"
-      options={fruit}
-      {...props}
-      value={value}
-      onChange={(v) => {
-        setValue(v);
-        onChange(v);
-      }}
-    />
+    <>
+      <PopUpButton
+        aria-label="Fruit"
+        options={fruit}
+        {...props}
+        value={value}
+        onChange={(v) => {
+          setValue(v);
+          onChange(v);
+        }}
+      />
+      <MenuHost />
+    </>
   );
 }
 
@@ -46,6 +50,7 @@ describe("PopUpButton", () => {
         <>
           <label htmlFor="scheme">Colour scheme</label>
           <PopUpButton id="scheme" value="apple" options={fruit} onChange={() => {}} />
+          <MenuHost />
         </>,
       );
       await userEvent.click(screen.getByRole("button", { name: "Colour scheme" }));
@@ -96,15 +101,18 @@ describe("PopUpButton", () => {
 
     it("lists groups under their captions", async () => {
       render(
-        <PopUpButton
-          aria-label="Scheme"
-          value="dusk"
-          onChange={() => {}}
-          options={[
-            { caption: "Light", options: [{ value: "dawn", label: "Dawn" }] },
-            { caption: "Dark", options: [{ value: "dusk", label: "Dusk" }, { value: "night", label: "Night" }] },
-          ]}
-        />,
+        <>
+          <PopUpButton
+            aria-label="Scheme"
+            value="dusk"
+            onChange={() => {}}
+            options={[
+              { caption: "Light", options: [{ value: "dawn", label: "Dawn" }] },
+              { caption: "Dark", options: [{ value: "dusk", label: "Dusk" }, { value: "night", label: "Night" }] },
+            ]}
+          />
+          <MenuHost />
+        </>,
       );
       await userEvent.click(screen.getByRole("button", { name: "Scheme" }));
       expect(within(screen.getByRole("group", { name: "Light" })).getAllByRole("menuitemradio")).toHaveLength(1);

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +9,7 @@ import { installCommands } from "../commands";
 import { useStore } from "../state/store";
 import { connectedStore, session, tableTab } from "../test/fixtures";
 import { rulesInfoOf, showTableIcons } from "../test/iconFixtures";
+import { renderWithHosts as render } from "../test/render";
 import { Sidebar } from "./Sidebar";
 
 const mocked = vi.mocked(api, true);

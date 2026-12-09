@@ -1,4 +1,5 @@
 import { act } from "@testing-library/react";
+import { shownToasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
@@ -29,7 +30,7 @@ const second: SessionInfo = {
 const down = (error = "server has gone away"): LostHealth => ({ state: "down", since: 1_700_000_000_000, error, retryAt: 1_700_000_030_000 });
 const reconnecting: LostHealth = { state: "reconnecting", since: 1_700_000_000_000, error: "server has gone away" };
 
-const toasts = () => store().toasts.map(({ kind, message, count }) => ({ kind, message, count }));
+const toasts = () => shownToasts().map(({ kind, message, count }) => ({ kind, message, count }));
 const lost = (...ids: string[]) => useStore.setState({ health: Object.fromEntries(ids.map((id) => [id, down()])) });
 const notice = (what: string) => ({ kind: "info", message: `Connection lost: can't ${what} until it is back`, count: 1 });
 

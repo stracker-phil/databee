@@ -1,7 +1,7 @@
 import { useState, type MouseEvent } from "react";
 import { AlertTriangle, ChevronDown, ChevronRight, Pencil } from "lucide-react";
 import type { DecodedValue, NewValue, ValueChild, ValueNode } from "../api";
-import { useContextMenu } from "./ContextMenu";
+import { showContextMenu } from "./ContextMenu";
 
 /** Called with the child-index path of an edited leaf and its new typed value. */
 type TreeEdit = (path: number[], value: NewValue) => void;
@@ -197,13 +197,12 @@ function InlineRow({ child, node, labels, onMenu }: { child?: ValueChild; node: 
 
 /** `onWatch` (with a node's keys from the root) adds "Watch on readout" to every node's context menu. */
 export function ValueTree({ value, onEdit, onWatch }: { value: DecodedValue; onEdit?: TreeEdit; onWatch?: (path: string[]) => void }) {
-  const { open, element: menu } = useContextMenu();
   // The node's menu, not the menu of the value or row around the tree.
   const onMenu: TreeMenu | undefined =
     onWatch &&
     ((labels, e) => {
       e.stopPropagation();
-      open(e, [{ label: "Watch on readout", action: () => onWatch(labels) }]);
+      showContextMenu(e, [{ label: "Watch on readout", action: () => onWatch(labels) }]);
     });
   return (
     <div className="vt" role="tree" aria-label={`${value.format.toUpperCase()} value`}>
@@ -218,7 +217,6 @@ export function ValueTree({ value, onEdit, onWatch }: { value: DecodedValue; onE
         </div>
       )}
       {value.root && <Row node={value.root} depth={0} path={[]} labels={[]} onEdit={onEdit} onMenu={onMenu} />}
-      {menu}
     </div>
   );
 }

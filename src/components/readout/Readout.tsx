@@ -12,7 +12,7 @@ import { WatchedSection } from "./WatchedSection";
 
 export function Readout({ tab }: { tab: ReadoutTab }) {
   const entry = useReadout(tab);
-  const { openValue, targetMenu } = useOpenValue(null);
+  const { openValue } = useOpenValue(null);
   const collapse = useCollapsedGroups(tab.address);
   const readout = entry?.readout;
   if (entry?.error && !readout) return <ErrorPanel message={entry.error.message} code={entry.error.code} />;
@@ -25,7 +25,6 @@ export function Readout({ tab }: { tab: ReadoutTab }) {
       <CreatedSection part={readout.recentlyCreated} database={tab.database} collapse={collapse} onOpen={openValue} />
       <PinnedSection part={readout.pinned} collapse={collapse} onOpen={openValue} />
       <RecentSection part={readout.recent} collapse={collapse} onOpen={openValue} />
-      {targetMenu}
     </div>
   );
 }

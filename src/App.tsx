@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { handlePageKeydown, MenuHost, Toasts, useWindowErrors } from "@burrow/ui";
 import { api, toAppError } from "./api";
 import { ConnectScreen } from "./components/ConnectScreen";
 import { Dialogs } from "./components/Dialogs";
@@ -6,11 +7,10 @@ import { Sidebar } from "./components/Sidebar";
 import { StatusBar } from "./components/StatusBar";
 import { TableFocus } from "./components/TableFocus";
 import { TabBar, TabPanels } from "./components/Tabs";
-import { Toasts } from "./components/Toasts";
 import { Toolbar } from "./components/Toolbar";
 import { TooltipHost } from "./components/TooltipHost";
 import { CommandPalette } from "./components/CommandPalette";
-import { handleKeydown, installCommands, runMenuCommand } from "./commands";
+import { installCommands, runMenuCommand } from "./commands";
 import { answerRemote } from "./commands/remote";
 import { PendingTray } from "./components/PendingTray";
 import { PeekOverlay } from "./components/value/Peek";
@@ -30,6 +30,8 @@ import "./styles/schemes/solarized-light.css";
 import "@burrow/ui/styles.css";
 import "./styles/theme.css";
 import "./styles/app.css";
+
+const reportUnexpected = (error: unknown) => useStore.getState().toast("error", `Unexpected error: ${toAppError(error).message}`);
 
 function useBackendEvents() {
   useEffect(() => {
@@ -51,19 +53,12 @@ function useBackendEvents() {
 
     // Coming back to the window, often right after starting the container again, retries once.
     const onFocus = () => retryLostSessions();
-    const onKey = handleKeydown;
-    const onError = (e: ErrorEvent) => toast("error", `Unexpected error: ${e.message}`);
-    const onRejection = (e: PromiseRejectionEvent) => toast("error", `Unexpected error: ${toAppError(e.reason).message}`);
-    window.addEventListener("keydown", onKey, true);
-    window.addEventListener("error", onError);
-    window.addEventListener("unhandledrejection", onRejection);
+    window.addEventListener("keydown", handlePageKeydown, true);
     window.addEventListener("beforeunload", flushUiState);
     window.addEventListener("focus", onFocus);
     return () => {
       unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
-      window.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("error", onError);
-      window.removeEventListener("unhandledrejection", onRejection);
+      window.removeEventListener("keydown", handlePageKeydown, true);
       window.removeEventListener("beforeunload", flushUiState);
       window.removeEventListener("focus", onFocus);
     };
@@ -116,6 +111,7 @@ export default function App() {
   const settings = useStore((s) => s.settings);
   const accent = useStore(selectEffectiveAccent);
   useBackendEvents();
+  useWindowErrors(reportUnexpected);
   useSettingsLook(settings, accent);
 
   return (
@@ -123,6 +119,7 @@ export default function App() {
       <Main />
       <Dialogs />
       <CommandPalette />
+      <MenuHost />
       <Toasts />
       <TooltipHost />
     </>

@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
-import { bindingHolders, bindingOf } from "@burrow/ui";
+import { bindingHolders, bindingOf, handlePageKeydown } from "@burrow/ui";
 import { api, type RecentConnection, type SessionInfo } from "../../api";
-import { handleKeydown, installCommands } from "../../commands";
+import { installCommands } from "../../commands";
 import { selectActiveSession, useStore } from "../../state/store";
 import { connectedStore, session } from "../../test/fixtures";
 import { CommandPalette } from "../CommandPalette";
@@ -53,11 +53,11 @@ describe("Switch connection (⇧⌘P)", () => {
     }));
     mocked.listRecents.mockResolvedValue([recent("Shop", 32768, "db", "shop"), blog]);
     installCommands();
-    window.addEventListener("keydown", handleKeydown, true);
+    window.addEventListener("keydown", handlePageKeydown, true);
   });
 
   afterEach(() => {
-    window.removeEventListener("keydown", handleKeydown, true);
+    window.removeEventListener("keydown", handlePageKeydown, true);
     delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
 

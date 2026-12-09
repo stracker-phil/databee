@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,7 @@ import { NO_HOVER, selectActiveTab, useStore } from "../../state/store";
 import { connectedStore, readoutOf, readoutTab, text, value } from "../../test/fixtures";
 import { activeObject } from "../../test/objectFixtures";
 import { showTableIcons } from "../../test/iconFixtures";
+import { renderWithHosts as render } from "../../test/render";
 import { session } from "../../test/session";
 import { useValueHover } from "../value/useValueHover";
 import { Readout } from "./Readout";

@@ -1,14 +1,7 @@
+import { toast as showToast, type ToastKind } from "@burrow/ui";
 import { api, type Address, type AppError, type ColumnInfo, type ConnectionSpec, type Home, type ObjectAction, type SnapshotInfo } from "../../api";
 import { fail } from "../requests";
 import type { Slice, Store } from "../store";
-
-export interface Toast {
-  id: number;
-  kind: "error" | "info" | "success";
-  message: string;
-  /** How many times the same message was reported while it was showing. */
-  count: number;
-}
 
 type Dialog =
   | { type: "connect"; spec?: ConnectionSpec; error?: AppError }
@@ -46,7 +39,6 @@ export interface ValueHover {
 export const NO_HOVER: ValueHover = { src: null, table: null, linked: false, sidebar: false };
 
 export interface UiSlice {
-  toasts: Toast[];
   dialog: Dialog | null;
   /** Shown as reported by `settings_shown`, and the page last requested from this window. */
   settingsWindow: { shown: boolean; page?: string };
@@ -57,8 +49,8 @@ export interface UiSlice {
   recentNav: RecentNav[];
   /** Shown in the status bar instead of the address while set. */
   hover: ValueHover;
-  toast: (kind: Toast["kind"], message: string) => void;
-  dismissToast: (id: number) => void;
+  /** Shows a Burrow toast; an error also goes to the log. */
+  toast: (kind: ToastKind, message: string) => void;
   openDialog: (dialog: Dialog) => void;
   /** Opens the Settings window at a page or section, else where it was. */
   openSettings: (page?: string) => void;
@@ -69,8 +61,6 @@ export interface UiSlice {
   setPaletteOpen: (open: boolean, seed?: string) => void;
   setHover: (hover: ValueHover) => void;
 }
-
-let nextToastId = 1;
 
 const recentKey = (r: RecentNav) => JSON.stringify(r.kind === "entity" ? [r.sessionId, r.kind, r.entity, r.id] : [r.sessionId, r.kind, r.database, r.table]);
 
@@ -85,7 +75,6 @@ export function remembered(s: Store, item: RecentNav): Partial<Store> {
 
 export const uiSlice: Slice<UiSlice> = {
   create: (set, get) => ({
-    toasts: [],
     dialog: null,
     settingsWindow: { shown: false },
     sidebarPanel: "tables",
@@ -96,17 +85,7 @@ export const uiSlice: Slice<UiSlice> = {
 
     toast(kind, message) {
       if (kind === "error") void api.logError(message).catch(() => {});
-      const same = get().toasts.find((t) => t.kind === kind && t.message === message);
-      if (same) {
-        set((s) => ({ toasts: s.toasts.map((t) => (t.id === same.id ? { ...t, count: t.count + 1 } : t)) }));
-        return;
-      }
-      const id = nextToastId++;
-      set((s) => ({ toasts: [...s.toasts.slice(-4), { id, kind, message, count: 1 }] }));
-    },
-
-    dismissToast(id) {
-      set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
+      showToast(kind, message);
     },
 
     openSettings(page) {

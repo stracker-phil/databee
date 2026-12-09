@@ -1,6 +1,4 @@
-import { useCallback, useState } from "react";
-import { activePageScopes, bindingOf, chordLabel, getPageCommand, usePageCommands } from "@burrow/ui";
-import { MenuPanel, type PanelEntry } from "./MenuPanel";
+import { activePageScopes, bindingOf, chordLabel, getPageCommand, openMenu, type MenuEntry as BurrowEntry } from "@burrow/ui";
 
 export interface MenuItem {
   label: string;
@@ -19,41 +17,27 @@ export type MenuEntry = MenuItem | "separator";
 /** Where a menu opens: a point, or the pointer event that asked for it (its default menu is suppressed). */
 export type MenuAnchor = { x: number; y: number } | { clientX: number; clientY: number; preventDefault: () => void };
 
-interface Props {
-  x: number;
-  y: number;
-  items: MenuEntry[];
-  onClose: () => void;
+/** Opens the app's context menu in Burrow's `MenuHost`, replacing an open one. */
+export function showContextMenu(at: MenuAnchor, items: MenuEntry[]) {
+  if ("clientX" in at) at.preventDefault();
+  const point = "clientX" in at ? { x: at.clientX, y: at.clientY } : at;
+  openMenu(items.map(toBurrow), point);
 }
 
-/** The app's context menu, drawn by the shared `MenuPanel`. */
-export function ContextMenu({ x, y, items, onClose }: Props) {
-  const keyOf = useCommandKey();
-  const entries: PanelEntry[] = items.map((item) =>
-    item === "separator"
-      ? item
-      : { label: item.label, onChoose: item.action, disabled: item.disabled, title: item.title, detail: item.detail, keyLabel: item.command && !item.detail ? keyOf(item.command) : undefined },
-  );
-  return <MenuPanel key={`${x},${y}`} entries={entries} placement={{ point: { x, y } }} onClose={onClose} />;
-}
-
-/** Opens a context menu built from `MenuEntry` data; render `element` anywhere in the component. */
-export function useContextMenu() {
-  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuEntry[] } | null>(null);
-  const open = useCallback((at: MenuAnchor, items: MenuEntry[]) => {
-    if ("clientX" in at) at.preventDefault();
-    setMenu({ ...("clientX" in at ? { x: at.clientX, y: at.clientY } : at), items });
-  }, []);
-  const element = menu && <ContextMenu {...menu} onClose={() => setMenu(null)} />;
-  return { open, element };
+function toBurrow(item: MenuEntry): BurrowEntry {
+  if (item === "separator") return item;
+  return {
+    text: item.label,
+    run: item.action,
+    enabled: !item.disabled,
+    title: item.title,
+    detail: item.detail,
+    hint: item.command && !item.detail ? commandKey(item.command) : undefined,
+  };
 }
 
 /** The key label of a command in an active scope, "" otherwise; follows the user's rebinding. */
-function useCommandKey() {
-  usePageCommands();
-  const scopes = activePageScopes();
-  return (id: string) => {
-    const scope = getPageCommand(id)?.scope;
-    return scope && scopes.includes(scope) ? chordLabel(bindingOf(id)) : "";
-  };
+function commandKey(id: string): string {
+  const scope = getPageCommand(id)?.scope;
+  return scope && activePageScopes().includes(scope) ? chordLabel(bindingOf(id)) : "";
 }

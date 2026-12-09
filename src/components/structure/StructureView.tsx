@@ -7,7 +7,7 @@ import { scopeText } from "../../lib/ruleForms";
 import { useApiResult } from "../../lib/useApiResult";
 import { projectKey } from "../../state/slices/project";
 import { useStore, type ProjectTab, type TableTab as TableTabState } from "../../state/store";
-import { useContextMenu, type MenuAnchor, type MenuEntry } from "../ContextMenu";
+import { showContextMenu, type MenuAnchor, type MenuEntry } from "../ContextMenu";
 import { ErrorPanel } from "../ErrorPanel";
 import { writesSummary } from "../object/actions";
 import { useAutoCoverage, type CoverageState } from "../project/coverage";
@@ -187,7 +187,6 @@ function Profile({ tab, profile }: { tab: TableTabState; profile: TableProfile }
   const [form, setForm] = useState<ProjectForm | null>(null);
   const ctx = useRuleControls(tab, form, setForm);
   const coverage = useAutoCoverage(tab.sessionId, tab.database, listedReferences(profile));
-  const menu = useContextMenu();
   const openTable = (table: string) => useStore.getState().openTableTab(tab.database, table, "structure");
 
   const columnMenu = (at: MenuAnchor, column: string) => {
@@ -200,7 +199,7 @@ function Profile({ tab, profile }: { tab: TableTabState; profile: TableProfile }
       "separator",
       { label: "Open rows", action: () => useStore.getState().updateTableTab(tab.id, { view: "data" }) },
     ];
-    menu.open(at, items);
+    showContextMenu(at, items);
   };
 
   return (
@@ -269,7 +268,6 @@ function Profile({ tab, profile }: { tab: TableTabState; profile: TableProfile }
         </Block>
       )}
       {profile.ddl !== null && <Ddl ddl={profile.ddl} />}
-      {menu.element}
       <FormSheet form={form} ctx={ctx} />
     </div>
   );

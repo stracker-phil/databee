@@ -1,4 +1,5 @@
 import { act } from "@testing-library/react";
+import { shownToasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
@@ -63,7 +64,7 @@ describe("readout tab", () => {
     it("toasts when no open connection has the slug", async () => {
       await act(() => store().openAddress("databee://ghost/db/"));
       expect(readoutTabs()).toEqual([]);
-      expect(store().toasts.at(-1)?.message).toBe("No open connection is named ghost");
+      expect(shownToasts().at(-1)?.message).toBe("No open connection is named ghost");
     });
   });
 
@@ -116,7 +117,7 @@ describe("readout tab", () => {
       mocked.readout.mockClear();
       await store().watchValue("s1", "db", watched, ["mode"]);
       expect(mocked.readoutWatch).toHaveBeenCalledWith("s1", "db", watched, ["mode"]);
-      expect(store().toasts.at(-1)?.message).toBe("Watching wp_options.option_value on the readout");
+      expect(shownToasts().at(-1)?.message).toBe("Watching wp_options.option_value on the readout");
       expect(mocked.readout).toHaveBeenCalledWith("s1", "db");
     });
 
@@ -129,7 +130,7 @@ describe("readout tab", () => {
     it("toasts the failure of watching and shows no success", async () => {
       mocked.readoutWatch.mockRejectedValueOnce(rejection);
       await store().watchValue("s1", "db", watched, []);
-      expect(store().toasts.map((t) => t.message)).toEqual(["Could not watch the value: gone"]);
+      expect(shownToasts().map((t) => t.message)).toEqual(["Could not watch the value: gone"]);
     });
 
     it("removes a watched value and reloads a loaded readout", async () => {
@@ -143,7 +144,7 @@ describe("readout tab", () => {
     it("toasts the failure of removing", async () => {
       mocked.readoutUnwatch.mockRejectedValueOnce(rejection);
       await store().unwatchValue("s1", "db", "w1");
-      expect(store().toasts.at(-1)?.message).toBe("Could not remove the watched value: gone");
+      expect(shownToasts().at(-1)?.message).toBe("Could not remove the watched value: gone");
     });
 
     it("renames a watched value, with null for the default label, and reloads a loaded readout", async () => {
@@ -157,7 +158,7 @@ describe("readout tab", () => {
     it("toasts the failure of renaming", async () => {
       mocked.readoutWatchLabel.mockRejectedValueOnce(rejection);
       await store().labelWatched("s1", "db", "w1", "Mode");
-      expect(store().toasts.at(-1)?.message).toBe("Could not rename the watched value: gone");
+      expect(shownToasts().at(-1)?.message).toBe("Could not rename the watched value: gone");
     });
   });
 

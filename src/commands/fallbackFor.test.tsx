@@ -4,13 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
-import { bindingHolders, bindingOf, pageCommandForKey } from "@burrow/ui";
+import { bindingHolders, bindingOf, handlePageKeydown, pageCommandForKey } from "@burrow/ui";
 import { api } from "../api";
 import { CommandPalette } from "../components/CommandPalette";
 import { Dialogs } from "../components/Dialogs";
 import { useStore } from "../state/store";
 import { connectedStore, pendingChange, queryTab } from "../test/fixtures";
-import { handleKeydown, installCommands } from "./index";
+import { installCommands } from "./index";
 
 const mocked = vi.mocked(api, true);
 
@@ -22,11 +22,11 @@ describe("a command that falls back to another command's key", () => {
     Element.prototype.scrollIntoView = vi.fn();
     connectedStore({ tabs: [queryTab({ sql: "SELECT 1" })] });
     installCommands();
-    window.addEventListener("keydown", handleKeydown, true);
+    window.addEventListener("keydown", handlePageKeydown, true);
   });
 
   afterEach(() => {
-    window.removeEventListener("keydown", handleKeydown, true);
+    window.removeEventListener("keydown", handlePageKeydown, true);
     delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
 

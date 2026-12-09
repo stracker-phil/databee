@@ -3,7 +3,7 @@ import type { Address, Value } from "../../api";
 import { runCommand } from "../../commands";
 import { formatAddress } from "../../lib/address";
 import { documentText } from "../../lib/document";
-import { useContextMenu } from "../ContextMenu";
+import { showContextMenu } from "../ContextMenu";
 import { clickEffect, ColumnContext, openRowObject, openTarget, showValue } from "./open";
 import type { OpenValue } from "./Value";
 
@@ -15,7 +15,6 @@ import type { OpenValue } from "./Value";
  */
 export function useOpenValue(owner: Address | null) {
   const place = useContext(ColumnContext);
-  const { open: openMenu, element: targetMenu } = useContextMenu();
   const ownerRef = useRef(owner);
   useLayoutEffect(() => {
     ownerRef.current = owner;
@@ -29,9 +28,9 @@ export function useOpenValue(owner: Address | null) {
       if (kind.kind === "serialized") return void showValue(value, place);
       if (kind.kind !== "reference") return;
       if (kind.targets.length === 1) return openTarget(kind.targets[0], place);
-      openMenu({ x: e.clientX, y: e.clientY }, kind.targets.map((t) => ({ label: `Open ${formatAddress(t)}`, action: () => openTarget(t, place) })));
+      showContextMenu({ x: e.clientX, y: e.clientY }, kind.targets.map((t) => ({ label: `Open ${formatAddress(t)}`, action: () => openTarget(t, place) })));
     },
-    [place, openMenu],
+    [place],
   );
   const openValue: OpenValue = useMemo(() => {
     return Object.assign((value: Value, e: MouseEvent) => open(value, e), {
@@ -43,5 +42,5 @@ export function useOpenValue(owner: Address | null) {
     (address: Address, preview: boolean) => openRowObject(address, ownerRef.current, preview, place),
     [place],
   );
-  return { openValue, openRow, place, targetMenu };
+  return { openValue, openRow, place };
 }

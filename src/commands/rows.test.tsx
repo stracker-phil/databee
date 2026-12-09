@@ -165,7 +165,7 @@ describe("row commands", () => {
     it("marks the row pending deletion from the right-click menu, which shows the key", async () => {
       await openPosts();
       fireEvent.contextMenu(screen.getByText("Hello world"));
-      const item = await screen.findByRole("menuitem", { name: "Delete row" });
+      const item = await screen.findByRole("menuitem", { name: /^Delete row/ });
       expect(within(item).getByText("⌘⌫")).toBeInTheDocument();
       await userEvent.click(item);
       await waitFor(() => expect(rowOf("Hello world")).toHaveClass("pending-delete"));

@@ -1,4 +1,4 @@
-import { useBindingLabel } from "@burrow/ui";
+import { handlePageKeydown, MenuHost, openMenu, useBindingLabel } from "@burrow/ui";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,13 +9,13 @@ import { api } from "../api";
 import { Modal } from "../components/Modal";
 import { useStore } from "../state/store";
 import { connectedStore, queryTab } from "../test/fixtures";
-import { handleKeydown, installCommands } from "./index";
+import { installCommands } from "./index";
 
 const mocked = vi.mocked(api, true);
 
 const rebind = (keybindings: Record<string, string>) => act(() => useStore.setState({ keybindings }));
 
-describe("handleKeydown with a command bound to a key that activates controls", () => {
+describe("handlePageKeydown with a command bound to a key that activates controls", () => {
   const tabCount = () => useStore.getState().tabs.length;
 
   beforeEach(() => {
@@ -23,11 +23,11 @@ describe("handleKeydown with a command bound to a key that activates controls", 
     connectedStore({ tabs: [queryTab()] });
     useStore.setState({ keybindings: {} });
     installCommands();
-    window.addEventListener("keydown", handleKeydown, true);
+    window.addEventListener("keydown", handlePageKeydown, true);
   });
 
   afterEach(() => {
-    window.removeEventListener("keydown", handleKeydown, true);
+    window.removeEventListener("keydown", handlePageKeydown, true);
   });
 
   it.each([
@@ -72,7 +72,7 @@ describe("handleKeydown with a command bound to a key that activates controls", 
   });
 });
 
-describe("handleKeydown while a sheet is open without a store dialog", () => {
+describe("handlePageKeydown while a sheet is open without a store dialog", () => {
   const tabCount = () => useStore.getState().tabs.length;
 
   beforeEach(() => {
@@ -80,11 +80,11 @@ describe("handleKeydown while a sheet is open without a store dialog", () => {
     connectedStore({ tabs: [queryTab()] });
     useStore.setState({ keybindings: {} });
     installCommands();
-    window.addEventListener("keydown", handleKeydown, true);
+    window.addEventListener("keydown", handlePageKeydown, true);
   });
 
   afterEach(() => {
-    window.removeEventListener("keydown", handleKeydown, true);
+    window.removeEventListener("keydown", handlePageKeydown, true);
   });
 
   it("runs a window command once no sheet is open", () => {
@@ -122,17 +122,17 @@ describe("handleKeydown while a sheet is open without a store dialog", () => {
   });
 });
 
-describe("handleKeydown with held keys and menu panels", () => {
+describe("handlePageKeydown with held keys and an open menu", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     connectedStore({ tabs: [queryTab()] });
     useStore.setState({ keybindings: {} });
     installCommands();
-    window.addEventListener("keydown", handleKeydown, true);
+    window.addEventListener("keydown", handlePageKeydown, true);
   });
 
   afterEach(() => {
-    window.removeEventListener("keydown", handleKeydown, true);
+    window.removeEventListener("keydown", handlePageKeydown, true);
   });
 
   it("runs a repeatable command again while its key is held", () => {
@@ -147,13 +147,10 @@ describe("handleKeydown with held keys and menu panels", () => {
     expect(useStore.getState().tabs).toHaveLength(2);
   });
 
-  it("runs no command for a key pressed inside an element that owns its keys", () => {
-    render(
-      <div data-own-keys>
-        <button>Item</button>
-      </div>,
-    );
-    fireEvent.keyDown(screen.getByRole("button", { name: "Item" }), { key: "t", metaKey: true });
+  it("runs no command for a key pressed while a menu is open", () => {
+    render(<MenuHost />);
+    act(() => openMenu([{ text: "Item" }], { x: 10, y: 10 }, "Actions"));
+    fireEvent.keyDown(screen.getByRole("menuitem", { name: "Item" }), { key: "t", metaKey: true });
     expect(useStore.getState().tabs).toHaveLength(1);
   });
 });

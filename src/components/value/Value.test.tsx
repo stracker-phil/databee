@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,7 @@ import { useStore } from "../../state/store";
 import { browsePage, columnMeta, connectedStore, num, resultSet, tableTab, text, value } from "../../test/fixtures";
 import { NOW } from "../../test/now";
 import { rulesInfoOf, showTableIcons } from "../../test/iconFixtures";
+import { renderWithHosts as render } from "../../test/render";
 import { ColumnContext } from "./open";
 import { useOpenValue } from "./useOpenValue";
 import { Value, type OpenValue } from "./Value";
@@ -139,13 +140,8 @@ describe("Value", () => {
   describe("click indicator", () => {
     const opener = (value: StoredValue, density: "grid" | "full", owner: Address | null) => {
       function Opens() {
-        const { openValue, targetMenu } = useOpenValue(owner);
-        return (
-          <>
-            <Value value={value} density={density} onOpen={openValue} />
-            {targetMenu}
-          </>
-        );
+        const { openValue } = useOpenValue(owner);
+        return <Value value={value} density={density} onOpen={openValue} />;
       }
       return <Opens />;
     };

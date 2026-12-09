@@ -1,5 +1,6 @@
 import { EditorView } from "@codemirror/view";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { handlePageKeydown, Toasts } from "@burrow/ui";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,10 +10,10 @@ import { api, type ColumnMeta } from "../api";
 import { useStore, type QueryTab as QueryTabState } from "../state/store";
 import { connectedStore, pendingChange, queryTab, resultSet, table, text, value } from "../test/fixtures";
 import { Dialogs } from "./Dialogs";
-import { handleKeydown, installCommands } from "../commands";
+import { installCommands } from "../commands";
+import { renderWithHosts } from "../test/render";
 import { QueryTab } from "./QueryTab";
 import { StatusBar } from "./StatusBar";
-import { Toasts } from "./Toasts";
 
 const mocked = vi.mocked(api, true);
 
@@ -22,11 +23,12 @@ function renderTab(sql: string, patch: Partial<QueryTabState> = {}) {
     const tab = useStore((s) => s.tabs[0]);
     return tab.kind === "query" ? <QueryTab tab={tab} /> : null;
   };
-  return render(
+  return renderWithHosts(
     <>
       <Current />
       <StatusBar />
       <Dialogs />
+      <Toasts />
     </>,
   );
 }
@@ -50,7 +52,7 @@ describe("QueryTab", () => {
   it("runs only the statement under the cursor with ⌘↵", async () => {
     // The shortcut is an app command; the window listener is what App installs.
     installCommands();
-    window.addEventListener("keydown", handleKeydown, true);
+    window.addEventListener("keydown", handlePageKeydown, true);
     try {
       mocked.execute.mockResolvedValue({ results: [resultSet()], elapsedMs: 1, database: "db", failure: null });
       const { container } = renderTab("SELECT 1;\nSELECT 2;");
@@ -59,7 +61,7 @@ describe("QueryTab", () => {
       fireEvent.keyDown(content, { key: "Enter", metaKey: true });
       expect(mocked.execute).toHaveBeenCalledWith("s1", "SELECT 2", false, false);
     } finally {
-      window.removeEventListener("keydown", handleKeydown, true);
+      window.removeEventListener("keydown", handlePageKeydown, true);
     }
   });
 
@@ -111,7 +113,6 @@ describe("QueryTab", () => {
   it("toasts that the session was reset when a timeout reconnected it", async () => {
     mocked.execute.mockRejectedValue({ kind: "timeout", message: "Query timed out", code: null, sessionReset: true });
     renderTab("SELECT SLEEP(100)");
-    render(<Toasts />);
     await userEvent.click(screen.getByRole("button", { name: /^Run$/ }));
     expect(await screen.findByText("Session reset after timeout: temporary tables, variables and open transactions are gone")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Query timed out");
@@ -120,7 +121,6 @@ describe("QueryTab", () => {
   it("does not toast a session reset for a plain timeout", async () => {
     mocked.execute.mockRejectedValue({ kind: "timeout", message: "Query timed out", code: null });
     renderTab("SELECT SLEEP(100)");
-    render(<Toasts />);
     await userEvent.click(screen.getByRole("button", { name: /^Run$/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Query timed out");
     expect(screen.queryByText(/Session reset/)).not.toBeInTheDocument();
@@ -305,9 +305,9 @@ describe("QueryTab", () => {
     describe("shortcuts", () => {
       beforeEach(() => {
         installCommands();
-        window.addEventListener("keydown", handleKeydown, true);
+        window.addEventListener("keydown", handlePageKeydown, true);
       });
-      afterEach(() => window.removeEventListener("keydown", handleKeydown, true));
+      afterEach(() => window.removeEventListener("keydown", handlePageKeydown, true));
 
       it("⌘S saves the query of the active tab when nothing is pending", async () => {
         renderTab(sql);
@@ -345,7 +345,7 @@ describe("QueryTab", () => {
       renderTab(sql);
       await userEvent.click(screen.getByRole("button", { name: /^Run$/ }));
       fireEvent.contextMenu(await screen.findByRole("columnheader", { name: /status/ }));
-      return screen.findByRole("menuitem", { name: "Value counts" });
+      return screen.findByRole("menuitem", { name: /^Value counts/ });
     }
 
     beforeEach(() => mocked.narrowRefusal.mockResolvedValue(null));
@@ -362,15 +362,15 @@ describe("QueryTab", () => {
 
     it("disables the item for a column that is not read from a table", async () => {
       const item = await openMenu([{ ...statusColumn, origin: null }]);
-      expect(item).toBeDisabled();
-      expect(item).toHaveAttribute("data-tooltip", "This column is not read from a table");
+      expect(item).toHaveAttribute("aria-disabled", "true");
+      expect(item).toHaveAttribute("title", "This column is not read from a table");
     });
 
     it("disables the item with the reason when the query cannot be narrowed", async () => {
       mocked.narrowRefusal.mockResolvedValue("A query with GROUP BY cannot be narrowed");
       const item = await openMenu();
-      expect(item).toBeDisabled();
-      expect(item).toHaveAttribute("data-tooltip", "A query with GROUP BY cannot be narrowed");
+      expect(item).toHaveAttribute("aria-disabled", "true");
+      expect(item).toHaveAttribute("title", "A query with GROUP BY cannot be narrowed");
       expect(mocked.narrowRefusal).toHaveBeenCalledWith(sql);
     });
 
@@ -389,7 +389,6 @@ describe("QueryTab", () => {
     it("reports a query that could not be narrowed and keeps the SQL", async () => {
       mocked.valueCounts.mockResolvedValue(counts(["wc-failed", 7]));
       mocked.narrowQuery.mockRejectedValue({ kind: "invalid_input", message: "Cannot narrow this query", code: null });
-      render(<Toasts />);
       await userEvent.click(await openMenu());
       await userEvent.click(await screen.findByRole("option", { name: /wc-failed/ }));
       expect(await screen.findByText("Could not filter the query: Cannot narrow this query")).toBeInTheDocument();

@@ -7,7 +7,7 @@ import { formatAddress } from "../../lib/address";
 import { objectTitle, type ObjectView } from "../../lib/document";
 import { wholeTable } from "../../state/slices/nav";
 import { useStore } from "../../state/store";
-import { useContextMenu, type MenuAnchor } from "../ContextMenu";
+import { showContextMenu, type MenuAnchor } from "../ContextMenu";
 import { KeyCap } from "../Field";
 import { TableIcon } from "../TableIcon";
 import type { ColumnPlace } from "../value/open";
@@ -54,17 +54,16 @@ function ViewToggle({ current, onChange }: Props["view"]) {
 }
 
 export function ObjectHeader({ document, owner, view, place }: Props) {
-  const menu = useContextMenu();
-  const { openValue, targetMenu } = useOpenValue(owner);
+  const { openValue } = useOpenValue(owner);
   const target = document.address.target;
   const table = target.kind === "row" ? target.table : "";
   const key = target.kind === "row" ? target.key : "";
   const quiet = useContext(QuietPaneContext);
-  const openActions = (at: MenuAnchor) => menu.open(at, actionMenu(owner, document.actions));
+  const openActions = (at: MenuAnchor) => showContextMenu(at, actionMenu(owner, document.actions));
   // The mousedown of the right click made this pane active, so the pane commands act on it.
   const openMenu = (at: MenuAnchor) => {
     const pane = place ? paneMenu() : [];
-    menu.open(at, pane.length > 0 ? [...actionMenu(owner, document.actions), "separator", ...pane] : actionMenu(owner, document.actions));
+    showContextMenu(at, pane.length > 0 ? [...actionMenu(owner, document.actions), "separator", ...pane] : actionMenu(owner, document.actions));
   };
   return (
     <section className="object-head" aria-label="Object header" data-stage="object-header" data-stage-label={`${table} #${key}`} onContextMenu={openMenu}>
@@ -126,8 +125,6 @@ export function ObjectHeader({ document, owner, view, place }: Props) {
           ))}
         </div>
       )}
-      {menu.element}
-      {targetMenu}
     </section>
   );
 }

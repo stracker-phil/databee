@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,6 +6,7 @@ vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await impo
 
 import { Toolbar } from "../components/Toolbar";
 import { connectedStore, session } from "../test/fixtures";
+import { renderWithHosts as render } from "../test/render";
 import { selectVisibleDatabases } from "./selectors";
 import { useStore } from "./store";
 

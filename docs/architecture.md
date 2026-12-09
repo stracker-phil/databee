@@ -45,8 +45,9 @@ These rules hold everywhere in the code. Keep them when you change things.
 
 DataBee builds on Burrow, the family's shared code, pinned by one release tag (`v0.8.0`): `@burrow/ui` in
 `package.json` and `burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml`. So far DataBee uses the
-overlay registry (`useOverlay`, `isTopOverlay`, `overlayTakesKeys` in `Modal.tsx`, `MenuPanel.tsx`,
-`ValueCounts.tsx` and `commands/index.ts`), `burrow_tauri::log::after_logging` (`lib.rs`), and from
+overlay registry (`useOverlay`, `isTopOverlay`, `overlayTakesKeys` in `Modal.tsx`, `ValueCounts.tsx` and
+`commands/index.ts`), the menus (`MenuHost`, `openMenu` in `ContextMenu.tsx` and `PopUpButton.tsx`), the toasts, `ErrorBoundary` and
+`useWindowErrors`, `burrow_tauri::log::after_logging` (`lib.rs`), and from
 `burrow_core`: `lock` (poison-tolerant `MutexExt`, `RwLockExt`), `log_text::sanitize_log_text`, `paths::tilde`,
 `pending::PendingReplies` (`remote::Bridge`, the Stage hub), `lenient::lenient` (`store/settings.rs`),
 `fs::{create_private_dir, write_atomic, write_atomic_keeping_mode}` and `from_burrow_errors!` (`error.rs`);
@@ -115,7 +116,7 @@ Every interval, poll and debounce, in Rust and in the page. A hidden window stop
 | Live mode (`state/slices/live.ts` `schedule`) | `liveIntervalSecs` (2 s) | a live watch runs and the window shows | polls every live column; a hidden window pauses it until it shows |
 | Table check (`TableCheck.tsx`) | 4 s (`TABLE_CHECK_MS`) | its tab is active, the window focused, nothing pending or edited | reruns the table's check |
 | View state (`state/slices/viewState.ts`) | 500 ms after the last change | the view state changed | saves the UI state of a connection |
-| Toasts (`Toasts.tsx`) | 2.5, 4 or 8 s | a toast shows | dismisses it |
+| Toasts (Burrow's `Toasts`) | 2.5, 4 or 8 s | a toast shows and the window shows | dismisses it |
 | Tooltips (`TooltipHost.tsx`) | the reveal delay | the pointer rests | shows the tooltip |
 | Settings steppers (`settings/controls.tsx`) | 300 ms after the last step | a stepper is pressed | commits the value |
 | Stage status (`stage/PresentationsPage.tsx`) | 5 s | the Presentations page shows | refreshes the status |

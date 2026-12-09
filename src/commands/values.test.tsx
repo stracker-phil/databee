@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { shownToasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
@@ -94,7 +95,7 @@ describe("value commands", () => {
       mocked.valueCondition.mockRejectedValue({ kind: "invalid_input", message: "No key", code: null });
       await openPostsAndSelect("Hello world");
       await userEvent.keyboard("{Shift>}Y{/Shift}");
-      await waitFor(() => expect(useStore.getState().toasts.at(-1)?.message).toContain("Could not build the condition: No key"));
+      await waitFor(() => expect(shownToasts().at(-1)?.message).toContain("Could not build the condition: No key"));
       expect(writtenToClipboard()).not.toHaveBeenCalled();
     });
   });

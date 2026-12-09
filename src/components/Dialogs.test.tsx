@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { shownToasts } from "@burrow/ui";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +8,7 @@ vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await impo
 import { api, type ColumnInfo, type Home } from "../api";
 import { useStore } from "../state/store";
 import { connectedStore } from "../test/fixtures";
+import { renderWithHosts as render } from "../test/render";
 import { Dialogs } from "./Dialogs";
 
 const mocked = vi.mocked(api, true);
@@ -109,7 +111,7 @@ describe("InsertRowDialog", () => {
     mocked.planChange.mockRejectedValueOnce({ kind: "invalid_input", message: "Column post_title cannot be NULL", code: null });
     await queue();
     expect(useStore.getState().dialog).toMatchObject({ type: "insertRow" });
-    expect(useStore.getState().toasts.at(-1)?.message).toContain("Column post_title cannot be NULL");
+    expect(shownToasts().at(-1)?.message).toContain("Column post_title cannot be NULL");
   });
 });
 

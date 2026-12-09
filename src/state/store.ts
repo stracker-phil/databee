@@ -39,7 +39,7 @@ export {
 } from "./selectors";
 export { hasValueColumn } from "./slices/tabs";
 export type { ObjectTab, ProjectTab, QueryTab, ReadoutTab, SelectedCell, Tab, TableTab } from "./slices/tabs";
-export type { RecentNav, Toast, ValueHover } from "./slices/ui";
+export type { RecentNav, ValueHover } from "./slices/ui";
 export { queryMarksKey, selectActiveLive, selectCanDismissMarks, selectChangeTarget } from "./slices/live";
 export { accentKey, selectDatabaseAccent, selectEffectiveAccent } from "./slices/project";
 export { blockedWhileLost, type LostHealth } from "./slices/health";

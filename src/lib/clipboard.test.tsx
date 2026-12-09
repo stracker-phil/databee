@@ -1,9 +1,9 @@
 import { act, render, screen } from "@testing-library/react";
+import { Toasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
-import { Toasts } from "../components/Toasts";
 import { resetStore } from "../state/store";
 import { copyText } from "./clipboard";
 

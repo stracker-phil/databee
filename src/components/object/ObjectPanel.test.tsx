@@ -414,7 +414,7 @@ describe("ObjectPanel", () => {
       await openOrder();
       expect(screen.queryByRole("button", { name: "Actions" })).not.toBeInTheDocument();
       fireEvent.contextMenu(screen.getByRole("region", { name: "Object header" }));
-      expect(screen.getByRole("menuitem", { name: "No actions apply to this row" })).toBeDisabled();
+      expect(screen.getByRole("menuitem", { name: "No actions apply to this row" })).toHaveAttribute("aria-disabled", "true");
     });
 
     it("lists the actions of the active object in the command palette, and only while it is active", async () => {

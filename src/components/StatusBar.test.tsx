@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Toasts } from "@burrow/ui";
 import { useRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,7 +10,6 @@ import { installCommands } from "../commands";
 import { selectSidebarHidden, useStore } from "../state/store";
 import { columnMeta, connectedStore, num, pendingChange, queryTab, tableTab, value } from "../test/fixtures";
 import { StatusBar } from "./StatusBar";
-import { Toasts } from "./Toasts";
 import { useValueHover } from "./value/useValueHover";
 
 const meta = { table: "wp_posts", column: "post_author", row: [{ column: "ID", value: "5" }] };

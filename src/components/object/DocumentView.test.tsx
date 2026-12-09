@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
@@ -7,6 +7,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 import { api, type Document, type Group, type Provenance } from "../../api";
 import { installCommands } from "../../commands";
 import { connectedStore } from "../../test/fixtures";
+import { renderWithHosts as render } from "../../test/render";
 import { objectDocument, orderAddress, orderGroups, paidViaSource } from "../../test/objectFixtures";
 import { DocumentView } from "./DocumentView";
 

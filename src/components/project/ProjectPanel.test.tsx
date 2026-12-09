@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +16,7 @@ import { connectedStore, readoutOf, resultSet, table } from "../../test/fixtures
 import { browseOrderTables, objectDocument, orderAddress, paidViaSource } from "../../test/objectFixtures";
 import { changeLine, describeRuleTable, orderItemsRule, projectRules, referenceRow, tableRules, woocommercePreset } from "../../test/projectFixtures";
 import { rulesInfoOf } from "../../test/iconFixtures";
+import { renderWithHosts } from "../../test/render";
 import { ResultsGrid } from "../ResultsGrid";
 
 const mocked = vi.mocked(api, true);
@@ -890,7 +892,7 @@ describe("ProjectPanel", () => {
     it("opens the same sheet from the Add reference… menu item", async () => {
       await openOrderObject();
       fireEvent.contextMenu(screen.getByText("bacs"));
-      await userEvent.click(screen.getByRole("menuitem", { name: "Add reference…" }));
+      await userEvent.click(screen.getByRole("menuitem", { name: /^Add reference…/ }));
       const dialog = await screen.findByRole("dialog", { name: "new reference" });
       expect(selectActiveTab(useStore.getState())).toMatchObject({ kind: "project" });
       expect(within(dialog).getByRole("textbox", { name: "When value" })).toHaveValue("_ppcp_paypal_order_id");
@@ -903,7 +905,7 @@ describe("ProjectPanel", () => {
     it("takes the value's column, saves the chosen match, text and color, and lists the style", async () => {
       await openOrderObject();
       fireEvent.contextMenu(screen.getByText("wc-refunded"));
-      await userEvent.click(screen.getByRole("menuitem", { name: "Style…" }));
+      await userEvent.click(screen.getByRole("menuitem", { name: /^Style…/ }));
 
       const dialog = await screen.findByRole("dialog", { name: "new value style" });
       expect(within(dialog).getByRole("textbox", { name: "columns" })).toHaveValue("wc_orders.status");
@@ -926,7 +928,7 @@ describe("ProjectPanel", () => {
     it("moves the pressed state when another color is picked", async () => {
       await openOrderObject();
       fireEvent.contextMenu(screen.getByText("wc-refunded"));
-      await userEvent.click(screen.getByRole("menuitem", { name: "Style…" }));
+      await userEvent.click(screen.getByRole("menuitem", { name: /^Style…/ }));
       const dialog = await screen.findByRole("dialog", { name: "new value style" });
       await userEvent.click(within(dialog).getByRole("button", { name: "green" }));
       expect(within(dialog).getByRole("button", { name: "green" })).toHaveAttribute("aria-pressed", "true");
@@ -995,7 +997,7 @@ describe("ProjectPanel", () => {
   describe("value styles in grids", () => {
     it("draws a cell whose value has a style in that scheme color", () => {
       const rs = resultSet({ styles: [{ row: 0, col: 1, style: "red" }] });
-      render(<ResultsGrid columns={rs.columns} rows={rs.rows} source={{ sessionId: "s1", resultId: 1 }} valueAt={(row, col) => resultValueAt(rs, row, col)} />);
+      renderWithHosts(<ResultsGrid columns={rs.columns} rows={rs.rows} source={{ sessionId: "s1", resultId: 1 }} valueAt={(row, col) => resultValueAt(rs, row, col)} />);
       expect(screen.getByText("Hello world").closest("[style]")?.getAttribute("style")).toContain("var(--style-red)");
     });
   });
@@ -1005,7 +1007,7 @@ describe("ProjectPanel", () => {
       mocked.ruleDraft.mockResolvedValue({ source: "wc_orders_meta.meta_value", meta: { table: "wc_orders_meta", keyColumn: "meta_key", key: "_paid_via" } });
       await openOrderObject();
       fireEvent.contextMenu(screen.getByText("bacs"));
-      await userEvent.click(screen.getByRole("menuitem", { name: "Kind…" }));
+      await userEvent.click(screen.getByRole("menuitem", { name: /^Kind…/ }));
       const dialog = await screen.findByRole("dialog", { name: "new kind" });
       expect(within(dialog).getByRole("textbox", { name: "meta keys" })).toHaveValue("_paid_via");
       expect(within(dialog).getByRole("textbox", { name: "in meta tables" })).toHaveValue("wc_orders_meta");
@@ -1142,7 +1144,7 @@ describe("ProjectPanel", () => {
       mocked.projectUpdate.mockRejectedValue({ kind: "invalid_input", message: "Unknown icon", code: null });
       const sheet = await openPicker(iconRow());
       await userEvent.click(sheet.getByRole("button", { name: "users" }));
-      await waitFor(() => expect(useStore.getState().toasts.at(-1)?.message).toContain("Unknown icon"));
+      await waitFor(() => expect(shownToasts().at(-1)?.message).toContain("Unknown icon"));
     });
 
     it("resets a project icon that overrides a preset's to the preset with removeIcon", async () => {

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,6 +6,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 
 import { api, LOG_LEVELS, type AppStatus, type StatusRow } from "../../api";
 import { resetStore } from "../../state/store";
+import { renderWithHosts as render } from "../../test/render";
 import { settings } from "../../test/settings";
 import { capitalize } from "./controls";
 import { SettingsWindow } from "./SettingsWindow";

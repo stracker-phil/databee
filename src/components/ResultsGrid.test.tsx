@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { shownToasts } from "@burrow/ui";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, type ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +12,7 @@ import { address, formatAddress } from "../lib/address";
 import { syncRowHeight } from "../lib/theme";
 import { useStore } from "../state/store";
 import { columnMeta, connectedStore, num, resultSet, settings, tableTab, text, value } from "../test/fixtures";
+import { renderWithHosts as render } from "../test/render";
 import { ResultsGrid } from "./ResultsGrid";
 import { useValueHover } from "./value/useValueHover";
 
@@ -53,7 +55,7 @@ describe("ResultsGrid editing", () => {
     const remove = vi.fn();
     render(<ResultsGrid columns={rs.columns} rows={rs.rows} source={source} onEditCell={onEditCell} rowActions={(row) => [{ label: `Delete row ${row}`, action: remove }]} />);
     fireEvent.contextMenu(screen.getByText("Hello world"));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Set to NULL" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /^Set to NULL/ }));
     expect(onEditCell).toHaveBeenCalledWith(0, 1, null);
     fireEvent.contextMenu(screen.getByText("Hello world"));
     await userEvent.click(screen.getByRole("menuitem", { name: "Delete row 0" }));
@@ -95,7 +97,7 @@ describe("ResultsGrid editing", () => {
     it("disables Edit value in the context menu", () => {
       render(<ResultsGrid columns={rs.columns} rows={rs.rows} source={source} onEditCell={vi.fn()} />);
       fireEvent.contextMenu(bytes());
-      expect(screen.getByRole("menuitem", { name: "Edit value" })).toBeDisabled();
+      expect(screen.getByRole("menuitem", { name: /^Edit value/ })).toHaveAttribute("aria-disabled", "true");
     });
   });
 });
@@ -278,7 +280,7 @@ describe("ResultsGrid long text cells", () => {
     mocked.fetchCell.mockRejectedValue({ kind: "invalid_input", message: "Result expired; run the query again", code: null });
     render(<ResultsGrid columns={columns} rows={rows} source={source} onEditCell={vi.fn()} />);
     await userEvent.dblClick(preview());
-    await waitFor(() => expect(useStore.getState().toasts.at(-1)?.message).toContain("Result expired; run the query again"));
+    await waitFor(() => expect(shownToasts().at(-1)?.message).toContain("Result expired; run the query again"));
     expect(screen.queryByLabelText("Edit cell")).not.toBeInTheDocument();
   });
 

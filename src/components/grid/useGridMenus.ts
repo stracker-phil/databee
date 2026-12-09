@@ -1,7 +1,7 @@
 import type { MouseEvent } from "react";
 import type { Cell, Value as StoredValue } from "../../api";
 import { copyText } from "../../lib/clipboard";
-import { useContextMenu, type MenuEntry } from "../ContextMenu";
+import { showContextMenu, type MenuEntry } from "../ContextMenu";
 import type { CellPos } from "../gridHooks";
 import { cellMenu } from "./cellMenu";
 
@@ -19,11 +19,10 @@ interface GridMenuOptions {
 
 /** The context menus of a grid's cells and column headers. */
 export function useGridMenus({ rows, names, rowValues, select, copyCell, startEdit, onEditCell, rowActions, columnMenu }: GridMenuOptions) {
-  const menu = useContextMenu();
 
   const openCellMenu = (e: MouseEvent, row: number, col: number) => {
     select(row, col);
-    menu.open(
+    showContextMenu(
       e,
       cellMenu({
         row,
@@ -44,8 +43,8 @@ export function useGridMenus({ rows, names, rowValues, select, copyCell, startEd
     e.preventDefault();
     const at = { x: e.clientX, y: e.clientY };
     const items = await columnMenu(col, at);
-    if (items.length > 0) menu.open(at, items);
+    if (items.length > 0) showContextMenu(at, items);
   };
 
-  return { openCellMenu, openColumnMenu, menuElement: menu.element };
+  return { openCellMenu, openColumnMenu };
 }

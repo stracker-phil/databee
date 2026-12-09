@@ -96,6 +96,16 @@ describe("App", () => {
     expect(screen.queryByText(/\[object Object\]/)).not.toBeInTheDocument();
   });
 
+  it("toasts an uncaught error as an unexpected error, except the ResizeObserver loop notice", async () => {
+    render(<App />);
+    act(() => {
+      window.dispatchEvent(new ErrorEvent("error", { message: "ResizeObserver loop completed with undelivered notifications." }));
+      window.dispatchEvent(new ErrorEvent("error", { message: "x is not a function" }));
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("x is not a function");
+    expect(screen.queryByText(/ResizeObserver loop/)).not.toBeInTheDocument();
+  });
+
   it("tells the owner once when the saved connections could not be read", async () => {
     vi.clearAllMocks();
     mocked.takeLostRecents.mockResolvedValueOnce("connections.json.20261201T100000.corrupt");

@@ -8,7 +8,7 @@ import { copyText } from "../lib/clipboard";
 import { compactCount, formatBytes, formatCount, relativeTime } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";
 import { fail, selectActiveSession, selectActiveTab, selectVisibleDatabases, useStore, type Tab } from "../state/store";
-import { useContextMenu } from "./ContextMenu";
+import { showContextMenu } from "./ContextMenu";
 import { InsetField } from "./Field";
 import { useOverflowReveal } from "./OverflowReveal";
 import { TableIcon } from "./TableIcon";
@@ -136,7 +136,6 @@ function TablesPanel() {
   const { loadTables, loadDatabases, openTableTab, openQueryTab } = useStore.getState();
   const [filter, setFilter] = useState("");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const menu = useContextMenu();
   const reveal = useOverflowReveal(".si", ".label");
   const filterRef = useRef<HTMLInputElement>(null);
   const filterKeys = useBindingLabel("sidebar.focusFilter");
@@ -182,7 +181,7 @@ function TablesPanel() {
   if (!session) return null;
 
   const tableMenu = (db: string, t: TableInfo, e: MouseEvent) => {
-    menu.open(e, [
+    showContextMenu(e, [
       { label: "Open data", action: () => openTableTab(db, t.name, "data") },
       { label: "Show structure", action: () => openTableTab(db, t.name, "structure") },
       { label: "New query: SELECT …", action: () => void openSelectQuery(db, t.name) },
@@ -258,7 +257,6 @@ function TablesPanel() {
           </div>
         ))}
       </div>
-      {menu.element}
       {reveal.element}
     </>
   );

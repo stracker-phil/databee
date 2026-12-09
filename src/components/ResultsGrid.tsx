@@ -160,7 +160,7 @@ export function ResultsGrid({ columns, rows, source, valueAt, sort, onSort, rowA
     selectCell({ row, col, column: columns[col], cell: rows[row][col], source, value: rowValues(row)[col] });
   };
 
-  const { openValue, openRow, place, targetMenu } = useOpenValue(owner ?? null);
+  const { openValue, openRow, place } = useOpenValue(owner ?? null);
 
   const copyCell = (at: CellPos) => withFullText(at, (text) => void copyText(text, "value"));
 
@@ -185,7 +185,7 @@ export function ResultsGrid({ columns, rows, source, valueAt, sort, onSort, rowA
     startEdit(at);
   };
 
-  const { openCellMenu, openColumnMenu, menuElement } = useGridMenus({ rows, names, rowValues, select, copyCell, startEdit, onEditCell, rowActions, columnMenu });
+  const { openCellMenu, openColumnMenu } = useGridMenus({ rows, names, rowValues, select, copyCell, startEdit, onEditCell, rowActions, columnMenu });
 
   const onKeyDown = (e: React.KeyboardEvent) =>
     handleGridKey(e, {
@@ -275,8 +275,6 @@ export function ResultsGrid({ columns, rows, source, valueAt, sort, onSort, rowA
           />
         ))}
       </div>
-      {menuElement}
-      {targetMenu}
       {peek && peekStored && <ChangePeek column={columns[peek.col].name} shown={rows[peek.row][peek.col]} stored={peekStored} cell={peek.cell} />}
     </div>
   );

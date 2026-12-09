@@ -1,5 +1,5 @@
 import {
-  activePageScopes, canRunPageCommand, getPageCommand, handlePageKeydown, listPageCommands, registerPageCommands, registerPageScope,
+  activePageScopes, canRunPageCommand, getPageCommand, listPageCommands, registerPageCommands, registerPageScope,
   runPageCommand, setBindingOverrides,
 } from "@burrow/ui";
 import { api } from "../api";
@@ -175,8 +175,3 @@ export function runMenuCommand(id: string): boolean {
   return !!target && runPageCommand(target.id);
 }
 
-/** Capture-phase keydown handler for the window. Keys in an open menu panel belong to it (`data-own-keys`). */
-export function handleKeydown(e: KeyboardEvent) {
-  if (e.target instanceof Element && e.target.closest("[data-own-keys]")) return;
-  handlePageKeydown(e);
-}

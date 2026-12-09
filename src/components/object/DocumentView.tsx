@@ -6,7 +6,7 @@ import { cellText } from "../../lib/format";
 import { withRemovedRows, type DocumentMarks } from "../../lib/diff";
 import { groupAnchors, isEmpty, provenanceKey } from "../../lib/document";
 import { useStore } from "../../state/store";
-import { useContextMenu } from "../ContextMenu";
+import { showContextMenu } from "../ContextMenu";
 import { cellMenu } from "../grid/cellMenu";
 import { useOpenValue } from "../value/useOpenValue";
 import { DocumentContext, type DocumentActions } from "./fields";
@@ -88,8 +88,7 @@ function useRevealFocus(focus: Provenance | null) {
 export function DocumentView({ document, owner, focus, onFocus, onMore, editable, diff = null }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   const ref = useRevealFocus(focus);
-  const { open: openMenu, element: menu } = useContextMenu();
-  const { openValue, targetMenu } = useOpenValue(owner);
+  const { openValue } = useOpenValue(owner);
   const collapse = useCollapsedGroups(owner);
   useEditCommand(editable, focus, setEditing);
 
@@ -111,7 +110,7 @@ export function DocumentView({ document, owner, focus, onFocus, onMore, editable
           editable && source?.row.length === 1
             ? { start: () => setEditing(provenanceKey(source)), setNull: () => saveValue(owner, value, null) }
             : undefined;
-        openMenu(
+        showContextMenu(
           e,
           cellMenu({
             ...place,
@@ -124,7 +123,7 @@ export function DocumentView({ document, owner, focus, onFocus, onMore, editable
         );
       },
     }),
-    [openValue, onFocus, owner, openMenu, groups, editable],
+    [openValue, onFocus, owner, groups, editable],
   );
   const focusKey = focus ? provenanceKey(focus) : null;
   const marks = useMemo<Marks>(() => ({ focus: focusKey, editing, diff }), [focusKey, editing, diff]);
@@ -145,8 +144,6 @@ export function DocumentView({ document, owner, focus, onFocus, onMore, editable
           );
         })}
       </div>
-      {targetMenu}
-      {menu}
     </DocumentContext.Provider>
   );
 }

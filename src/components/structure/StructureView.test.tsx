@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +7,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 import { api, type ColumnProfile, type IconRow, type KindRow, type ReferenceRow, type StyleRow, type TableProfile } from "../../api";
 import { useStore } from "../../state/store";
 import { connectedStore, tableTab } from "../../test/fixtures";
+import { renderWithHosts as render } from "../../test/render";
 import { StructureView } from "./StructureView";
 
 const mocked = vi.mocked(api, true);
@@ -368,7 +369,7 @@ describe("StructureView", () => {
     it("offers the rules to add and opening the rows", async () => {
       await userEvent.click(screen.getByRole("button", { name: "Column menu post_author" }));
       const menu = within(await screen.findByRole("menu"));
-      for (const name of ["Add reference…", "Add value style…", "Add kind…", "Open rows"]) expect(menu.getByRole("menuitem", { name })).toBeEnabled();
+      for (const name of ["Add reference…", "Add value style…", "Add kind…", "Open rows"]) expect(menu.getByRole("menuitem", { name })).not.toHaveAttribute("aria-disabled");
     });
 
     it("opens from a right-click on the row", async () => {

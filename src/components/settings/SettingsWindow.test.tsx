@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Blocks } from "lucide-react";
 import { useState } from "react";
@@ -10,6 +10,7 @@ import { api } from "../../api";
 import { registerSettingsPage } from "../../registry/settingsPages";
 import { resetStore, useStore } from "../../state/store";
 import { connectedStore, settings } from "../../test/fixtures";
+import { renderWithHosts as render } from "../../test/render";
 import { Group, Switch } from "./controls";
 import { SettingsWindow, type SettingsRequest } from "./SettingsWindow";
 

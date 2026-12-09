@@ -1,8 +1,8 @@
+import { MenuHost, openMenu } from "@burrow/ui";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { MenuPanel } from "./MenuPanel";
 import { Modal } from "./Modal";
 
 function Sheet({ onClose = () => {} }: { onClose?: () => void }) {
@@ -134,12 +134,13 @@ describe("Modal", () => {
     }
 
     function SheetWithMenu({ onClose }: { onClose: () => void }) {
-      const [menu, setMenu] = useState(false);
       return (
-        <Modal onClose={onClose} label="Sheet">
-          <button onClick={() => setMenu(true)}>Options</button>
-          {menu && <MenuPanel entries={[{ label: "Rename", onChoose: () => {} }]} placement={{ point: { x: 0, y: 0 } }} label="Options menu" onClose={() => setMenu(false)} />}
-        </Modal>
+        <>
+          <Modal onClose={onClose} label="Sheet">
+            <button onClick={(e) => openMenu([{ text: "Rename" }], e.currentTarget, "Options menu")}>Options</button>
+          </Modal>
+          <MenuHost />
+        </>
       );
     }
 
