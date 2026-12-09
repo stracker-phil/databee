@@ -81,15 +81,6 @@
 .object-summary .summary-line { flex-wrap: wrap; }
 .object-summary .summary-pair { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-/* ---------- shortcut overview ---------- */
-.sheet.shortcuts { max-height: 80vh; }
-.shortcuts section { display: flex; flex-direction: column; gap: 0.769rem; }
-.shortcuts section + section { border-top: 1px solid var(--hairline); padding-top: 0.923rem; }
-.shortcuts h3 { margin: 12px 0 4px; font-size: var(--fs-small); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
-.shortcuts dl { margin: 0; }
-.shortcut-row { display: flex; justify-content: space-between; gap: 16px; padding: var(--pad) 0; border-bottom: 1px solid var(--hairline); }
-.shortcut-row dd { margin: 0; }
-
 /* ---------- object view ---------- */
 /* The header block, section bands (.sh) and rows (.row, .kv, .hdr) share the row anatomy. */
 .object { flex: 1; min-height: 0; overflow-x: hidden; overflow-anchor: none; padding: 0 1.846rem 3.692rem; background: var(--panel-bg); }

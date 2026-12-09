@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight, Columns3, Filter, Hash, Loader2, Plus, RefreshCw, TextSearch, X } from "lucide-react";
 import { api, type AppliedFilter, type BrowsePage, type FilterMode, type TableStructure } from "../api";
-import { SegmentedControl, useBindingLabel } from "@burrow/ui";
+import { SegmentedControl } from "@burrow/ui";
+import { useBinding } from "../commands/useBinding";
 import { commandItem, EVENTS } from "../commands";
 import { DEFAULT_ROW_LIMIT, singleKey } from "../lib/cells";
 import { pendingRowMarks } from "../lib/pendingMarks";
@@ -97,7 +98,7 @@ function FilterBar({ tabId, initial, mode, primaryKey, onApply, onToggleMode }: 
   useEffect(() => setValue(initial), [initial]);
   const inputRef = useRef<HTMLInputElement>(null);
   const isActive = useStore((s) => s.activeTabId === tabId);
-  const keys = useBindingLabel("table.focusFilter");
+  const filterBinding = useBinding("table.focusFilter");
 
   useEffect(() => {
     if (!isActive) return;
@@ -114,7 +115,7 @@ function FilterBar({ tabId, initial, mode, primaryKey, onApply, onToggleMode }: 
         onApply(value.trim());
       }}
     >
-      <InsetField icon={<Filter size="0.846rem" />} keys={keys}>
+      <InsetField icon={<Filter size="0.846rem" />} binding={filterBinding}>
         <input
           ref={inputRef}
           className="mono"

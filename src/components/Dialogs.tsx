@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { KeyRound } from "lucide-react";
+import { ShortcutsDialog } from "@burrow/ui";
 import { type ColumnInfo, type ConnectionSpec, type Home } from "../api";
 import { DEFAULT_PIN_ROWS, pinChoice, pinOf, type PinChoice } from "../lib/pins";
 import { useStore } from "../state/store";
@@ -7,10 +8,11 @@ import { Modal } from "./Modal";
 import { PopUpButton } from "./PopUpButton";
 import { CONNECT_TITLE_ID, ConnectForm } from "./ConnectScreen";
 import { ActionSheet } from "./object/ActionSheet";
-import { ShortcutsDialog } from "./ShortcutsDialog";
 import { SnapshotsDialog } from "./SnapshotsDialog";
 
 const MAX_PIN_ROWS = 255;
+/** Stage finds the sheet's only button, Close, by its order (src/stage/anchors.ts). */
+const SHORTCUTS_ANCHORS = { "data-stage": "dialog", "data-stage-buttons": "shortcuts:close" } as const;
 
 function PinDialog({ title, pin, onSubmit }: { title: string; pin: Home | null; onSubmit: (pin: Home | null) => void }) {
   const close = useStore((s) => s.closeDialog);
@@ -200,7 +202,7 @@ export function Dialogs() {
     case "insertRow":
       return <InsertRowDialog {...dialog} />;
     case "shortcuts":
-      return <ShortcutsDialog scopes={dialog.scopes} />;
+      return <ShortcutsDialog scopes={dialog.scopes} onClose={close} attributes={SHORTCUTS_ANCHORS} />;
     case "snapshots":
       return <SnapshotsDialog {...dialog} />;
     case "connect":

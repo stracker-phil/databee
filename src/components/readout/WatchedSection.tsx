@@ -1,4 +1,5 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useState } from "react";
+import { InlineText } from "@burrow/ui";
 import { Pencil, X } from "lucide-react";
 import type { Part, WatchedLine } from "../../api";
 import { watchValue } from "../../commands/values";
@@ -13,33 +14,19 @@ import { LineError, openAddress, Section, type Collapse } from "./Section";
 /** `wp_options.option_value · option_name woocommerce-ppcp-data-common › merchant_country`: where the watch reads. */
 const watchedSource = (line: WatchedLine) => sourceText(line.source) + line.path.map((step) => ` › ${step}`).join("");
 
-/** ↩ or leaving the field saves (blank: the default label), ⎋ cancels; each only once. */
+/** Burrow's inline field, open while renaming: a blank label saves the default one. */
 function LabelField({ line, onRename, onDone }: { line: WatchedLine; onRename: (label: string | null) => void; onDone: () => void }) {
-  const stored = line.labelled ? line.label : "";
-  const [text, setText] = useState(stored);
-  const finished = useRef(false);
-  const finish = (save: boolean) => {
-    if (finished.current) return;
-    finished.current = true;
-    onDone();
-    if (save && text.trim() !== stored) onRename(text.trim() || null);
-  };
-  const onKeyDown = (e: KeyboardEvent) => {
-    e.stopPropagation();
-    if (e.nativeEvent.isComposing) return;
-    if (e.key === "Enter") finish(true);
-    if (e.key === "Escape") finish(false);
-  };
   return (
-    <input
-      className="input input--mono input--tiny"
-      autoFocus
-      aria-label={`Label of ${watchedSource(line)}`}
+    <InlineText
+      className="input--mono"
+      editing
+      onEditingChange={(editing) => {
+        if (!editing) onDone();
+      }}
+      label={`Label of ${watchedSource(line)}`}
+      value={line.labelled ? line.label : ""}
       placeholder={line.labelled ? undefined : line.label}
-      value={text}
-      onChange={(e) => setText(e.target.value)}
-      onKeyDown={onKeyDown}
-      onBlur={() => finish(true)}
+      onSave={(text) => onRename(text || null)}
     />
   );
 }

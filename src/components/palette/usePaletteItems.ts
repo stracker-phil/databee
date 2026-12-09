@@ -1,4 +1,4 @@
-import { bindingOf, chordLabel, listPageCommands, ranked, type PageCommand } from "@burrow/ui";
+import { bindingOf, listPageCommands, ranked, type PageCommand } from "@burrow/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { PaletteHit, SavedEntry, TableInfo } from "../../api";
@@ -20,6 +20,7 @@ export interface Item {
   badge?: string;
   /** Secondary text in --text-secondary, e.g. where a saved query is stored. */
   note?: string;
+  /** In stored form (`Mod+Shift+K`). */
   binding?: string;
   hit?: PaletteHit;
   /** The own accent of the database a connection or database item opens, shown as a dot. */
@@ -87,7 +88,7 @@ const enabledCommands = (): PageCommand[] => [...listPageCommands(), ...objectAc
 function commandItems(commands: PageCommand[], prefix: Prefix, needle: string): Item[] {
   if (prefix !== null && prefix !== ">") return [];
   return ranked(commands, needle, (c) => [c.title, c.id])
-    .map((c): Item => ({ key: `cmd:${c.id}`, section: "Commands", title: c.title, binding: chordLabel(bindingOf(c.id)), go: () => {
+    .map((c): Item => ({ key: `cmd:${c.id}`, section: "Commands", title: c.title, binding: bindingOf(c.id) ?? undefined, go: () => {
         close();
         void c.run();
       },

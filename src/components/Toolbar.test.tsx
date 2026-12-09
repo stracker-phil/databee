@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -47,6 +47,12 @@ describe("Toolbar", () => {
   it("shows the palette shortcut as a key cap", () => {
     render(<Toolbar />);
     expect(screen.getByRole("button", { name: "Go to" })).toHaveTextContent("⌘K");
+  });
+
+  it("reads the palette shortcut as one image and draws a cap per key", () => {
+    render(<Toolbar />);
+    const keys = within(screen.getByRole("button", { name: "Go to" })).getByRole("img", { name: "⌘K" });
+    expect([...keys.querySelectorAll("kbd")].map((cap) => cap.textContent)).toEqual(["⌘", "K"]);
   });
 
   describe("database accent", () => {

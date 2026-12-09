@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useRef, type RefObject } from "react";
 import { CornerDownLeft } from "lucide-react";
+import { KeyCaps } from "@burrow/ui";
 import type { PaletteHit } from "../../api";
 import { useStore } from "../../state/store";
 import { AccentDot } from "../Accent";
-import { KeyCap } from "../Field";
 import { TableIcon } from "../TableIcon";
 import { useValueHover } from "../value/useValueHover";
 import { Value } from "../value/Value";
@@ -56,7 +56,7 @@ function PlainRow({ item }: { item: Item }) {
         {item.subtitle && <span className="muted"> · {item.subtitle}</span>}
         {item.note && <span className="o2 palette-note"> {item.note}</span>}
       </span>
-      <KeyCap keys={item.binding ?? ""} />
+      <KeyCaps binding={item.binding} />
     </>
   );
 }

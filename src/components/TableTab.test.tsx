@@ -37,6 +37,13 @@ describe("TableTab", () => {
     mocked.browseTable.mockResolvedValue(browsePage());
   });
 
+  it("shows the filter shortcut as one labelled image with a cap per key", () => {
+    render(<TableTab tab={tab} />);
+    const field = screen.getByLabelText("WHERE filter").closest("label")!;
+    const keys = within(field).getByRole("img", { name: "⌘F" });
+    expect([...keys.querySelectorAll("kbd")].map((cap) => cap.textContent)).toEqual(["⌘", "F"]);
+  });
+
   it("sends the primary key with the filter and shows the ID interpretation as a chip", async () => {
     mocked.browseTable.mockResolvedValue(browsePage({ filter: { kind: "ids", sql: "`ID` IN (3229, 3227)", label: "ID in (3229, 3227)" } }));
     const Live = () => <TableTab tab={useStore((s) => s.tabs[0]) as TableTabState} />;

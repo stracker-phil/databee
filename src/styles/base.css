@@ -59,7 +59,7 @@ input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
   border: 1px solid var(--field-line); border-radius: var(--radius-sm); background: var(--field); box-shadow: var(--shadow-inset);
   color: var(--text); cursor: text;
 }
-.inset-field:has(> .keycap) { padding-right: calc((1.846rem - 2px - var(--keycap-h)) / 2); }
+.inset-field:has(> .keycaps) { padding-right: calc((1.846rem - 2px - var(--keycap-h)) / 2); }
 .inset-field:focus-within { border-color: var(--accent); }
 .inset-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: none; color: var(--text); }
 .inset-field input::placeholder { color: var(--text-muted); }

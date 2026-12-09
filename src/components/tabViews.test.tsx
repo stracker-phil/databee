@@ -10,6 +10,7 @@ import { documentText } from "../lib/document";
 import { useStore, type ObjectTab, type ProjectTab, type Tab, type TableTab } from "../state/store";
 import { browsePage, connectedStore, queryTab, readoutTab, session, tableTab, text, value } from "../test/fixtures";
 import { showTableIcons } from "../test/iconFixtures";
+import { collectAnchors, findAnchor } from "../stage/anchors";
 import { tabView } from "./tabViews";
 
 const mocked = vi.mocked(api, true);
@@ -100,6 +101,18 @@ describe("value column", () => {
     cleanup();
     renderPanel(withColumn());
     expect(separator()).toBeInTheDocument();
+  });
+
+  it("marks the resize handle as the Stage anchor value-column:resize", () => {
+    renderPanel(withColumn());
+    expect(separator()).toHaveAttribute("data-stage", "value-column:resize");
+    const layout = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, width: 8, height: 100, top: 0, left: 0, right: 8, bottom: 100, toJSON: () => ({}) });
+    try {
+      expect(collectAnchors().find((a) => a.id === "value-column:resize")).toBeDefined();
+      expect(findAnchor("value-column:resize")).toBe(separator());
+    } finally {
+      layout.mockRestore();
+    }
   });
 
   it("widens the column with ArrowLeft and persists the width", async () => {

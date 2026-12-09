@@ -86,7 +86,8 @@ One verb, for example `act kind=click anchor=toolbar:settings`:
 - **Anchors** are `data-stage` attributes, with optional `-label`, `-role` and `-list`; a shared component that
   takes attributes only on its outer element names its buttons there, in order, with `data-stage-buttons`. Ids follow the data
   where rows have stable ids. The list below names anchor families, not every id; `describe`
-  returns the live set with labels. `:a|b` stands for the ids `:a` and `:b`.
+  returns the live set with labels. `:a|b` stands for the ids `:a` and `:b`. Key caps are Burrow's `KeyCaps`, a
+  cap per key (`⇧`, `⌘`, `K`) on screen; a label read from the text still reads `⇧⌘K`.
   - connect screen: `connect:form`, `connect:name|host|port|user|password|database|socket-path`,
     `connect:tcp|socket` (the transport), `connect:connect`, `connect:recents` with `recent:<identity>` (list
     `recents`)
@@ -132,7 +133,8 @@ One verb, for example `act kind=click anchor=toolbar:settings`:
     and `dialog:pin:limit`
   - value counts: `grid:value-counts` (the popover, label `Value counts of <table>.<column>`) with its rows
     `grid:value-count:<index>` (list `grid:value-counts`, most frequent first)
-  - `shortcuts:close` in the shortcut overview (`?`)
+  - `shortcuts:close` in the shortcut overview (`?`, Burrow's `ShortcutsDialog`: the sheet is `dialog` and names
+    its Close button with `data-stage-buttons`)
   - the Project page: `project` (the panel), `project:section` with `project:overview|rules` (the section
     switch); the Overview's changes `change:<action>:<rule>:<id or text>` (list `changes`, the
     [Your changes](presets.md#your-changes) lines) and problems `problem:<key>` (list `problems`), each with

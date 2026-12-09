@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
@@ -651,6 +651,16 @@ describe("Readout", () => {
     });
 
     describe("renaming", () => {
+      let hasFocus: ReturnType<typeof vi.spyOn>;
+
+      beforeEach(() => {
+        hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+      });
+
+      afterEach(() => {
+        hasFocus.mockRestore();
+      });
+
       it("sends the new label on Enter and reloads the readout", async () => {
         await shown(withWatched(watchedLine()));
         await rename();
@@ -666,6 +676,16 @@ describe("Readout", () => {
         await userEvent.type(labelField(), "Mode");
         await userEvent.click(document.body);
         expect(mocked.readoutWatchLabel).toHaveBeenCalledWith("s1", "db", "w1", "Mode");
+      });
+
+      it("keeps the field open and sends nothing when the app loses focus", async () => {
+        await shown(withWatched(watchedLine()));
+        await rename();
+        await userEvent.type(labelField(), "Mode");
+        hasFocus.mockReturnValue(false);
+        await userEvent.click(document.body);
+        expect(labelField()).toHaveValue("Mode");
+        expect(mocked.readoutWatchLabel).not.toHaveBeenCalled();
       });
 
       it("sends nothing on Escape and closes the field", async () => {

@@ -307,8 +307,8 @@ composing (`nativeEvent.isComposing`): that Enter confirms the composition, not 
   label in `--text-strong`, its key cap's `--field-line` border blending into the tile (the box keeps its size);
   no underline. Used for Settings choices, the Tables/History switch, Data/Structure in table tabs, the query results picker, PHP/JSON/Raw in value
   columns and Document/Rows.
-- **Key cap:** mono 11px, `--text-muted`, 1px `--field-line` border, 4px radius, `--keycap-h` tall. A field that ends
-  in one keeps the same gap to its right edge as above and below it; in a segment the key cap is shorter
+- **Key cap:** one per key (Burrow's `KeyCaps`, 2px apart), mono 11px, `--text-muted`, 1px `--field-line` border, 4px
+  radius, `--keycap-h` tall. A field that ends in one keeps the same gap to its right edge as above and below it; in a segment the key cap is shorter
   and sits the same 3px (`--seg-inset`) from the segment's top, bottom and right edge.
 
 ## Overlays
@@ -584,7 +584,7 @@ is left to fold do names end in an ellipsis (`.trail.tight`, `.trail-name`). A n
   matches" for none. The row the reference is stored in is left out of the set and the count ("N other rows
   match", "no other row matches"). Releasing ⌥ hides it; ↩ while it shows opens the target like Enter.
 - **Shortcut overview:** `?` opens a dialog listing the bound commands of the scopes active at that moment,
-  most specific scope first, with their key caps; `?` or Esc closes it.
+  most specific scope first, with their key caps (Burrow's `ShortcutsDialog`; only its list scrolls); `?` or Esc closes it.
 
 ## Project page
 
@@ -675,7 +675,7 @@ title | value | source table in `--text-muted`). Then a collapsible section band
   value, in the order they were added: its label (mono; opens the row once it is found) | the value as stored now, by its
   kind (an array or object as a tree, serialized data expandable) | where it is read, in `--text-muted`
   (`wp_options.option_value · option_name woocommerce-ppcp-data-common › merchant_country`) | a rename and a
-  remove icon on hover. Renaming (`LabelField`): ↩ or blur saves, an empty label restores the default, ⎋ cancels. A value whose row, column or key is gone says `missing` in italic `--text-muted` and why;
+  remove icon on hover. Renaming (`LabelField`, Burrow's `InlineText`): ↩ or blur saves, an empty label restores the default, ⎋ cancels; leaving the app keeps the field open. A value whose row, column or key is gone says `missing` in italic `--text-muted` and why;
   it never disappears. "Watch on readout" is in the context menu of every sourced grid cell, Document value
   and value tree node, and the `value.watch` / `object.watch` commands (no default key);
 - **recently created**: one timeline of the newest rows across every entity with a `created` column, newest

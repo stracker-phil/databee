@@ -7,6 +7,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 import { api } from "../../api";
 import { installCommands } from "../../commands";
 import { address, formatAddress } from "../../lib/address";
+import { findAnchor } from "../../stage/anchors";
 import { useStore } from "../../state/store";
 import { connectWithMaxPanes, openOrder, orderDocument, stubDocuments, stubOffsetWidth, user, userDocument } from "../../test/columnFixtures";
 import { connectedStore, settings, text, value } from "../../test/fixtures";
@@ -252,6 +253,19 @@ describe("column stack", () => {
       await screen.findByText("ada");
       expect(screen.getAllByRole("separator")).toHaveLength(1);
       expect(divider()).toBeInTheDocument();
+    });
+
+    it("marks the divider as the Stage anchor pane-divider:0", async () => {
+      await openOrder();
+      drillToUser();
+      await screen.findByText("ada");
+      expect(divider()).toHaveAttribute("data-stage", "pane-divider:0");
+      const layout = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, width: 8, height: 100, top: 0, left: 0, right: 8, bottom: 100, toJSON: () => ({}) });
+      try {
+        expect(findAnchor("pane-divider:0")).toBe(divider());
+      } finally {
+        layout.mockRestore();
+      }
     });
 
     it("has one divider fewer than panes", async () => {

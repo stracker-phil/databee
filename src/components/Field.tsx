@@ -1,15 +1,10 @@
 import type { ReactNode } from "react";
-
-/** A key combination as a small cap (`⌘K`); renders nothing for an unbound command. */
-export function KeyCap({ keys }: { keys: string }) {
-  if (!keys) return null;
-  return <kbd className="keycap">{keys}</kbd>;
-}
+import { KeyCaps } from "@burrow/ui";
 
 interface InsetFieldProps {
   icon: ReactNode;
-  /** Key cap text, e.g. `⇧⌘F`; empty for none. */
-  keys?: string;
+  /** Shown as key caps; stored form, e.g. `Mod+Shift+F`. */
+  binding?: string | null;
   className?: string;
   children: ReactNode;
 }
@@ -18,12 +13,12 @@ interface InsetFieldProps {
  * The macOS field frame (docs/ux.md, Inputs): a leading icon, the control, an optional key cap. The frame is
  * a label, so a click anywhere on it focuses the input.
  */
-export function InsetField({ icon, keys = "", className = "", children }: InsetFieldProps) {
+export function InsetField({ icon, binding, className = "", children }: InsetFieldProps) {
   return (
     <label className={`inset-field ${className}`.trim()}>
       <span className="inset-field-icon" aria-hidden="true">{icon}</span>
       {children}
-      <KeyCap keys={keys} />
+      <KeyCaps binding={binding} />
     </label>
   );
 }

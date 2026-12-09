@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, t
 import { ChevronDown, ChevronRight, Filter, History, RefreshCw, Table2, Trash2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { api, type HistoryEntry, type TableInfo } from "../api";
-import { SegmentedControl, useBindingLabel } from "@burrow/ui";
+import { SegmentedControl } from "@burrow/ui";
+import { useBinding } from "../commands/useBinding";
 import { EVENTS } from "../commands";
 import { copyText } from "../lib/clipboard";
 import { compactCount, formatBytes, formatCount, relativeTime } from "../lib/format";
@@ -138,7 +139,7 @@ function TablesPanel() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const reveal = useOverflowReveal(".si", ".label");
   const filterRef = useRef<HTMLInputElement>(null);
-  const filterKeys = useBindingLabel("sidebar.focusFilter");
+  const filterBinding = useBinding("sidebar.focusFilter");
 
   useEffect(() => {
     const focus = () => filterRef.current?.focus();
@@ -193,7 +194,7 @@ function TablesPanel() {
   return (
     <>
       <div className="sidebar-head">
-        <InsetField icon={<Filter size="0.846rem" />} keys={filterKeys} className="sidebar-filter">
+        <InsetField icon={<Filter size="0.846rem" />} binding={filterBinding} className="sidebar-filter">
           <input
             ref={filterRef}
             placeholder="Filter tables"

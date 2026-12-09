@@ -1,11 +1,11 @@
 import { ChevronLeft, ChevronRight, FilePlus2, PlugZap, Search, Settings as SettingsIcon, Unplug } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
-import { useBindingLabel } from "@burrow/ui";
+import { KeyCaps } from "@burrow/ui";
+import { useBinding } from "../commands/useBinding";
 import { runCommand } from "../commands";
 import { selectActiveSession, selectActiveTab, selectCanNav, selectDatabaseAccent, selectVisibleDatabases, useStore } from "../state/store";
 import { AccentDot } from "./Accent";
 import { ConnectionHealth } from "./ConnectionHealth";
-import { KeyCap } from "./Field";
 import { PopUpButton } from "./PopUpButton";
 
 type Session = NonNullable<ReturnType<typeof selectActiveSession>>;
@@ -56,12 +56,12 @@ function databaseOptions(current: string | null | undefined, names: string[]) {
 
 /** Opens the command palette on click; it is not a text input. */
 function SearchField() {
-  const keys = useBindingLabel("palette.open");
+  const binding = useBinding("palette.open");
   return (
     <button type="button" className="inset-field toolbar-search" aria-label="Go to" data-stage="toolbar:search" onClick={() => useStore.getState().setPaletteOpen(true)}>
       <Search size="0.923rem" className="inset-field-icon" aria-hidden="true" />
       <span className="placeholder">Order ID, email, PayPal ID, table…</span>
-      <KeyCap keys={keys} />
+      <KeyCaps binding={binding} />
     </button>
   );
 }

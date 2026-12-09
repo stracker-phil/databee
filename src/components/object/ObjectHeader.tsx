@@ -1,14 +1,14 @@
 import { createContext, useContext } from "react";
 import { X } from "lucide-react";
 import type { Address, Document } from "../../api";
-import { SegmentedControl, useBindingLabel } from "@burrow/ui";
+import { KeyCaps, SegmentedControl } from "@burrow/ui";
+import { useBinding } from "../../commands/useBinding";
 import { paneMenu } from "../../commands";
 import { formatAddress } from "../../lib/address";
 import { objectTitle, type ObjectView } from "../../lib/document";
 import { wholeTable } from "../../state/slices/nav";
 import { useStore } from "../../state/store";
 import { showContextMenu, type MenuAnchor } from "../ContextMenu";
-import { KeyCap } from "../Field";
 import { TableIcon } from "../TableIcon";
 import type { ColumnPlace } from "../value/open";
 import { useOpenValue } from "../value/useOpenValue";
@@ -33,25 +33,25 @@ export const QuietPaneContext = createContext(false);
 const VIEW_LABELS: Record<ObjectView, string> = { document: "Document", rows: "Rows" };
 const OBJECT_VIEWS: readonly ObjectView[] = ["document", "rows"];
 
-const withKeys = (label: string, keys: string) => (
+const withKeys = (label: string, binding: string | null) => (
   <>
     {label}
     <span aria-hidden="true">
-      <KeyCap keys={keys} />
+      <KeyCaps binding={binding} />
     </span>
   </>
 );
 
 function ViewToggle({ current, onChange }: Props["view"]) {
-  const documentKeys = useBindingLabel("object.viewDocument");
-  const rowsKeys = useBindingLabel("object.viewRows");
+  const documentBinding = useBinding("object.viewDocument");
+  const rowsBinding = useBinding("object.viewRows");
   return (
     <SegmentedControl
       label="View"
       options={OBJECT_VIEWS}
       value={current}
       onChange={onChange}
-      labels={{ document: withKeys(VIEW_LABELS.document, documentKeys), rows: withKeys(VIEW_LABELS.rows, rowsKeys) }}
+      labels={{ document: withKeys(VIEW_LABELS.document, documentBinding), rows: withKeys(VIEW_LABELS.rows, rowsBinding) }}
       attributes={{ "data-stage": "view-toggle", "data-stage-label": "Document / Rows" }}
       optionAttributes={{ document: { "data-stage": "view-toggle:document" }, rows: { "data-stage": "view-toggle:rows" } }}
     />
