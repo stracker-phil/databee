@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted (retroactive, introduced in 5e8032a, 2026-10-15)
+Accepted (retroactive, introduced in 5e8032a, 2026-10-15).
+2026-11-03: one socket per build; the debug app has its own ([0028](0028-debug-build-is-a-separate-app-with-demo-data.md)).
 
 ## Context
 
@@ -12,8 +13,8 @@ running app's arguments and its logs.
 
 ## Decision
 
-DataBee runs its own handoff: a private Unix socket in the config directory (0600 in a 0700 directory, peers
-with another uid dropped), one line of JSON per message, answered with an ack. A launch password travels as
+DataBee runs its own handoff: a private Unix socket in the build's config directory (0600 in a 0700
+directory, peers with another uid dropped; the debug build has its own), one line of JSON per message, answered with an ack. A launch password travels as
 a `Secret` and is kept as a one-shot entry by request id.
 
 ## Consequences

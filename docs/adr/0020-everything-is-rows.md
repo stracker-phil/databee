@@ -2,10 +2,8 @@
 
 ## Status
 
-Accepted (2026-10-17), implemented. Amended 2026-10-20.
-
-The views switch with Mod+1 (`object.viewDocument`) and Mod+2 (`object.viewRows`) in
-`src/commands/index.ts`, not with `Tab`.
+Accepted (2026-10-17), implemented.
+2026-10-20: the views switch with Mod+1 and Mod+2 instead of `Tab`.
 
 ## Context
 
@@ -17,7 +15,7 @@ its own routes, and every WordPress view was code. The same order looked differe
 ## Decision
 
 There is one workspace and no mode toggle. Every row with a primary key is an object with two views of the
-same data, switched with `Tab`:
+same data, switched with Mod+1 (`object.viewDocument`) and Mod+2 (`object.viewRows`):
 
 - **Document**: the object assembled from its own row, its meta rows, incoming references and pattern groups,
   each group headed by its real table name.
@@ -31,6 +29,6 @@ WordPress mode with its own screens was rejected because it duplicates rendering
 ## Consequences
 
 - Any database gets documents, with or without presets; WordPress adds configuration, not screens.
-- The WordPress screens, routes and `src/components/wp/` are deleted once the object view covers them (U12).
+- The WordPress screens, routes and `src/components/wp/` are gone (U12); the object view covers them.
 - Everything WordPress shows has to be expressible as rows plus rules ([0022](0022-presets-and-projects.md)).
 - The design language is shared and documented once in [`docs/ux.md`](../ux.md).

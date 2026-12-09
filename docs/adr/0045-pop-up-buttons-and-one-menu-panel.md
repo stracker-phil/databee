@@ -2,13 +2,14 @@
 
 ## Status
 
-Accepted (2026-11-12), implemented, owner's decision. Supersedes 0035 for menus (its fonts and color schemes
-stand). Inherited from the family catalog (menus-in-the-page; reference: TimeTracker `PopUpButton`, Taskboard
-`src/components/menu/`).
+Accepted (2026-11-12), implemented, owner's decision. Inherited from the family catalog (menus-in-the-page;
+reference: TimeTracker `PopUpButton`, Taskboard `src/components/menu/`).
+2026-12-09: the menus part of [0035](0035-databee-keeps-its-own-look.md) folded in (keeping DataBee's
+`ContextMenu`, decided 2026-11-03); 0035 keeps the fonts and color schemes.
 
 ## Context
 
-ADR 0035 kept DataBee's `ContextMenu` and left a shared menu component for later. Native `<select>`s remained
+DataBee kept its `ContextMenu` and left a shared menu component for later. Native `<select>`s remained
 in the toolbar, dialogs, project forms and Settings; they ignore the color schemes and draw macOS's own menu.
 The owner called that drift unintended.
 
@@ -19,8 +20,9 @@ The owner called that drift unintended.
   press, scroll, blur or resize.
 - `PopUpButton` replaces every native `<select>`: the current choice with a chevron, as wide as its widest
   choice, groups with captions, a check on the current choice.
-- Rejected: native selects (they ignore the schemes); a second panel for pop-ups beside the context menu (two
-  key and close behaviours).
+- Rejected: keeping DataBee's `ContextMenu` and taking the family's menu component later (the 2026-11-03
+  choice: native selects stayed beside it and ignored the schemes); native selects (they ignore the schemes);
+  a second panel for pop-ups beside the context menu (two key and close behaviours).
 
 ## Consequences
 

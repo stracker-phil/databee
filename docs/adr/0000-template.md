@@ -3,7 +3,7 @@
 ## Status
 
 Accepted (YYYY-MM-DD). (Inherited from the family catalog (app-blueprint: `<slug>`); reference
-implementation: <App> ADR NNNN.) (Supersedes NNNN.)
+implementation: <App> ADR NNNN.) (YYYY-MM-DD: what changed, the old choice moved to Rejected.)
 
 ## Context
 

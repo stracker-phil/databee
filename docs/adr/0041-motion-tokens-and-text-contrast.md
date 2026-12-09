@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-11-12), implemented. Amends 0024 (the text levels become scheme tokens). Inherited from the
+Accepted (2026-11-12), implemented. Updated 0024 (the text levels became scheme tokens). Inherited from the
 family catalog (motion-and-stable-controls, color-palettes; reference: Taskboard `src/styles/motion.css`,
 `src/styles/contrast.test.ts`).
 

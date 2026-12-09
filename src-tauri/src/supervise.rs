@@ -1,5 +1,5 @@
 //! Long-running background loops restart after a panic, so one bug costs a moment of that loop, not the
-//! feature for the rest of the day (docs/adr/0017). Socket and Stage connections need nothing extra: each
+//! feature for the rest of the day (docs/adr/0047). Socket and Stage connections need nothing extra: each
 //! runs in a task of its own, so a panic fails only that request.
 
 use std::future::Future;

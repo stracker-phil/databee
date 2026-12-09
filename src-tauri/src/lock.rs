@@ -1,4 +1,4 @@
-//! Lock access that survives poisoning. Panics unwind (ADR 0017), so a panic while a guard is
+//! Lock access that survives poisoning. Panics unwind (ADR 0047), so a panic while a guard is
 //! held poisons the lock, and an `unwrap()` on every later access would turn one failed command
 //! into a broken app. The guarded data is caches and maps of pending requests, each updated in
 //! a single call, so it is still consistent after such a panic.

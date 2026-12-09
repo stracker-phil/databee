@@ -2,11 +2,8 @@
 
 ## Status
 
-Accepted (2026-10-17), implemented. Amended 2026-10-20.
-
-The Rust side is `src-tauri/src/address/` (`mod.rs`, `percent.rs`, `resolve.rs`, `cases.rs`), not
-`address.rs`. An object address also takes `?view=document` and `?compare=<key2>` (`Address.compare`, the
-key of a second row to compare with).
+Accepted (2026-10-17), implemented.
+2026-10-20: the Rust side became a folder; object addresses gained `?view=document` and `?compare=`.
 
 ## Context
 
@@ -16,7 +13,8 @@ move back and forward through table tabs.
 
 ## Decision
 
-Every view is an `Address` (Rust `src-tauri/src/address.rs`, mirrored in TypeScript):
+Every view is an `Address` (Rust `src-tauri/src/address/`: `mod.rs`, `percent.rs`, `resolve.rs`, `cases.rs`;
+mirrored in TypeScript):
 
 ```
 databee://<slug>/<db>/                      home (readout)
@@ -24,6 +22,7 @@ databee://<slug>/<db>/<table>               rows of a table
 databee://<slug>/<db>/<table>?col=val&…     rows with a structured filter
 databee://<slug>/<db>/<table>/<key>         object (Document view, the default)
 databee://<slug>/<db>/<table>/<key>?view=rows
+databee://<slug>/<db>/<table>/<key>?compare=<key2>   object compared with a second row
 databee://<slug>/<db>/q/<saved-query-id>    saved query result
 databee://<slug>/<db>/?find=<value>         find everywhere
 databee://<slug>/<db>/?project              project page
@@ -34,7 +33,8 @@ databee://<slug>/<db>/?project              project page
 - `<table>` is the real table name with its prefix. Entity names are accepted as input shorthand and
   resolved, never stored in a canonical address.
 - `<key>` is the primary-key value; composite keys use the filter form.
-- The view is a query parameter, so one form covers Document and Rows.
+- The view is a query parameter (`view=document` or `view=rows`), so one form covers Document and Rows;
+  `compare` (`Address.compare`) names a second row to compare with.
 - Back and forward history is a list of addresses per tab. Free SQL filters are not addressable.
 
 Separate URL forms per view were rejected; keeping routes in UI state only was rejected because nothing

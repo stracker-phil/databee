@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-11-03), implemented. Adopted from Taskboard (its ADRs 0011 and 0026); amends
+Accepted (2026-11-03), implemented. Adopted from Taskboard (its ADRs 0011 and 0026). Updated
 [0005](0005-own-single-instance-socket.md) (one socket per build) and [0004](0004-passwords-in-secret.md)
 (where passwords are kept in debug builds).
 

@@ -75,7 +75,7 @@ One verb, for example `act kind=click anchor=toolbar:settings`:
 ## Model
 
 - **Windows.** `main` is the native window. The command palette is a sheet inside it; Settings is a native
-  window of its own ([ADR 0031](adr/0031-settings-is-a-window-of-its-own.md)) that Stage opens and closes but
+  window of its own ([ADR 0042](adr/0042-settings-is-a-searchable-window-one-key-per-command.md)) that Stage opens and closes but
   does not see into: no anchors, and while it shows its bounds cover the main page. The page learns whether it
   shows from the `settings_shown` event. The hook exposes both as
   the windows `settings` and `palette`, with `movable: false`. `settings` lists its pages as `sections`; its

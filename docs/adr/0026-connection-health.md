@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-10-20), implemented. Amends [0012](0012-plans-applied-by-id.md).
+Accepted (2026-10-20), implemented. Plans survive a reconnect, which updated [0012](0012-plans-applied-by-id.md).
 
 ## Context
 

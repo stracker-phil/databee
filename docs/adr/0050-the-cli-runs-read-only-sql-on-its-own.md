@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-04), implemented. Amends 0025.
+Accepted (2026-12-04), implemented. Updated 0025.
 
 ## Context
 

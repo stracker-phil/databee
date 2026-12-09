@@ -88,7 +88,7 @@ and Settings both reload them.
 The main window is declared in `tauri.conf.json`: label `main`, overlay title bar, transparent background
 with the `sidebar` vibrancy effect. The Settings window (label `settings`) is built in Rust on first use
 (`window/settings.rs`: `WebviewWindowBuilder` on `src/windows/settings/index.html?page=…`, created hidden,
-overlay title bar, [ADR 0031](adr/0031-settings-is-a-window-of-its-own.md)); `settings::open` shows it at a
+overlay title bar, [ADR 0042](adr/0042-settings-is-a-searchable-window-one-key-per-command.md)); `settings::open` shows it at a
 page (emitting `open_settings` to an open window) and `settings::hide` hides it and brings `main` forward.
 Both tell the main page `settings_shown` (`true` or `false`), for the Stage hook. `capabilities/default.json`
 and `capabilities/stage.json` grant both windows their permissions.
@@ -96,7 +96,7 @@ and `capabilities/stage.json` grant both windows their permissions.
 ## AppState
 
 `state.rs`. Tauri manages it, and every command receives it as `State<'_, AppState>`. Each store has its own
-mutex inside. Panics unwind ([ADR 0017](adr/0017-panic-unwind.md)), so a panic while a guard is held poisons a
+mutex inside. Panics unwind ([ADR 0047](adr/0047-panics-unwind-and-background-loops-restart.md)), so a panic while a guard is held poisons a
 `std::sync` lock: code takes these locks with `lock::MutexExt::lock_unpoisoned` and
 `lock::RwLockExt::{read_unpoisoned, write_unpoisoned}` instead of `unwrap()`, and keeps working with the data.
 `AppState` holds no module data: per-session data of a module lives in `Session.ext`
@@ -703,13 +703,13 @@ To add a command:
 The library builds as `rlib` only (the `staticlib`/`cdylib` types of the Tauri template are for mobile). The
 release profile uses LTO, `codegen-units = 1` and strip, and keeps the default `panic = "unwind"`: Tauri and
 tokio catch a panic per command or task, so one bug fails one call instead of killing the process with the
-user's open transactions ([ADR 0017](adr/0017-panic-unwind.md)). The toolchain is pinned to
+user's open transactions ([ADR 0047](adr/0047-panics-unwind-and-background-loops-restart.md)). The toolchain is pinned to
 stable in `rust-toolchain.toml` at the repo root. The crate uses edition 2024 and let-chains.
 
 The version lives in `package.json`, `tauri.conf.json` and `Cargo.toml`;
 `version_is_the_same_in_cargo_tauri_config_and_package_json` in `lib.rs` keeps them equal. Every release bumps
-it (`bun run release`, `scripts/release.sh`; [ADR 0038](adr/0038-every-release-gets-a-new-version.md), a major
-bump only with the owner's approval, [ADR 0039](adr/0039-a-major-version-needs-the-owners-approval.md)); debug
+it (`bun run release`, `scripts/release.sh`; a major bump
+only with the owner's approval, [ADR 0039](adr/0039-every-release-gets-a-new-version.md)); debug
 builds keep the last release's version. The debug build's name, identifier and link scheme come from
 `tauri.debug.conf.json`, mirrored by `APP_NAME`, `IDENTIFIER` and `LINK_SCHEME` in `lib.rs` (tests compare them).
 

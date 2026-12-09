@@ -2,11 +2,8 @@
 
 ## Status
 
-Accepted (2026-10-17), implemented. Amended 2026-10-20.
-
-Coverage queries run from the Project page and the Structure view (`useAutoCoverage` in
-`src/components/project/coverage.tsx`, used by `src/components/structure/StructureView.tsx`), still never
-per document.
+Accepted (2026-10-17), implemented.
+2026-10-20: coverage also runs from the Structure view.
 
 ## Context
 
@@ -39,5 +36,6 @@ value that equals some id) is deferred to version 2.
 
 - Documents, drilling, peek and the palette work on databases without any declared key.
 - Inference can be wrong; it is always marked and one click from being disabled.
-- Coverage queries can be slow on large tables, so they run only from the Project page, never per document.
+- Coverage queries can be slow on large tables, so they run only from the Project page and the Structure
+  view (`useAutoCoverage` in `src/components/project/coverage.tsx`), never per document.
 - Conditional references need a per-cell kind decision (`meta_value` depends on `meta_key`).

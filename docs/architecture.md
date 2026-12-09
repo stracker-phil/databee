@@ -32,6 +32,25 @@ These rules hold everywhere in the code. Keep them when you change things.
 6. **No silent writes.** Grid edits, document edits and rule actions all go through the same
    *plan → review → apply in one transaction → undo* pipeline. Destructive SQL typed in the editor asks
    for confirmation first.
+7. **The main thread only dispatches.** Commands that touch files, a database, a subprocess or a menu are
+   `async`; menu and window calls run on the main thread and never under a lock.
+8. **Logs carry no content:** kinds, ids, counts and lengths only; no SQL, values, names, paths or server
+   messages.
+9. **Outside input is narrow:** links navigate and prefill (a saved query opened from outside runs unasked
+   only when it is read-only, [ADR 0049](adr/0049-outside-callers-never-write-on-their-own.md)), commands
+   take the narrowest argument, files from folders the owner did not write are read with a cap and run
+   nothing ([`robustness.md`](../.claude/rules/robustness.md)).
+
+## Burrow
+
+DataBee builds on Burrow, the family's shared code, pinned by one release tag (`v0.8.0`): `@burrow/ui` in
+`package.json` and `burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml`. So far DataBee uses the
+overlay registry (`useOverlay`, `isTopOverlay`, `overlayTakesKeys` in `Modal.tsx`, `MenuPanel.tsx`,
+`ValueCounts.tsx` and `commands/index.ts`), `burrow_tauri::log::after_logging` (`lib.rs`) and
+`burrow_core::fs::write_atomic_keeping_mode` (`rules/commands.rs`); the rest is still DataBee's own code. The
+app keeps its domain, its `AppError`, its schemes and its texts; it adds to a shared piece through one
+wrapper. Burrow's `docs/ui.md` and `docs/crates.md` list what each export does; moving to a newer tag is the
+blueprint's `upgrade` mode.
 
 ## Process model
 
@@ -60,7 +79,7 @@ These rules hold everywhere in the code. Keep them when you change things.
 ```
 
 - **Two windows.** `main` is declared in `tauri.conf.json`; Settings is built on first use by `window/settings.rs`
-  from `src/windows/settings/index.html` ([ADR 0031](adr/0031-settings-is-a-window-of-its-own.md)). Closing
+  from `src/windows/settings/index.html` ([ADR 0042](adr/0042-settings-is-a-searchable-window-one-key-per-command.md)). Closing
   either hides it; only Quit ends the app ([ADR 0037](adr/0037-closing-the-window-keeps-the-app-running.md)).
 - **Two builds.** The debug build is a separate app ("DataBee (Debug)", its own identifier, config dir, socket,
   link scheme and Stage port) that starts on demo data with passwords in memory
@@ -77,6 +96,9 @@ These rules hold everywhere in the code. Keep them when you change things.
   from the CLI and MCP).
 - **The Stage hook** is an optional local HTTP API through which a presenter app drives the UI
   ([stage.md](stage.md)).
+- **Logging starts first.** The log plugin starts the logger; state that can log at startup (`AppState`
+  with its stores, and the demo seed) opens in `burrow_tauri::log::after_logging` (`lib.rs` `open_state`),
+  never before `tauri::Builder`.
 
 ### Timers
 
@@ -93,6 +115,16 @@ Every interval, poll and debounce, in Rust and in the page. A hidden window stop
 | Tooltips (`TooltipHost.tsx`) | the reveal delay | the pointer rests | shows the tooltip |
 | Settings steppers (`settings/controls.tsx`) | 300 ms after the last step | a stepper is pressed | commits the value |
 | Stage status (`stage/PresentationsPage.tsx`) | 5 s | the Presentations page shows | refreshes the status |
+
+## Data
+
+DataBee's own data is JSON files in the config dir (connections, history, projects, settings, keybindings,
+view state, Stage settings, snapshots); passwords are in the Keychain (debug builds: in memory). Each store is
+a `JsonStore` over a `JsonFile`: atomic writes with a random temp name, 0600 in a 0700 dir, defaults for
+missing files, unparsable files moved aside by the app's own process only; `databee mcp` and `databee query`
+open them read-only. Writes go through the store's `update_async`, which saves before it swaps the value in.
+The databases the user connects to are not DataBee's data: it writes to them only through plan, review and
+apply (rule 6). Details: [backend: Persistence](backend.md#persistence).
 
 ## Repository map
 

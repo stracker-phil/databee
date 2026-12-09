@@ -1,5 +1,5 @@
 //! The Settings window: a regular window of its own, built on first use and hidden on close, so it
-//! reopens on the page it showed (docs/adr/0031).
+//! reopens on the page it showed (docs/adr/0042).
 
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 

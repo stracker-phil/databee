@@ -23,6 +23,12 @@ tests, lint, a build and a launch, then commits. Code cleanup is the `clean-up-c
 tests, run the suites (on Haiku) and review changed files, so the main agent's context stays small. This page
 lists what such changes touch.
 
+## Family catalog
+
+Last aligned with the catalog: 2026-12-05. The next adoption or upgrade checks each entry of the catalog's
+`references/log.md` (the `burrow` plugin's `app-blueprint` skill) after this date and moves the date forward
+when its plan is done.
+
 ## Identity
 
 The app's name and ids live in a few places. Change them together. The debug build is a second app with its
@@ -150,3 +156,4 @@ the readout, documents and the palette have no WordPress code, so nothing else c
   possible.
 - **Tests with every change**, through public interfaces ([`.claude/rules/testing.md`](../.claude/rules/testing.md)).
 - **Small commits**, each one revertible ([`.claude/rules/commits.md`](../.claude/rules/commits.md)).
+- **Docs by file and symbol**, never by line number; one ADR per decision, updated when it changes.

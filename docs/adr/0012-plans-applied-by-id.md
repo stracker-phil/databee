@@ -2,11 +2,8 @@
 
 ## Status
 
-Accepted, amended by [0026](0026-connection-health.md) (2026-10-20).
-
-"Reconnecting loses pending plans" no longer holds: a reconnect (`reconnect` in
-`src-tauri/src/health/commands.rs`, `Database::reconnect`) keeps the same `Session` and its `plans`. Only a
-disconnect, which drops the session, loses them.
+Accepted (2026-10-16).
+2026-10-20: plans survive a reconnect ([0026](0026-connection-health.md)); only a disconnect loses them.
 
 ## Context
 
@@ -24,5 +21,6 @@ guarantee.
 ## Consequences
 
 - The webview can only trigger writes the backend planned.
-- Undo history lives with the session and dies on disconnect; reconnecting loses pending plans.
+- Undo history lives with the session and dies on disconnect. A reconnect (`reconnect` in
+  `src-tauri/src/health/commands.rs`, `Database::reconnect`) keeps the same `Session` and its `plans`.
 - Plans hold memory until applied or discarded; the applied history is capped.

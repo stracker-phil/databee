@@ -390,7 +390,7 @@ Binary and long text values show but cannot filter.
 
 ### Settings pages
 
-Settings is a window of its own ([ADR 0031](adr/0031-settings-is-a-window-of-its-own.md)):
+Settings is a window of its own ([ADR 0042](adr/0042-settings-is-a-searchable-window-one-key-per-command.md)):
 `src/windows/settings/` (`index.html`, `main.tsx`, `SettingsApp.tsx`, the second Vite input) renders
 `components/settings/SettingsWindow.tsx`. `src/registry/settingsPages.ts` holds the pages.
 

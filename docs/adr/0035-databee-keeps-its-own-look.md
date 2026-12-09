@@ -4,6 +4,8 @@
 
 Rejected (2026-11-03), owner's decision. Taskboard moved to a native look (its ADRs 0010, 0028, 0034);
 DataBee does not adopt it.
+2026-12-09: the menus part moved to [0045](0045-pop-up-buttons-and-one-menu-panel.md), which took the family's
+menu panel on 2026-11-12; this record keeps the fonts and color schemes.
 
 ## Context
 
@@ -15,15 +17,13 @@ and JetBrains Mono, offers editor color schemes with accents
 
 Keep the bundled fonts, the color schemes and the accents. Adopt only the native parts that don't change the
 look: macOS overlay scrollbars ([ADR 0032](0032-native-overlay-scrollbars.md)) and Settings as a window of
-its own ([ADR 0031](0031-settings-is-a-window-of-its-own.md)).
+its own ([ADR 0042](0042-settings-is-a-searchable-window-one-key-per-command.md)).
 
 Rejected:
 - The system font for chrome and data: DataBee is a data tool; mono for every value is a principle
   (`docs/ux.md` → Principles), and the bundled fonts keep widths the same on every Mac.
 - Two native palettes instead of the schemes: developers read code in these schemes all day; matching their
   editor is the point of the setting.
-- Taskboard's in-page menu component now: DataBee's `ContextMenu` already shows keys
-  (`MenuItem.command`); submenus and checks come when a menu needs them.
 
 ## Consequences
 

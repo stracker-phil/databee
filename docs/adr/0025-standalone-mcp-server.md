@@ -3,6 +3,10 @@
 ## Status
 
 Accepted (2026-10-17), implemented.
+2026-11-27: `command` refuses the catalog's writing commands, and a saved query opened from outside asks
+before it writes ([0049](0049-outside-callers-never-write-on-their-own.md)).
+2026-12-04: the data core moved to `reader.rs`, shared with `databee query`
+([0050](0050-the-cli-runs-read-only-sql-on-its-own.md)).
 
 ## Context
 
@@ -14,10 +18,11 @@ the user's databases.
 ## Decision
 
 `databee mcp` runs an MCP server over stdio, unrelated to Stage. Data tools (documents, rows, references,
-saved queries, find) connect through the core library: saved connections, Keychain passwords and project
+saved queries, find) connect through the core library (`reader::Reader`): saved connections, Keychain passwords and project
 rules, with or without the app running. UI tools (open an address, run a command) reach the running app
 through the single-instance socket and report when it is not there. The server is read-only: no tool
-writes to a database, including plans and actions. Reusing Stage's API was rejected because it is optional,
+writes to a database, including plans and actions; `command` refuses every catalog command marked
+`.writes()`. Reusing Stage's API was rejected because it is optional,
 presentation-specific and needs the window; a write-capable server was rejected because it would bypass the
 review step of [0007](0007-plan-review-apply-undo.md).
 
