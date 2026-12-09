@@ -14,11 +14,11 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
       listeners, which stay subscribed for the app's lifetime.
    3. `installCommands()`: `registerCoreScopes()`, then the command registry. It runs last so module scopes
       exist before their commands.
-3. `applyInitialScheme()` (`lib/theme.ts`) sets the default scheme for the OS appearance, so the first paint
-   has colors before settings load.
-4. `installNativeMenuGuard()` (`src/lib/nativeMenu.ts`): a right-click that no app menu handled shows
-   nothing, so the WebView's own Reload and Inspect Element never appear; text fields and the SQL editor keep
-   the native Cut/Copy/Paste menu.
+3. `applyInitialScheme()` (`lib/theme.ts`) sets the default scheme for the OS appearance through Burrow's
+   `applyAppearance`, so the first paint has colors before settings load.
+4. `installNativeMenuGuard(document, ".cm-editor")` (`@burrow/ui`): a right-click that no app menu handled
+   shows nothing, so the WebView's own Reload and Inspect Element never appear; text fields and the SQL editor
+   (`.cm-editor`) keep the native Cut/Copy/Paste menu.
 5. `main.tsx` assigns the store to `window.databee` only when `import.meta.env.VITE_DEV_HOOKS` is `"1"`, which
    `bun run build:app` sets for the debug bundle the dev scripts drive; `bun run build`
    (release) leaves it out. It renders `<ErrorBoundary><App/></ErrorBoundary>`.
@@ -35,8 +35,9 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
       always replies with `remoteReply`) and `session_health` (`setHealth`, see [Connection health](#connection-health)).
    3. It adds a capture-phase `keydown` → `handleKeydown`, `error` / `unhandledrejection` → error toast,
       `beforeunload` → `flushUiState`, and window `focus` → `retryLostSessions`.
-7. `applyAppearance(settings, systemDark, accent ?? settings.accent)` and `syncRowHeight()` run whenever
-   settings, the OS appearance or `selectEffectiveAccent` change.
+7. `useSettingsLook(settings, selectEffectiveAccent)` (`lib/theme.ts`) keeps the scheme and accent in step
+   with the settings and macOS (Burrow's `useAppearance`), and applies `applyMetrics` and `syncRowHeight()`
+   whenever the settings change.
 
 Launch and remote "open" requests (`handleLaunchEvents`, `handle` in `commands/remote.ts`) go through
 `openFromOutside` (`state/outside.ts`): an address, or an entity shorthand resolved with `api.document`, kept
@@ -87,7 +88,7 @@ and the state types, so components import everything from `state/store`.
   which merges `slice.create(set, get)` into the live store, so registering after creation works.
 - `resetStore(patch)` (tests) re-runs every registered slice's `create`, then applies `patch`.
 - `src/state/selectors.ts`: the selectors, among them `selectSessionBySlug` (the session an address's
-  `connection` names) and `noConnectionNamed(slug)`, the message when there is none; `src/state/requests.ts`: `fail`.
+  `connection` names) and `noConnectionNamed(slug)`, the message when there is none; `src/state/requests.ts`: `fail`, over Burrow's `createRequestHelpers`.
 - Tab helpers in `src/state/slices/tabs.ts`: `findTab(s, tabId, kind?)` (the tab, narrowed to `kind` when
   given), `replaceTab(s, tab)` (the `tabs` update that puts `tab` in its place) and `hasValueColumn(tab)` (a
   table or query tab with a value column; re-exported from `state/store`) and `isPreviewTab(tab)`.
@@ -151,7 +152,8 @@ Conventions:
   instead. Components that call `api` directly use the exported `fail` too, and update the UI only
   after the call succeeded (removing a recent connection, clearing history).
 - Data loading: a component that reads from `api` outside the store uses
-  `useApiResult(key, fetcher, { onError, keepData, delayMs })` (`lib/useApiResult.ts`), never a hand-written
+  `useApiResult(key, fetcher, { onError, keepData, delayMs })` (`lib/useApiResult.ts`: Burrow's hook with
+  `toAppError`, so `error` is an `AppError`), never a hand-written
   fetch in `useEffect`. The string `key` names every input of the fetcher (session, arguments and
   `dataVersion` when the view re-fetches on ⌘R); a new key fetches again, `null` fetches nothing, and a reply
   for a superseded key or after unmount is dropped. It returns `{ state: "loading" | "loaded" | "failed",
@@ -400,7 +402,7 @@ interface SettingsPage { id, group, label, icon, intro?, Body, order?, keywords?
 registerSettingsPage(page)   // replaces a page with the same id
 settingsPages()              // by group (Interface, Database, System, then others by name), order, label
 resolveSettingsPage(id)      // a page id, else the page holding that row id, else the first page
-searchSettings(query)        // every matching page and row, best first (lib/rank.ts `ranked`, shared with the palette)
+searchSettings(query)        // every matching page and row, best first (Burrow's `ranked`, shared with the palette)
 settingsGroups()             // the page list under its group headings
 ```
 
@@ -421,7 +423,7 @@ settingsGroups()             // the page list under its group headings
   main page `settings_shown` (true or false), kept as `settingsWindow` for the Stage hook.
 - The window re-renders on registration (`useSettingsPagesVersion`), so a page may register after it opened.
   Search: typing in the field above the page list (⌘F) replaces it with the ranked pages and rows (two-line
-  row hits); ↵ opens the first hit, a first Esc clears it; "No Results" when none matches. `lib/windowFocus.ts` dims the page list while the window is in the background (`window-blurred`).
+  row hits); ↵ opens the first hit, a first Esc clears it; "No Results" when none matches. Burrow's `trackWindowFocus` dims the page list while the window is in the background (`window-blurred`).
 - The Stage hook lists `settingsPages()` as the settings window's sections and the `settings:open:<page>`
   choices, so a registered page is reachable from Stage without further code. Stage opens and closes the
   window but reaches no anchor inside it.
@@ -1003,16 +1005,15 @@ anchors for the [Stage hook](stage.md). Keep them stable when you change compone
 | `ruleForms.ts` | the Project page's form state (`ReferenceForm`, `KindForm`, `StyleForm`), prefills from a `RuleDraft` or a listed rule, `referenceRule` / `kindRule` / `styleRule`, `fieldError`, display texts (see [Project tabs](#project-tabs)) |
 | `provenance.ts` | `provenanceText(value)` and `sourceText(provenance)`: the status bar text of a value |
 | `cells.ts` | `CellSource` and `fullCellText`: a cell's full text, fetched for `longText`; `fetchStoredValue` (a value read again by its provenance row, [Column stack](#column-stack)); `columnIndex` (case-insensitive, as MySQL column names are); `singleKey` (a `RowKey` as the `keyColumn` and `key` of a row change; table tabs and Rows view edit by `BrowsePage.keys` from Rust); `DEFAULT_ROW_LIMIT` (the page size before settings load) |
-| `useApiResult.ts` | `useApiResult`, the data loading hook (see [Store](#store), Data loading) |
+| `useApiResult.ts` | `useApiResult`, Burrow's data loading hook with DataBee's `AppError` (see [Store](#store), Data loading) |
 | `clipboard.ts` | `copyText` with a success or error toast |
 | `address.ts` | `parseAddress` / `formatAddress`, `sameAddress`, `address`, `SCHEME`, `AddressError`: the port of Rust's `address` module |
 | `sql.ts` | statement ranges and the statement at the cursor |
-| `theme.ts` | `applyAppearance` (scheme, the accent in effect, `--pad`, sizes, font families), `resolveScheme` / `useResolvedScheme`, `useSystemDark` (one shared `prefers-color-scheme` query), `useRowHeight` (`--row-h` measured once per appearance change), `syncRowHeight` (re-reads `--row-h` after `applyAppearance`), `applyInitialScheme` (first paint) |
+| `theme.ts` | over Burrow's theme helpers: `schemeChoice` (the `theme`, `lightScheme` and `darkScheme` settings as Burrow's `SchemePerMode`, an unknown scheme falling back to the first of its side), `useSettingsLook` (Burrow's `useAppearance` with the accent in effect, then `applyMetrics` and `syncRowHeight`), `applyMetrics` (`--pad`, sizes through `applyTextSize`, font families), `useResolvedScheme` (id and dark flag for CodeMirror), `useRowHeight` (`--row-h` measured once per settings change), `syncRowHeight`, `applyInitialScheme` (first paint) |
 | `codeTheme.ts` | CodeMirror theme and syntax colors from the scheme's `--code-*` tokens |
 | `document.ts` | object addresses (`objectAddress`, `documentText`, `objectTitle`), `findValue` / `provenanceKey`, group texts (`relationText`, `groupOriginText`, `countText`, `moreText`), `groupAnchors`, `collapseKey`, `focusOrder` |
 | `diff.ts` | change marks of live mode, snapshots and compare (`ChangeMarks`, `withDelta`, `documentMarks`, `compareMarks`, `withRemovedRows`, `FLASH_MS`; see [Live mode, snapshots, compare](#live-mode-snapshots-compare)) |
 | `pins.ts` | a saved query's pin and the pin dialog's choices (`pinChoice`, `pinOf`, `pinLabel`) |
-| `nativeMenu.ts` | `installNativeMenuGuard` (see [Boot](#boot)) |
 | `columns.ts` | the column stack's types (`ObjectColumn`, `ValueColumn`, `StackColumn`, `ColumnStack`), `objectColumn`, `objectColumnAt`, `columnName` / `columnLabel`, `shownColumns`, `maximizable`, `paneShares`, `MIN_PANE_WIDTH`, `DIVIDER_WIDTH`, `DEFAULT_MAX_PANES` (see [Column stack](#column-stack)) |
 | `tableCheck.ts` | the table tab's live check (`TABLE_CHECK_MS`, `RowChange`, `TableCheckState`, `PauseReason`, `TableCheckStatus`, `checkStatus`, `freshCheck`, `withHashes`, `rowsToRead`, `withRows`, `changeCounts`, `changesText`; see [Table tabs](#table-tabs)) |
 | `trail.ts` | the trail's folding (`TrailUnit`, `TrailMore`, `trailUnits`, `foldSteps`; see [Column stack](#column-stack)) |
@@ -1214,8 +1215,9 @@ are no CSS modules. Icons come from `lucide-react`. Token names, values and role
   the accent hues `--accent-hue-*`, the value-style colors `--style-*` and the CodeMirror colors `--code-*`.
   The names are Burrow's token contract (`PALETTE_TOKENS`); the contract tokens no scheme needs to vary
   (`--fill-*`, `--control-pressed`, `--control-shadow`, `--tooltip-*`, `--focus-ring-color`, `--accent-text`)
-  are derived in `theme.css`, and `colors.test.ts` checks that every contract token is declared. `applyAppearance` sets `data-scheme` on `<html>` from `theme` (system, light or dark)
-  and the `lightScheme` / `darkScheme` settings; `App.tsx` reapplies when macOS switches appearance. Rust
+  are derived in `theme.css`, and `colors.test.ts` checks that every contract token is declared. `useSettingsLook` sets `data-scheme` on `<html>` from `theme` (system, light or dark)
+  and the `lightScheme` / `darkScheme` settings, mapped to Burrow's `SchemePerMode` (`schemeChoice`); Burrow's
+  `useAppearance` reapplies when macOS switches appearance, under its one-frame `restyling` guard. Rust
   (`window/mod.rs`) sets the native window theme from `theme`. The
   selector is not tied to `<html>`, so Settings previews a scheme inside a swatch. Adding a scheme: a new file
   in `styles/schemes/`, its import in `App.tsx`, its id in Rust's `SCHEMES` and in `SCHEMES` in
@@ -1228,9 +1230,9 @@ are no CSS modules. Icons come from `lucide-react`. Token names, values and role
   derived.
 - **Accent per database.** `data-accent` is the accent in effect, `selectEffectiveAccent` (`project` slice):
   the active session's current database's own accent, else `settings.accent` (also on the connect screen).
-  `App.tsx` passes it to `applyAppearance(settings, systemDark, accent ?? settings.accent)`, so switching the session, the
+  `App.tsx` passes it to `useSettingsLook(settings, accent)`, so switching the session, the
   database or the accent applies at once. The Settings window always shows `settings.accent`: `SettingsApp` calls
-  `applyAppearance(settings, systemDark)` without a database accent. `theme.css` derives the accent tokens on any
+  `useSettingsLook(settings)` without a database accent. `theme.css` derives the accent tokens on any
   `[data-accent]` element (`Modal`'s optional `accent` sets one on its sheet). The project slice keeps `accents` by `accentKey(slug, database)`
   (`api.projectAccents`, loaded at startup and after `renameConnectionSlug`); every session of a connection
   shares them. `setAccent(sessionId, database, accent)` stores one through `api.projectSetAccent` and patches
@@ -1268,7 +1270,11 @@ are no CSS modules. Icons come from `lucide-react`. Token names, values and role
   mocked.execute.mockResolvedValue({ results: [], elapsedMs: 1, database: "db" });
   ```
 
-  `createApiMock()` returns every `api` function as a `vi.fn()` with harmless defaults.
+  `createApiMock()` is Burrow's `mockApi` (`@burrow/ui/testing`) over harmless defaults: every `api` function
+  is a `vi.fn()`, and a command without a default does not compile. Rust's events come from the module-level
+  `apiEvents` hub (Burrow's `createEventHub`, keyed by the Tauri event names): `apiEvents.emit("session_health",
+  event)` calls the page's current handlers inside `act`. `src/stage/apiMock.ts` does the same for `stageApi`
+  (`stageEvents`).
 - **Fixtures.** `src/test/fixtures.ts` provides `connectedStore()`, `resultSet()`, `queryTab()` and cell helpers.
   `src/test/settings.ts` provides default settings, `session.ts` a `session`, `now.ts` the fixed time `NOW`,
   `iconFixtures.ts` table icons (`rulesInfoOf`, `showTableIcons`); `objectFixtures.ts`, `projectFixtures.ts`,

@@ -1,10 +1,10 @@
+import { useDocumentVisible } from "@burrow/ui";
 import { useEffect, useState } from "react";
 import { Copy, RefreshCw } from "lucide-react";
 import { Group, NumberField, Row, Switch } from "../components/settings/controls";
 import { copyText } from "../lib/clipboard";
 import { relativeTime } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";
-import { useDocumentVisible } from "../lib/useDocumentVisible";
 import { fail, useStore } from "../state/store";
 import { stageApi } from "./api";
 import type { StageSettings } from "./types";

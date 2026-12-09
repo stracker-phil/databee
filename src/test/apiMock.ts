@@ -1,10 +1,24 @@
-import { vi } from "vitest";
+import { createEventHub, mockApi } from "@burrow/ui/testing";
 import type { api as realApi } from "../api";
 // Must not import the store or "../api": they would load the real api module while it is being mocked.
-import { EMPTY_UI_STATE, type ActionPreview, type BrowsePage, type Comparison, type ChangeRequest, type Coverage, type Document, type Keybindings, type Peek, type PlannedChange, type PlannedRow, type Project, type ProjectRules, type Readout, type Resolved, type RuleDraft, type RulesInfo, type SnapshotDiff, type SnapshotInfo, type TableProfile, type TableReferences, type TableStructure, type UiState, type WatchPoll } from "../api/types";
+import { EMPTY_UI_STATE, type ActionPreview, type BrowsePage, type ChangeRequest, type Comparison, type Coverage, type Document, type HealthEvent, type Peek, type PlannedChange, type PlannedRow, type Project, type ProjectRules, type Readout, type RemoteEvent, type Resolved, type RuleDraft, type RulesInfo, type SnapshotDiff, type SnapshotInfo, type TableProfile, type TableReferences, type TableStructure, type WatchPoll } from "../api/types";
 import { parseAddress } from "../lib/address";
 import { session } from "./session";
 import { settings } from "./settings";
+
+/** Rust's events by their Tauri names, with the payload each carries. */
+interface ApiEvents {
+  launch: void;
+  settings_changed: void;
+  open_settings: string;
+  settings_shown: boolean;
+  page_command: string;
+  remote: RemoteEvent;
+  session_health: HealthEvent;
+}
+
+/** Emit what Rust would send, e.g. `apiEvents.emit("session_health", event)`; handlers drop out when their component unmounts. */
+export const apiEvents = createEventHub<ApiEvents>();
 
 function emptyProject(database: string): Project {
   return { connection: "local", database, prefix: null, network_prefix: null, presets: null, references: [], disabled: [], enabled: [], kinds: [], styles: [], icons: [], saved: [] };
@@ -25,7 +39,7 @@ function emptyReadout(database: string): Readout {
 }
 
 /** An `api` where every call resolves to a minimal valid value of its return type; override per test with mockResolvedValue. */
-export function createApiMock(): typeof realApi {
+export function createApiMock() {
   let nextChangeId = 1;
   const planned = (type: string, rows: PlannedRow[] = []): PlannedChange => ({ id: nextChangeId++, description: `planned ${type}`, statements: [`-- ${type}`], canUndo: true, rows });
   const plannedRows = (change: ChangeRequest): PlannedRow[] => {
@@ -40,11 +54,11 @@ export function createApiMock(): typeof realApi {
         return [];
     }
   };
-  return {
-    getSettings: vi.fn().mockResolvedValue(settings()),
-    updateSettings: vi.fn(async (s) => s),
-    openLogFolder: vi.fn().mockResolvedValue(undefined),
-    appStatus: vi.fn().mockResolvedValue({
+  return mockApi<typeof realApi>({
+    getSettings: async () => settings(),
+    updateSettings: async (s) => s,
+    openLogFolder: async () => undefined,
+    appStatus: async () => ({
       groups: [
         { title: "Build", rows: [{ label: "Version", value: "1.2.0", tone: "info" }, { label: "Kind", value: "Debug", tone: "info" }] },
         { title: "Open connections", rows: [] },
@@ -55,110 +69,108 @@ export function createApiMock(): typeof realApi {
       logLevel: "info",
       logLevelFromCli: false,
     }),
-    openUrl: vi.fn().mockResolvedValue(undefined),
-    openSettings: vi.fn().mockResolvedValue(undefined),
-    hideSettings: vi.fn().mockResolvedValue(undefined),
-    chooseSavePath: vi.fn().mockResolvedValue(null),
-    logError: vi.fn().mockResolvedValue(undefined),
-    takeLaunchEvents: vi.fn().mockResolvedValue([]),
-    listRecents: vi.fn().mockResolvedValue([]),
-    removeRecent: vi.fn().mockResolvedValue(undefined),
-    connectionFootprint: vi.fn().mockResolvedValue({ projects: 0, snapshots: 0, recentObjects: 0 }),
-    takeLostRecents: vi.fn().mockResolvedValue(null),
-    renameConnectionSlug: vi.fn().mockResolvedValue(undefined),
-    resolveAddress: vi.fn(async (_s, text): Promise<Resolved> => ({ address: parseAddress(text), exists: true })),
-    connect: vi.fn().mockResolvedValue(session),
-    disconnect: vi.fn().mockResolvedValue(undefined),
-    reconnectSession: vi.fn().mockResolvedValue({ state: "ok" }),
-    listDatabases: vi.fn().mockResolvedValue([]),
-    listTables: vi.fn().mockResolvedValue([]),
-    describeTable: vi.fn().mockResolvedValue({ columns: [], indexes: [], primaryKey: [], foreignKeys: [], ddl: null } satisfies TableStructure),
-    tableRules: vi.fn().mockResolvedValue({ table: "wp_posts", ruleName: "posts", icon: null, columns: [], meta: [], referencedBy: [], entities: [], actions: [], ddl: null } satisfies TableProfile),
-    tableReferences: vi.fn().mockResolvedValue({ outgoing: [], incoming: [] } satisfies TableReferences),
-    presetsList: vi.fn().mockResolvedValue([]),
-    projectUpdate: vi.fn().mockImplementation(async (_sessionId: string, database: string) => emptyProject(database)),
-    projectAccents: vi.fn().mockResolvedValue({}),
-    projectSetAccent: vi.fn().mockImplementation(async (_s: string, _d: string, accent: string | null) => accent),
-    projectExport: vi.fn().mockResolvedValue(""),
-    projectExportTo: vi.fn().mockResolvedValue(undefined),
-    projectRules: vi.fn().mockImplementation(async (_sessionId: string, database: string): Promise<ProjectRules> => ({ project: emptyProject(database), prefix: "wp_", suggestedPrefix: null, presets: [], foreignKeys: 0, changes: [], groups: [], tables: [] })),
-    ruleDraft: vi.fn(async (_s, _d, provenance): Promise<RuleDraft> => ({ source: `${provenance.table}.${provenance.column}`, meta: null })),
-    coveragePreview: vi.fn().mockResolvedValue({ total: 0, resolved: 0, zeroOrNull: 0, sampleUnresolved: [], timedOut: false } satisfies Coverage),
-    referenceCoverage: vi.fn().mockResolvedValue({ total: 0, resolved: 0, zeroOrNull: 0, sampleUnresolved: [], timedOut: false } satisfies Coverage),
-    document: vi.fn(async (_s, text): Promise<Document> => ({ address: parseAddress(text), entity: null, header: { values: [] }, groups: [], alternatives: [], actions: [] })),
-    peek: vi.fn(async (_s, text): Promise<Peek> => ({ address: parseAddress(text), keyColumn: null, summary: { values: [] }, matches: null })),
-    watchStart: vi.fn().mockResolvedValue("w1"),
-    watchPoll: vi.fn().mockResolvedValue({ delta: { changed: [], added: [], removed: [] }, document: null } satisfies WatchPoll),
-    watchStop: vi.fn().mockResolvedValue(undefined),
-    compare: vi.fn(async (_s, text): Promise<Comparison> => {
+    openUrl: async () => undefined,
+    openSettings: async () => undefined,
+    hideSettings: async () => undefined,
+    chooseSavePath: async () => null,
+    logError: async () => undefined,
+    takeLaunchEvents: async () => [],
+    listRecents: async () => [],
+    removeRecent: async () => undefined,
+    connectionFootprint: async () => ({ projects: 0, snapshots: 0, recentObjects: 0 }),
+    takeLostRecents: async () => null,
+    renameConnectionSlug: async () => undefined,
+    resolveAddress: async (_s, text): Promise<Resolved> => ({ address: parseAddress(text), exists: true }),
+    connect: async () => session,
+    disconnect: async () => undefined,
+    reconnectSession: async () => ({ state: "ok" }),
+    listDatabases: async () => [],
+    listTables: async () => [],
+    describeTable: async () => ({ columns: [], indexes: [], primaryKey: [], foreignKeys: [], ddl: null }) satisfies TableStructure,
+    tableRules: async () => ({ table: "wp_posts", ruleName: "posts", icon: null, columns: [], meta: [], referencedBy: [], entities: [], actions: [], ddl: null }) satisfies TableProfile,
+    tableReferences: async () => ({ outgoing: [], incoming: [] }) satisfies TableReferences,
+    presetsList: async () => [],
+    projectUpdate: async (_sessionId, database) => emptyProject(database),
+    projectAccents: async () => ({}),
+    projectSetAccent: async (_s, _d, accent) => accent,
+    projectExport: async () => "",
+    projectExportTo: async () => undefined,
+    projectRules: async (_sessionId, database): Promise<ProjectRules> => ({ project: emptyProject(database), prefix: "wp_", suggestedPrefix: null, presets: [], foreignKeys: 0, changes: [], groups: [], tables: [] }),
+    ruleDraft: async (_s, _d, provenance): Promise<RuleDraft> => ({ source: `${provenance.table}.${provenance.column}`, meta: null }),
+    coveragePreview: async () => ({ total: 0, resolved: 0, zeroOrNull: 0, sampleUnresolved: [], timedOut: false }) satisfies Coverage,
+    referenceCoverage: async () => ({ total: 0, resolved: 0, zeroOrNull: 0, sampleUnresolved: [], timedOut: false }) satisfies Coverage,
+    document: async (_s, text): Promise<Document> => ({ address: parseAddress(text), entity: null, header: { values: [] }, groups: [], alternatives: [], actions: [] }),
+    peek: async (_s, text): Promise<Peek> => ({ address: parseAddress(text), keyColumn: null, summary: { values: [] }, matches: null }),
+    watchStart: async () => "w1",
+    watchPoll: async () => ({ delta: { changed: [], added: [], removed: [] }, document: null }) satisfies WatchPoll,
+    watchStop: async () => undefined,
+    compare: async (_s, text): Promise<Comparison> => {
       const address = parseAddress(text);
       const right = address.target.kind === "row" && address.compare ? { ...address, target: { ...address.target, key: address.compare }, compare: null } : address;
       const empty = (a: typeof address): Document => ({ address: { ...a, compare: null }, entity: null, header: { values: [] }, groups: [], alternatives: [], actions: [] });
       return { left: empty(address), right: empty(right), delta: { changed: [], added: [], removed: [] } };
+    },
+    snapshotTake: async (_s, address, label): Promise<SnapshotInfo> => ({ id: "snap-1", label, connection: session.slug, database: parseAddress(address).database, address, created: 0, values: 0 }),
+    snapshotList: async () => [],
+    snapshotDiff: async (): Promise<SnapshotDiff> => ({ snapshot: { id: "snap-1", label: "before", connection: session.slug, database: "db", address: "", created: 0, values: 0 }, delta: { changed: [], added: [], removed: [] }, document: null }),
+    snapshotDelete: async () => undefined,
+    tableActions: async () => [],
+    previewAction: async (_s, _address, action): Promise<ActionPreview> => ({ id: 1, description: `${action}: Update 1 row`, canUndo: true, rows: [], sql: [] }),
+    queueActionPreview: async () => planned("action"),
+    rulesInfo: async () => ({ prefix: "wp_", networkPrefix: "wp_", suggestedPrefix: null, appliedPresets: [], availablePresets: [], entities: [], tableEntities: {}, tableIcons: {} }) satisfies RulesInfo,
+    refreshSchema: async () => undefined,
+    completionSchema: async () => ({}),
+    useDatabase: async () => undefined,
+    execute: async () => ({ results: [], elapsedMs: 0, database: "db", failure: null }),
+    cancelQuery: async () => undefined,
+    fetchCell: async () => "",
+    valueCondition: async () => "",
+    savedQueries: async () => [],
+    saveQuery: async (_s, _d, title, sql, pin) => ({ id: "saved-1", title, sql, pin }),
+    updateSavedQuery: async (_s, _d, query) => query,
+    removeSavedQuery: async () => undefined,
+    copyPresetQueryToProject: async (_s, _d, _preset, id) => ({ id: `copy-${id}`, title: id, sql: "SELECT 1", pin: null }),
+    valueCounts: async () => [],
+    narrowRefusal: async () => null,
+    narrowQuery: async (_s, sql, column, value) => `${sql} WHERE ${column} ${value === null ? "IS NULL" : `= '${value}'`}`,
+    browseTable: async (_s, req): Promise<BrowsePage> => ({
+      table: req.table,
+      result: { id: 1, columns: [], rows: [], totalRows: 0, truncated: false, affectedRows: 0, lastInsertId: null, returnsRows: true, kinds: [], serialized: [], cellKinds: [], styles: [] },
+      keys: [],
+      hasMore: false,
+      limit: req.limit,
+      filter: null,
+      columnsFilter: null,
     }),
-    snapshotTake: vi.fn(async (_s, address, label): Promise<SnapshotInfo> => ({ id: "snap-1", label, connection: session.slug, database: parseAddress(address).database, address, created: 0, values: 0 })),
-    snapshotList: vi.fn().mockResolvedValue([]),
-    snapshotDiff: vi.fn(async (): Promise<SnapshotDiff> => ({ snapshot: { id: "snap-1", label: "before", connection: session.slug, database: "db", address: "", created: 0, values: 0 }, delta: { changed: [], added: [], removed: [] }, document: null })),
-    snapshotDelete: vi.fn().mockResolvedValue(undefined),
-    tableActions: vi.fn().mockResolvedValue([]),
-    previewAction: vi.fn(async (_s, _address, action): Promise<ActionPreview> => ({ id: 1, description: `${action}: Update 1 row`, canUndo: true, rows: [], sql: [] })),
-    queueActionPreview: vi.fn(async () => planned("action")),
-    rulesInfo: vi.fn().mockResolvedValue({ prefix: "wp_", networkPrefix: "wp_", suggestedPrefix: null, appliedPresets: [], availablePresets: [], entities: [], tableEntities: {}, tableIcons: {} } satisfies RulesInfo),
-    refreshSchema: vi.fn().mockResolvedValue(undefined),
-    completionSchema: vi.fn().mockResolvedValue({}),
-    useDatabase: vi.fn().mockResolvedValue(undefined),
-    execute: vi.fn().mockResolvedValue({ results: [], elapsedMs: 0, database: "db", failure: null }),
-    cancelQuery: vi.fn().mockResolvedValue(undefined),
-    fetchCell: vi.fn().mockResolvedValue(""),
-    valueCondition: vi.fn().mockResolvedValue(""),
-    savedQueries: vi.fn().mockResolvedValue([]),
-    saveQuery: vi.fn(async (_s, _d, title, sql, pin) => ({ id: "saved-1", title, sql, pin })),
-    updateSavedQuery: vi.fn(async (_s, _d, query) => query),
-    removeSavedQuery: vi.fn().mockResolvedValue(undefined),
-    copyPresetQueryToProject: vi.fn(async (_s, _d, _preset, id) => ({ id: `copy-${id}`, title: id, sql: "SELECT 1", pin: null })),
-    valueCounts: vi.fn().mockResolvedValue([]),
-    narrowRefusal: vi.fn().mockResolvedValue(null),
-    narrowQuery: vi.fn(async (_s, sql, column, value) => `${sql} WHERE ${column} ${value === null ? "IS NULL" : `= '${value}'`}`),
-    browseTable: vi.fn(
-      async (_s, req): Promise<BrowsePage> => ({
-        table: req.table,
-        result: { id: 1, columns: [], rows: [], totalRows: 0, truncated: false, affectedRows: 0, lastInsertId: null, returnsRows: true, kinds: [], serialized: [], cellKinds: [], styles: [] },
-        keys: [],
-        hasMore: false,
-        limit: req.limit,
-        filter: null,
-        columnsFilter: null,
-      }),
-    ),
-    tableCheck: vi.fn(async (_s, req) => ({ hashes: req.keys.map(() => "h0") })),
-    tableCheckRows: vi.fn().mockResolvedValue([]),
-    tableSelectSql:vi.fn().mockResolvedValue("SELECT * FROM `db`.`table` LIMIT 100;"),
-    listHistory: vi.fn().mockResolvedValue([]),
-    clearHistory: vi.fn().mockResolvedValue(undefined),
-    readout: vi.fn(async (_s, database) => emptyReadout(database)),
-    readoutWatch: vi.fn(async (_s, _d, source, path) => ({ id: "watch-1", table: source.table, column: source.column, row: source.row, path })),
-    readoutUnwatch: vi.fn().mockResolvedValue(undefined),
-    readoutWatchLabel: vi.fn().mockResolvedValue(undefined),
-    rememberObject: vi.fn().mockResolvedValue(undefined),
-    decodeValue: vi.fn().mockResolvedValue(null),
-    paletteSearch: vi.fn().mockResolvedValue([]),
-    planChange: vi.fn(async (_s, change) => planned(change.type, plannedRows(change))),
-    discardChange: vi.fn().mockResolvedValue(undefined),
-    applyChanges: vi.fn().mockResolvedValue({ batchId: 1, affected: 1, canUndo: true }),
-    undoBatch: vi.fn().mockResolvedValue(1),
-    editSerialized: vi.fn().mockResolvedValue("edited"),
-    onLaunch: vi.fn().mockResolvedValue(() => {}),
-    runCommand: vi.fn().mockResolvedValue(undefined),
-    onPageCommand: vi.fn().mockResolvedValue(() => {}),
-    onRemote: vi.fn().mockResolvedValue(() => {}),
-    onSessionHealth: vi.fn().mockResolvedValue(() => {}),
-    onSettingsChanged: vi.fn().mockResolvedValue(() => {}),
-    onOpenSettings: vi.fn().mockResolvedValue(() => {}),
-    onSettingsShown: vi.fn().mockResolvedValue(() => {}),
-    remoteReply: vi.fn().mockResolvedValue(undefined),
-    getKeybindings: vi.fn().mockResolvedValue({}),
-    getUiState: vi.fn().mockResolvedValue(EMPTY_UI_STATE),
-    setUiState: vi.fn().mockImplementation(async (_i: string, ui: UiState) => ui),
-    setKeybindings: vi.fn().mockImplementation(async (b: Keybindings) => b),
-  };
+    tableCheck: async (_s, req) => ({ hashes: req.keys.map(() => "h0") }),
+    tableCheckRows: async () => [],
+    tableSelectSql: async () => "SELECT * FROM `db`.`table` LIMIT 100;",
+    listHistory: async () => [],
+    clearHistory: async () => undefined,
+    readout: async (_s, database) => emptyReadout(database),
+    readoutWatch: async (_s, _d, source, path) => ({ id: "watch-1", table: source.table, column: source.column, row: source.row, path }),
+    readoutUnwatch: async () => undefined,
+    readoutWatchLabel: async (_s, _d, id, label) => ({ id, label: label ?? undefined, table: "wp_options", column: "option_value", row: [], path: [] }),
+    rememberObject: async () => undefined,
+    decodeValue: async () => null,
+    paletteSearch: async () => [],
+    planChange: async (_s, change) => planned(change.type, plannedRows(change)),
+    discardChange: async () => undefined,
+    applyChanges: async () => ({ batchId: 1, affected: 1, canUndo: true }),
+    undoBatch: async () => 1,
+    editSerialized: async () => "edited",
+    onLaunch: apiEvents.on("launch"),
+    runCommand: async () => undefined,
+    onPageCommand: apiEvents.on("page_command"),
+    onRemote: apiEvents.on("remote"),
+    onSessionHealth: apiEvents.on("session_health"),
+    onSettingsChanged: apiEvents.on("settings_changed"),
+    onOpenSettings: apiEvents.on("open_settings"),
+    onSettingsShown: apiEvents.on("settings_shown"),
+    remoteReply: async () => undefined,
+    getKeybindings: async () => ({}),
+    getUiState: async () => EMPTY_UI_STATE,
+    setUiState: async (_i, ui) => ui,
+    setKeybindings: async (b) => b,
+  });
 }

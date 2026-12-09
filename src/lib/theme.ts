@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { applyAppearance, applyTextSize, resolveScheme, useAppearance, type SchemePerMode } from "@burrow/ui";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import { SCHEMES, type SchemeId, type Settings } from "../api";
 
 /** Padding in px above and below a row's line, by row-padding step (1 to 4). */
@@ -19,7 +20,7 @@ function subscribeToSystemTheme(onChange: () => void) {
 
 const systemIsDark = () => darkQuery?.matches ?? false;
 
-export function useSystemDark(): boolean {
+function useSystemDark(): boolean {
   return useSyncExternalStore(subscribeToSystemTheme, systemIsDark);
 }
 
@@ -27,23 +28,38 @@ type SchemeSettings = Pick<Settings, "theme" | "lightScheme" | "darkScheme">;
 
 const DEFAULT_SCHEMES: SchemeSettings = { theme: "system", lightScheme: "ayu-light", darkScheme: "ayu-mirage" };
 
+type Scheme = (typeof SCHEMES)[number];
+
+/** A stored scheme id, or for an unknown one (a hand-edited or removed scheme) the first scheme of its side. */
+function knownScheme(id: string, dark: boolean): Scheme {
+  return SCHEMES.find((s) => s.id === id) ?? SCHEMES.find((s) => s.dark === dark) ?? SCHEMES[0];
+}
+
+/** DataBee's three scheme settings as Burrow's scheme per macOS mode: a fixed theme uses its side in both modes. */
+export function schemeChoice(settings: SchemeSettings | null): SchemePerMode {
+  const { theme, lightScheme, darkScheme } = settings ?? DEFAULT_SCHEMES;
+  const light = knownScheme(lightScheme, false).id;
+  const dark = knownScheme(darkScheme, true).id;
+  if (theme === "light") return { light, dark: light };
+  if (theme === "dark") return { light: dark, dark };
+  return { light, dark };
+}
+
 interface ResolvedScheme {
   id: SchemeId;
   dark: boolean;
 }
 
-/** The scheme that applies: the dark one when the theme (or, for `system`, the OS) is dark. */
-function resolveScheme(settings: SchemeSettings, systemDark: boolean): ResolvedScheme {
-  const dark = settings.theme === "system" ? systemDark : settings.theme === "dark";
-  const wanted = dark ? settings.darkScheme : settings.lightScheme;
-  const scheme = SCHEMES.find((s) => s.id === wanted) ?? SCHEMES.find((s) => s.dark === dark) ?? SCHEMES[0];
+/** The applied scheme, for code that can't read CSS tokens (CodeMirror's light/dark base). */
+export function useResolvedScheme(settings: SchemeSettings | null): ResolvedScheme {
+  const id = resolveScheme(schemeChoice(settings), useSystemDark());
+  const scheme = knownScheme(id, false);
   return { id: scheme.id, dark: scheme.dark };
 }
 
-/** The applied scheme, for code that can't read CSS tokens (CodeMirror's light/dark base). */
-export function useResolvedScheme(settings: SchemeSettings | null): ResolvedScheme {
-  const systemDark = useSystemDark();
-  return resolveScheme(settings ?? DEFAULT_SCHEMES, systemDark);
+/** Applies the default scheme for the macOS mode before settings load, so the first paint has colors. */
+export function applyInitialScheme() {
+  applyAppearance(schemeChoice(null));
 }
 
 /** A family name the user typed, quoted for CSS and put in front of the bundled stack. */
@@ -57,24 +73,26 @@ function setOrRemove(style: CSSStyleDeclaration, name: string, value: string | n
   else style.removeProperty(name);
 }
 
-/**
- * Applies appearance settings to <html> so CSS tokens pick them up. `accent` is the one in effect: the open
- * database's own (`selectEffectiveAccent`), else the setting.
- */
-export function applyAppearance(settings: Settings, systemDark = systemIsDark(), accent = settings.accent) {
-  const root = document.documentElement;
-  root.dataset.scheme = resolveScheme(settings, systemDark).id;
-  root.dataset.accent = accent;
-  root.style.setProperty("--pad", `${rowPaddingPx(settings.rowPadding)}px`);
-  root.style.setProperty("--ui-font-size", `${settings.uiFontSize}px`);
-  root.style.setProperty("--data-font-size", `${settings.dataFontSize}px`);
-  setOrRemove(root.style, "--font-ui", fontStack(settings.fontUi, "--font-ui-bundled"));
-  setOrRemove(root.style, "--font-mono", fontStack(settings.fontMono, "--font-mono-bundled"));
+/** Applies the row padding, text sizes and fonts to <html> so CSS tokens pick them up. */
+export function applyMetrics(settings: Settings) {
+  const { style } = document.documentElement;
+  style.setProperty("--pad", `${rowPaddingPx(settings.rowPadding)}px`);
+  applyTextSize({ ui: settings.uiFontSize, data: settings.dataFontSize });
+  setOrRemove(style, "--font-ui", fontStack(settings.fontUi, "--font-ui-bundled"));
+  setOrRemove(style, "--font-mono", fontStack(settings.fontMono, "--font-mono-bundled"));
 }
 
-/** Applies the default scheme for the OS appearance before settings load, so the first paint has colors. */
-export function applyInitialScheme() {
-  document.documentElement.dataset.scheme = resolveScheme(DEFAULT_SCHEMES, systemIsDark()).id;
+/**
+ * Keeps a window's look in step with the settings and macOS: scheme and accent through Burrow, then the
+ * metrics and the row height. `accent` is the one in effect (the open database's own), else the setting's.
+ */
+export function useSettingsLook(settings: Settings | null, accent: string | null = settings?.accent ?? null) {
+  useAppearance(schemeChoice(settings), accent ?? undefined);
+  useLayoutEffect(() => {
+    if (!settings) return;
+    applyMetrics(settings);
+    syncRowHeight();
+  }, [settings]);
 }
 
 // The virtualizer needs the row height in px; CSS owns it as `--row-h`.

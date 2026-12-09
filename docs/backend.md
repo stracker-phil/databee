@@ -192,7 +192,7 @@ the set and keeps the full text of its `longText` cells.
    map to `number` (`TS_RS_LARGE_INT` in `.cargo/config.toml`). Then add a wrapper to `api` in
    `src/api/index.ts`. A module's types export to its own folder (Stage: `src/stage/types.gen.ts`, wrapped in
    `src/stage/api.ts`); add a new generated file to the `git diff` in the `lint` script.
-4. Add a mock to `src/test/apiMock.ts`. TypeScript requires it, because the mock is typed as `typeof api`.
+4. Add a default to `src/test/apiMock.ts` (an event: its payload in `ApiEvents`). TypeScript requires it, because `mockApi` is typed as `typeof api`.
 
 ## Events to the page
 

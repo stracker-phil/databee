@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,12 +7,11 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 import { api } from "../../api";
 import { installCommands } from "../../commands";
 import { resetStore } from "../../state/store";
+import { apiEvents } from "../../test/apiMock";
 import { settings } from "../../test/settings";
 import { SettingsApp } from "./SettingsApp";
 
 const mocked = vi.mocked(api, true);
-
-const lastHandler = <T,>(on: { mock: { calls: unknown[][] } }) => on.mock.calls.at(-1)![0] as T;
 
 async function renderApp(query = "") {
   window.history.replaceState({}, "", `/${query}`);
@@ -48,14 +47,14 @@ describe("SettingsApp", () => {
 
     it("opens the row Rust names in open_settings", async () => {
       await renderApp();
-      act(() => lastHandler<(page: string) => void>(mocked.onOpenSettings)("display-null-label"));
+      apiEvents.emit("open_settings", "display-null-label");
       expect(screen.getByRole("heading", { name: "Display" })).toBeInTheDocument();
       expect(screen.getByLabelText("NULL label").closest("[data-anchor]")).toHaveClass("found");
     });
 
     it("switches page when Rust sends open_settings", async () => {
       await renderApp();
-      act(() => lastHandler<(page: string) => void>(mocked.onOpenSettings)("queries"));
+      apiEvents.emit("open_settings", "queries");
       expect(screen.getByRole("heading", { name: "Queries" })).toBeInTheDocument();
     });
 
@@ -71,7 +70,7 @@ describe("SettingsApp", () => {
       await renderApp("?page=display");
       expect(screen.getByLabelText("NULL label")).not.toHaveValue("∅");
       mocked.getSettings.mockResolvedValue(settings({ nullLabel: "∅" }));
-      act(() => lastHandler<() => void>(mocked.onSettingsChanged)());
+      apiEvents.emit("settings_changed", undefined);
       await waitFor(() => expect(screen.getByLabelText("NULL label")).toHaveValue("∅"));
     });
   });

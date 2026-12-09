@@ -1,3 +1,4 @@
+import { ranked } from "@burrow/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { PaletteHit, SavedEntry, TableInfo } from "../../api";
@@ -7,7 +8,6 @@ import { projectKey } from "../../state/slices/project";
 import { savedOriginText } from "../../state/slices/saved";
 import { selectActiveSession, selectActiveTab, useStore, type RecentNav } from "../../state/store";
 import { objectActionCommands } from "../object/actions";
-import { ranked } from "../../lib/rank";
 import { parsePrefix, score, searchesRows, type Prefix } from "./parse";
 import { useRowHits } from "./useRowHits";
 import { useSwitchItems } from "./useSwitchItems";

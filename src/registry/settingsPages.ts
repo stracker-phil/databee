@@ -1,9 +1,9 @@
 /** Settings pages by id and the search over their rows. Core and modules register their own; the Settings window and the Stage hook
  *  read them here. */
+import { ranked } from "@burrow/ui";
 import { useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import type { Settings } from "../api";
-import { ranked } from "../lib/rank";
 
 export interface SettingsPageProps {
   s: Settings;

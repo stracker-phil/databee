@@ -140,7 +140,7 @@ Derived design tokens in `src/styles/theme.css`, the same for every scheme:
 | `--row-h` | `20px + 2 × --pad` (the line grows with data sizes above 12.5px) | row height for CSS and the virtualizer |
 | `--grid-head-h` | `2 × --pad` + 1.3 × (data size + type size) + 1px | the height of a grid header with its type line (the tallest `.grid-head`), which Rows view grids are sized by |
 | `--row-gap`, `--row-inset`, `--focus-out` | 20px, 12px, 8px | document rows: the gap between columns, the inset at both ends, how far a focused value's outline reaches past its text; a pinned key cell covers the inset and half the gap |
-| `--ui-font-size`, `--data-font-size` | 13px, 12px | UI and data size; `applyAppearance` (`lib/theme.ts`) sets them from Settings |
+| `--ui-font-size`, `--data-font-size` | 13px, 12px | UI and data size; `applyMetrics` (`lib/theme.ts`) sets them from Settings through Burrow's `applyTextSize` |
 | `--fs-small`, `--fs-large` | 11.5 and 17px in rem; the 13px base is Burrow's `--fs-body` | see type |
 | `--font-ui`, `--font-mono` | Geist, JetBrains Mono | bundled defaults; Settings accepts any installed family |
 

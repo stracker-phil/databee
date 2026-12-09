@@ -8,6 +8,7 @@ import App from "./App";
 import { api, EMPTY_UI_STATE, type SessionInfo } from "./api";
 import { runCommand } from "./commands";
 import { resetStore, selectSidebarHidden, useStore } from "./state/store";
+import { apiEvents } from "./test/apiMock";
 import { connectedStore, queryTab, resultSet, session } from "./test/fixtures";
 
 const mocked = vi.mocked(api, true);
@@ -117,13 +118,12 @@ describe("App", () => {
     it("shows the warning when Rust reports the connection lost and removes it when it is back", async () => {
       render(<App />);
       await screen.findByText("wp_options");
-      const report = mocked.onSessionHealth.mock.calls.at(-1)![0];
 
-      act(() => report({ sessionId: "s1", health: down }));
+      apiEvents.emit("session_health", { sessionId: "s1", health: down });
       expect(await screen.findByRole("button", { name: "Retry" })).toBeInTheDocument();
       expect(await screen.findByText("Lost the connection to Shop")).toBeInTheDocument();
 
-      await act(async () => report({ sessionId: "s1", health: { state: "ok" } }));
+      apiEvents.emit("session_health", { sessionId: "s1", health: { state: "ok" } });
       expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
       expect(await screen.findByText("Reconnected to Shop")).toBeInTheDocument();
     });
@@ -235,10 +235,9 @@ describe("App", () => {
       it("remembers whether the Settings window is shown when Rust reports it", async () => {
         render(<App />);
         await screen.findByText("wp_options");
-        const report = mocked.onSettingsShown.mock.calls.at(-1)![0];
-        act(() => report(true));
+        apiEvents.emit("settings_shown", true);
         expect(useStore.getState().settingsWindow.shown).toBe(true);
-        act(() => report(false));
+        apiEvents.emit("settings_shown", false);
         expect(useStore.getState().settingsWindow.shown).toBe(false);
       });
 
@@ -246,8 +245,7 @@ describe("App", () => {
         render(<App />);
         await screen.findByText("wp_options");
         mocked.getSettings.mockResolvedValue({ ...useStore.getState().settings!, uiFontSize: 15 });
-        const changed = mocked.onSettingsChanged.mock.calls.at(-1)![0];
-        act(() => changed());
+        apiEvents.emit("settings_changed", undefined);
         await waitFor(() => expect(useStore.getState().settings?.uiFontSize).toBe(15));
       });
     });

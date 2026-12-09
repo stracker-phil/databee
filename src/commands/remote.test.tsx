@@ -4,19 +4,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import App from "../App";
-import { api, type RemoteEvent, type RemoteRequest } from "../api";
+import { api, type RemoteRequest } from "../api";
+import { apiEvents } from "../test/apiMock";
 import { connectedStore } from "../test/fixtures";
 import { objectDocument } from "../test/objectFixtures";
 
 const mocked = vi.mocked(api, true);
 
-/** Renders the app and returns a sender that delivers a request through the handler `onRemote` received. */
+/** Renders the app and returns a sender that delivers a request as Rust's `remote` event. */
 async function remote() {
   render(<App />);
   await screen.findByText("wp_options");
-  await waitFor(() => expect(mocked.onRemote).toHaveBeenCalled());
-  const handler = mocked.onRemote.mock.calls[0][0];
-  return (id: string, request: RemoteRequest) => handler({ id, request } satisfies RemoteEvent);
+  await waitFor(() => expect(apiEvents.listening("remote")).toBeGreaterThan(0));
+  return (id: string, request: RemoteRequest) => apiEvents.emit("remote", { id, request });
 }
 
 const selectedTab = () => screen.getByRole("tab", { selected: true });

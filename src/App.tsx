@@ -15,7 +15,7 @@ import { answerRemote } from "./commands/remote";
 import { PendingTray } from "./components/PendingTray";
 import { PeekOverlay } from "./components/value/Peek";
 import { useValueHover } from "./components/value/useValueHover";
-import { applyAppearance, syncRowHeight, useSystemDark } from "./lib/theme";
+import { useSettingsLook } from "./lib/theme";
 import { flushUiState, selectEffectiveAccent, selectSidebarHidden, useStore } from "./state/store";
 import "./styles/layers.css";
 import "./styles/fonts.css";
@@ -115,15 +115,8 @@ function Main() {
 export default function App() {
   const settings = useStore((s) => s.settings);
   const accent = useStore(selectEffectiveAccent);
-  const systemDark = useSystemDark();
   useBackendEvents();
-
-  useEffect(() => {
-    if (settings) {
-      applyAppearance(settings, systemDark, accent ?? settings.accent);
-      syncRowHeight();
-    }
-  }, [settings, systemDark, accent]);
+  useSettingsLook(settings, accent);
 
   return (
     <>

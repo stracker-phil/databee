@@ -1,11 +1,11 @@
+import { trackWindowFocus } from "@burrow/ui";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api";
 import { setOverrides } from "../../commands";
 import { SettingsWindow, type SettingsRequest } from "../../components/settings/SettingsWindow";
 import { Toasts } from "../../components/Toasts";
 import { TooltipHost } from "../../components/TooltipHost";
-import { applyAppearance, syncRowHeight, useSystemDark } from "../../lib/theme";
-import { trackWindowFocus } from "../../lib/windowFocus";
+import { useSettingsLook } from "../../lib/theme";
 import { useStore } from "../../state/store";
 import "../../styles/layers.css";
 import "../../styles/fonts.css";
@@ -69,23 +69,13 @@ function useWindowKeys() {
   }, []);
 }
 
-function useAppearance() {
-  const settings = useStore((s) => s.settings);
-  const systemDark = useSystemDark();
-  useEffect(() => {
-    if (!settings) return;
-    applyAppearance(settings, systemDark);
-    syncRowHeight();
-  }, [settings, systemDark]);
-}
-
 export function SettingsApp() {
   const [request, setRequest] = useState<SettingsRequest>(() => ({ id: initialPage() }));
   const open = useCallback((id: string) => setRequest({ id }), []);
   useSettings();
   useOpenSettings(open);
   useWindowKeys();
-  useAppearance();
+  useSettingsLook(useStore((s) => s.settings));
   useEffect(trackWindowFocus, []);
 
   return (

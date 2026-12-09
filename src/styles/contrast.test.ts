@@ -1,8 +1,9 @@
 /// <reference types="node" />
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { contrastRatio, hexToRgb, over } from "@burrow/ui";
 import { describe, expect, it } from "vitest";
-import { contrastRatio, hexToRgb, hexTokens, over, textMixAlpha } from "./contrast";
+import { hexTokens, textMixAlpha } from "./contrast";
 
 const stylesDir = resolve(process.cwd(), "src", "styles");
 const schemesDir = join(stylesDir, "schemes");
@@ -44,15 +45,6 @@ function failures(level: Level, min: number): string[] {
 }
 
 describe("contrast helpers", () => {
-  it("rates black on white 21:1 and a color on itself 1:1", () => {
-    expect(contrastRatio(hexToRgb("#000000"), hexToRgb("#ffffff"))).toBeCloseTo(21, 5);
-    expect(contrastRatio(hexToRgb("#336699"), hexToRgb("#336699"))).toBeCloseTo(1, 5);
-  });
-
-  it("blends a half-opaque color halfway toward the background", () => {
-    expect(over(hexToRgb("#ffffff"), 0.5, hexToRgb("#000000"))).toEqual([0.5, 0.5, 0.5]);
-  });
-
   it("reads a text level's share from a scheme's own --text-secondary-mix and --text-muted-mix", () => {
     const css = "/* --text-secondary-mix: 10%; */\n:root {\n  --text-secondary-mix: 68%;\n  --text-muted-mix: 52.5%;\n}";
     expect(textMixAlpha(css, "--text-secondary")).toBeCloseTo(0.68, 5);
