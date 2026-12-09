@@ -3,6 +3,7 @@ import { fail } from "../requests";
 import type { Slice } from "../store";
 import { blockedWhileLost } from "./health";
 import { findTab } from "./tabs";
+import { askConfirm } from "../../lib/questions";
 
 export interface QuerySlice {
   runQuery: (tabId: string, sql: string, confirmed?: boolean, fromOutside?: boolean) => Promise<void>;
@@ -38,14 +39,13 @@ export const querySlice: Slice<QuerySlice> = {
         const error = toAppError(e);
         if (error.kind === "confirmation_required") {
           get().updateQueryTab(tabId, { running: false });
-          set({
-            dialog: {
-              type: "confirm",
-              title: fromOutside ? "Run this query?" : "Run destructive statement?",
-              message: error.reason ?? error.message,
-              confirmLabel: "Run anyway",
-              onConfirm: () => void get().runQuery(tabId, sql, true, fromOutside),
-            },
+          void askConfirm({
+            title: fromOutside ? "Run this query?" : "Run destructive statement?",
+            text: error.reason ?? error.message,
+            action: "Run anyway",
+            defaultButton: "action",
+          }).then((confirmed) => {
+            if (confirmed) void get().runQuery(tabId, sql, true, fromOutside);
           });
         } else {
           get().updateQueryTab(tabId, { running: false, error });

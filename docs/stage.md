@@ -83,7 +83,8 @@ One verb, for example `act kind=click anchor=toolbar:settings`:
   `main.ui.sidebar` report whether the active tab shows a value column and whether the database sidebar is
   open (the sidebar toggles with the `view.sidebar` command). `state.object` is the active column's address
   and view, plus `column n of m` when the stack holds several (and `maximized` while one pane is maximized).
-- **Anchors** are `data-stage` attributes, with optional `-label`, `-role` and `-list`. Ids follow the data
+- **Anchors** are `data-stage` attributes, with optional `-label`, `-role` and `-list`; a shared component that
+  takes attributes only on its outer element names its buttons there, in order, with `data-stage-buttons`. Ids follow the data
   where rows have stable ids. The list below names anchor families, not every id; `describe`
   returns the live set with labels. `:a|b` stands for the ids `:a` and `:b`.
   - connect screen: `connect:form`, `connect:name|host|port|user|password|database|socket-path`,
@@ -100,8 +101,9 @@ One verb, for example `act kind=click anchor=toolbar:settings`:
     `structure:reference:<key>`, `structure:kind:<index or origin>:<scope>`, `structure:style:<id>`, each
     with `:switch` (where it can be switched) and `:<action>` buttons
   - query tabs: `editor`, `results`, `query:run|run-all|cancel|error|results-picker`
-  - dialogs: `dialog` (a plain modal), `<window>:sheet` (`palette:sheet`, `rule-form:sheet`),
-    `dialog:confirm|cancel`
+  - dialogs: `dialog` (a plain modal or a question), `<window>:sheet` (`palette:sheet`, `rule-form:sheet`),
+    `dialog:confirm|cancel` (in Burrow's question sheets named by the sheet's `data-stage-buttons`, see
+    `src/stage/anchors.ts`)
   - the pending changes tray: `tray`, `tray:apply|discard|undo`
   - object tabs: `object` (the panel), `object-header`, `object-actions` (the Actions button, only when the row has actions),
     `view-toggle` with `view-toggle:document` and `view-toggle:rows` (only in the active pane while several

@@ -83,7 +83,7 @@
 .object-summary .summary-pair { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- shortcut overview ---------- */
-.dialog.shortcuts { max-height: 80vh; }
+.sheet.shortcuts { max-height: 80vh; }
 .shortcuts section { display: flex; flex-direction: column; gap: 0.769rem; }
 .shortcuts section + section { border-top: 1px solid var(--hairline); padding-top: 0.923rem; }
 .shortcuts h3 { margin: 12px 0 4px; font-size: var(--fs-small); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }

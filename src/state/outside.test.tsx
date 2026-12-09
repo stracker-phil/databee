@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { shownToasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +9,7 @@ import { api, type SavedEntry } from "../api";
 import { Dialogs } from "../components/Dialogs";
 import { address, formatAddress } from "../lib/address";
 import { connectedStore } from "../test/fixtures";
+import { renderWithHosts } from "../test/render";
 import { activeObject } from "../test/objectFixtures";
 import { session } from "../test/session";
 import { useStore } from "./store";
@@ -57,11 +58,10 @@ describe("opening a saved query", () => {
 
   it("asks \"Run this query?\" when the server wants confirmation and runs it once confirmed", async () => {
     mocked.execute.mockRejectedValueOnce(confirmation);
-    render(<Dialogs />);
+    renderWithHosts(<Dialogs />);
     await act(() => useStore.getState().handleLaunchEvents([{ type: "open", address: queryAddress, connection: null }]));
 
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent("Run this query?");
+    const dialog = await screen.findByRole("alertdialog", { name: "Run this query?" });
     expect(dialog).toHaveTextContent("DELETE removes rows");
     await userEvent.click(within(dialog).getByRole("button", { name: "Run anyway" }));
 

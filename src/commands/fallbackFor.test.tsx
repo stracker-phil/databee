@@ -10,6 +10,7 @@ import { CommandPalette } from "../components/CommandPalette";
 import { Dialogs } from "../components/Dialogs";
 import { useStore } from "../state/store";
 import { connectedStore, pendingChange, queryTab } from "../test/fixtures";
+import { renderWithHosts } from "../test/render";
 import { installCommands } from "./index";
 
 const mocked = vi.mocked(api, true);
@@ -36,7 +37,7 @@ describe("a command that falls back to another command's key", () => {
     });
 
     it("saves the query of the active tab on ⌘S", async () => {
-      render(<Dialogs />);
+      renderWithHosts(<Dialogs />);
       await userEvent.keyboard("{Meta>}s{/Meta}");
       expect(await screen.findByRole("dialog", { name: "Save query as" })).toBeInTheDocument();
       await userEvent.keyboard("{Enter}");
@@ -64,7 +65,7 @@ describe("a command that falls back to another command's key", () => {
     });
 
     it("applies the changes on ⌘S instead of saving the query", async () => {
-      render(<Dialogs />);
+      renderWithHosts(<Dialogs />);
       await userEvent.keyboard("{Meta>}s{/Meta}");
       await waitFor(() => expect(mocked.applyChanges).toHaveBeenCalledWith("s1", [4]));
       expect(screen.queryByRole("dialog", { name: "Save query as" })).not.toBeInTheDocument();

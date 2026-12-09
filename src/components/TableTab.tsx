@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight, Columns3, Filter, Hash, Loader2, Plus, RefreshCw, TextSearch, X } from "lucide-react";
 import { api, type AppliedFilter, type BrowsePage, type FilterMode, type TableStructure } from "../api";
-import { useBindingLabel } from "@burrow/ui";
+import { SegmentedControl, useBindingLabel } from "@burrow/ui";
 import { commandItem, EVENTS } from "../commands";
 import { DEFAULT_ROW_LIMIT, singleKey } from "../lib/cells";
 import { pendingRowMarks } from "../lib/pendingMarks";
@@ -15,6 +15,8 @@ import { ResultsGrid } from "./ResultsGrid";
 import { StructureView } from "./structure/StructureView";
 import { TableChangesBar, TableCheckHint, useTableCheck } from "./TableCheck";
 import { ValueCounts, type ValueCountsTarget } from "./ValueCounts";
+
+const TABLE_VIEWS = ["data", "structure"] as const;
 
 /** Paging and sort; the filters live on the tab, which back and forward change. */
 interface Browse {
@@ -338,10 +340,14 @@ export function TableTab({ tab }: { tab: TableTabState }) {
         <strong>{tab.table}</strong>
         <span className="muted">{tab.database}</span>
         <div className="spacer" />
-        <div className="segmented" data-stage="table:view" data-stage-label="Data / Structure">
-          <button data-stage="table:data" aria-pressed={tab.view === "data"} onClick={() => updateTableTab(tab.id, { view: "data" })}>Data</button>
-          <button data-stage="table:structure" aria-pressed={tab.view === "structure"} onClick={() => updateTableTab(tab.id, { view: "structure" })}>Structure</button>
-        </div>
+        <SegmentedControl
+          label="View"
+          options={TABLE_VIEWS}
+          value={tab.view}
+          onChange={(view) => updateTableTab(tab.id, { view })}
+          attributes={{ "data-stage": "table:view", "data-stage-label": "Data / Structure" }}
+          optionAttributes={{ data: { "data-stage": "table:data" }, structure: { "data-stage": "table:structure" } }}
+        />
       </div>
       {tab.view === "data" ? <DataView key={`${tab.database}.${tab.table}`} tab={tab} /> : <StructureView key={`${tab.database}.${tab.table}`} tab={tab} />}
     </>

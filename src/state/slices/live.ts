@@ -9,6 +9,7 @@ import type { Slice, Store } from "../store";
 import { documentKey } from "./objects";
 import { withoutSession } from "./session";
 import type { Tab, TabOfKind } from "./tabs";
+import { askPrompt } from "../../lib/questions";
 
 /** A live object column; `id` is the Rust watch, null while it starts. */
 interface LiveWatch {
@@ -194,16 +195,12 @@ export const liveSlice: Slice<LiveSlice> = {
       takeSnapshot() {
         const target = selectChangeTarget(get());
         if (!target) return;
-        get().openDialog({
-          type: "prompt",
-          title: `Snapshot of ${target.title}`,
-          value: `snapshot ${clockTime(Date.now())}`,
-          onSubmit: (label) => {
-            void api
-              .snapshotTake(target.sessionId, target.address, label)
-              .then((info) => get().toast("success", `Snapshot ${info.label} taken`))
-              .catch((e) => fail(e, "Could not take the snapshot"));
-          },
+        void askPrompt({ title: `Snapshot of ${target.title}`, value: `snapshot ${clockTime(Date.now())}`, action: "Save" }).then((label) => {
+          if (!label) return;
+          void api
+            .snapshotTake(target.sessionId, target.address, label)
+            .then((info) => get().toast("success", `Snapshot ${info.label} taken`))
+            .catch((e) => fail(e, "Could not take the snapshot"));
         });
       },
 

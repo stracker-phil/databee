@@ -9,6 +9,7 @@ import { useAltPeek } from "./altPeek";
 import { openTarget, type ColumnPlace } from "./open";
 import { SummaryLine } from "./SummaryLine";
 import { Value } from "./Value";
+import { openQuestion } from "../../lib/questions";
 
 export interface PeekTarget {
   address: string;
@@ -64,7 +65,7 @@ function focusedTarget(): PeekTarget | null {
 
 const overlayOpen = () => {
   const s = useStore.getState();
-  return s.dialog !== null || s.paletteOpen;
+  return s.dialog !== null || s.paletteOpen || openQuestion() !== null;
 };
 
 /** The reference the ⌥ peek is on (`altPeek`), else the focused one; ↩ closes it until ⌥ is pressed again. */

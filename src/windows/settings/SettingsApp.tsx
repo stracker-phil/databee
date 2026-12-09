@@ -1,8 +1,7 @@
-import { MenuHost, Toasts, trackWindowFocus } from "@burrow/ui";
+import { ConfirmHost, MenuHost, Toasts, TooltipHost, trackWindowFocus } from "@burrow/ui";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api";
 import { SettingsWindow, type SettingsRequest } from "../../components/settings/SettingsWindow";
-import { TooltipHost } from "../../components/TooltipHost";
 import { useSettingsLook } from "../../lib/theme";
 import { useStore } from "../../state/store";
 import "../../styles/layers.css";
@@ -76,6 +75,7 @@ export function SettingsApp() {
   return (
     <>
       <SettingsWindow request={request} onOpen={open} />
+      <ConfirmHost />
       <MenuHost />
       <Toasts />
       <TooltipHost />

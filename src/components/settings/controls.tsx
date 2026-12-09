@@ -1,5 +1,6 @@
 /** Shared controls for settings pages: grouped cards and rows that apply their change right away. */
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { SegmentedControl, type DataAttributes } from "@burrow/ui";
 
 export const capitalize = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -89,15 +90,22 @@ type SegmentedButtonsProps<T extends string> = Staged & {
   onChange: (v: T) => void;
 };
 
+function stagedOptions<T extends string>(options: readonly T[], stage: string) {
+  const attributes: Partial<Record<T, DataAttributes>> = {};
+  for (const option of options) attributes[option] = { "data-stage": `${stage}:${option}`, "data-stage-list": stage };
+  return attributes;
+}
+
 export function SegmentedButtons<T extends string>({ label, options, value, onChange, stage }: SegmentedButtonsProps<T>) {
   return (
-    <div className="segmented" role="group" aria-label={label} data-stage={stage} data-stage-label={stage && label}>
-      {options.map((o) => (
-        <button key={o} type="button" aria-pressed={value === o} data-stage={stage && `${stage}:${o}`} data-stage-list={stage} onClick={() => onChange(o)}>
-          {capitalize(o)}
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      label={label}
+      options={options}
+      value={value}
+      onChange={onChange}
+      attributes={stage ? { "data-stage": stage, "data-stage-label": label } : undefined}
+      optionAttributes={stage ? stagedOptions(options, stage) : undefined}
+    />
   );
 }
 

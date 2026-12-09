@@ -5,41 +5,10 @@ import { DEFAULT_PIN_ROWS, pinChoice, pinOf, type PinChoice } from "../lib/pins"
 import { useStore } from "../state/store";
 import { Modal } from "./Modal";
 import { PopUpButton } from "./PopUpButton";
-import { ConfirmSheet } from "./ConfirmSheet";
 import { CONNECT_TITLE_ID, ConnectForm } from "./ConnectScreen";
 import { ActionSheet } from "./object/ActionSheet";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { SnapshotsDialog } from "./SnapshotsDialog";
-
-function ConfirmDialog(props: { title: string; message: string; confirmLabel: string; onConfirm: () => void }) {
-  const close = useStore((s) => s.closeDialog);
-  return <ConfirmSheet {...props} onClose={close} />;
-}
-
-function PromptDialog({ title, value, onSubmit }: { title: string; value: string; onSubmit: (v: string) => void }) {
-  const close = useStore((s) => s.closeDialog);
-  const [text, setText] = useState(value);
-  return (
-    <Modal onClose={close} labelledBy="prompt-title">
-      <form
-        className="form-contents"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!text.trim()) return;
-          close();
-          onSubmit(text.trim());
-        }}
-      >
-        <h2 id="prompt-title">{title}</h2>
-        <input className="input" autoFocus aria-label={title} value={text} onChange={(e) => setText(e.target.value)} />
-        <div className="actions">
-          <button data-stage="dialog:cancel" type="button" className="btn" onClick={close}>Cancel</button>
-          <button data-stage="dialog:confirm" type="submit" className="btn btn--primary" disabled={!text.trim()}>Save</button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
 
 const MAX_PIN_ROWS = 255;
 
@@ -222,10 +191,6 @@ export function Dialogs() {
   const close = useStore((s) => s.closeDialog);
   if (!dialog) return null;
   switch (dialog.type) {
-    case "confirm":
-      return <ConfirmDialog {...dialog} />;
-    case "prompt":
-      return <PromptDialog {...dialog} />;
     case "action":
       return <ActionSheet {...dialog} />;
     case "pin":

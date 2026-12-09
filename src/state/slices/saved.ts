@@ -5,6 +5,7 @@ import type { Slice, Store } from "../store";
 import { withoutSession } from "./session";
 import { projectKey } from "./project";
 import { findTab, type QueryTab, type SavedRef } from "./tabs";
+import { askPrompt } from "../../lib/questions";
 
 export interface SavedSlice {
   /** By `session/database`. */
@@ -94,7 +95,9 @@ export const savedSlice: Slice<SavedSlice> = {
         if (!database) return s.toast("info", "Choose a database first: saved queries belong to one");
         const ref = tab.saved;
         if (ref && !isPreset(ref.origin)) return void storeChange(tab, ref, ref.pin);
-        s.openDialog({ type: "prompt", title: "Save query as", value: tab.title, onSubmit: (title) => void storeNew(tab, database, title) });
+        void askPrompt({ title: "Save query as", value: tab.title, action: "Save" }).then((title) => {
+          if (title) void storeNew(tab, database, title);
+        });
       },
 
       pinQueryTab(tabId) {

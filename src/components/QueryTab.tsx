@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { EditorView } from "@codemirror/view";
 import { CheckCircle2, Copy, Loader2, Pin, Play, PlayCircle, Save, Square } from "lucide-react";
 import { api, toAppError, type Provenance, type ResultSet } from "../api";
-import { useBindingLabel } from "@burrow/ui";
+import { SegmentedControl, useBindingLabel } from "@burrow/ui";
 import { EVENTS } from "../commands";
 import { formatCount } from "../lib/format";
 import { pinLabel } from "../lib/pins";
@@ -218,13 +218,13 @@ export function QueryTab({ tab }: { tab: QueryTabState }) {
         <div className="spacer" />
         <SavedActions tab={tab} />
         {results.length > 1 && (
-          <div className="segmented" aria-label="Results" data-stage="query:results-picker">
-            {results.map((_, i) => (
-              <button key={i} aria-pressed={i === tab.activeResult} onClick={() => updateQueryTab(tab.id, { activeResult: i })}>
-                {i + 1}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="Results"
+            options={results.map((_, i) => String(i + 1))}
+            value={String(tab.activeResult + 1)}
+            onChange={(n) => updateQueryTab(tab.id, { activeResult: Number(n) - 1 })}
+            attributes={{ "data-stage": "query:results-picker" }}
+          />
         )}
       </div>
       <div className="results">

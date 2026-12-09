@@ -10,6 +10,7 @@ import { resetStore, useStore } from "../state/store";
 import { session, settings } from "../test/fixtures";
 import { ConnectScreen } from "./ConnectScreen";
 import { Dialogs } from "./Dialogs";
+import { renderWithHosts } from "../test/render";
 
 const mocked = vi.mocked(api, true);
 
@@ -114,25 +115,25 @@ describe("ConnectScreen", () => {
 
     it("asks first when it owns data, naming what goes with it", async () => {
       mocked.connectionFootprint.mockResolvedValueOnce({ projects: 1, snapshots: 3, recentObjects: 1 });
-      render(<ConnectScreen />);
+      renderWithHosts(<ConnectScreen />);
       await userEvent.click(await screen.findByRole("button", { name: `Remove ${session.identity}` }));
 
-      const sheet = await screen.findByRole("dialog");
+      const sheet = await screen.findByRole("alertdialog");
       expect(sheet).toHaveTextContent("Its project rules, 3 snapshots and 1 recent object go too.");
       expect(mocked.removeRecent).not.toHaveBeenCalled();
 
       await userEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
       expect(mocked.removeRecent).not.toHaveBeenCalled();
       expect(screen.getByRole("button", { name: "Connect to Shop" })).toBeInTheDocument();
     });
 
     it("removes it with its data once confirmed", async () => {
       mocked.connectionFootprint.mockResolvedValueOnce({ projects: 2, snapshots: 0, recentObjects: 0 });
-      render(<ConnectScreen />);
+      renderWithHosts(<ConnectScreen />);
       await userEvent.click(await screen.findByRole("button", { name: `Remove ${session.identity}` }));
 
-      const sheet = await screen.findByRole("dialog");
+      const sheet = await screen.findByRole("alertdialog");
       expect(sheet).toHaveTextContent("Its project rules for 2 databases go too.");
       await userEvent.click(within(sheet).getByRole("button", { name: "Remove" }));
 

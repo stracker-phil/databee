@@ -53,7 +53,7 @@ Layout:
 - With sessions, it shows `AppShell` (`Toolbar`, `Workspace`, `PendingTray`, `StatusBar`, `PeekOverlay`;
   `useValueHover` listens on it).
 - `Dialogs`, `CommandPalette`, `MenuHost` and `Toasts` always render on top.
-- `TooltipHost` (`components/TooltipHost.tsx`) renders the window's one tooltip; the Settings window mounts
+- Burrow's `TooltipHost` renders the window's one tooltip; the Settings window mounts
   its own. It shows every `data-tooltip` (components write it instead of `title`), takes a stray `title` over and appends a `data-command` control's binding ([docs/ux.md → Tooltips](ux.md#tooltips)).
 
 ```
@@ -175,10 +175,11 @@ Conventions:
 - Formatting (`lib/format.ts`): `formatCount` for every count shown in full (`12,345`), `compactCount`
   for tight spots (`1.2k`, `3.4M`), `relativeTime(isoOrUnixSeconds)` for past and future times
   ("2 h ago", "in 3 d").
-- Overlays: `Modal` portals into `document.body` (so no scroll box's stacking context or type reaches it) and
-  draws one of three `variant`s: `sheet` (default; `.dialog.sheet`, the padded form or message), `panel`
-  (`.dialog.panel`, the overlay surface laid out by its content: the palette, rule sheets, Settings) or `bare`
-  (the connect dialog, whose `.connect-card` is its own surface). It traps Tab inside the sheet, focuses the first control unless a child has `autoFocus`,
+- Overlays: `Modal` (`Modal.tsx`) wraps Burrow's `Modal`, adding Stage's anchor in its `attributes` (`dialog`, or
+  `<window>:sheet` with `data-stage-window` for `stageWindow`). Burrow's sheet portals into `document.body` (so no
+  scroll box's stacking context or type reaches it) and draws one of three `variant`s: `sheet` (default; `.sheet`,
+  the padded form or message), `panel` (`.sheet--panel`, the overlay surface laid out by its content: the palette,
+  rule sheets) or `bare` (the connect dialog, whose `.connect-card` is its own surface). It traps Tab inside the sheet, focuses the first control unless a child has `autoFocus`,
   and returns focus to the opener on close unless the closing action focused something else. It handles
   Escape in the capture phase and stops it there, so only the sheet closes (keys inside `[data-recording]` or an open menu
   pass through). It registers as a sheet with `@burrow/ui`'s overlay registry (`useOverlay`), and only the topmost
@@ -198,6 +199,12 @@ Conventions:
   toolbar's text-only names, and `data-stage`/`data-stage-label` passed through. It stays DataBee's rather than
   Burrow's `PopUpButton` for `plain` (Burrow gap U3). Hidden sizer spans drawing every label as generated content
   keep its width at the widest choice.
+- Questions: `askConfirm` and `askPrompt` (`lib/questions.ts`) are Burrow's `confirm()` and `prompt()` (shown by the
+  `ConfirmHost` and `PromptHost` in `App.tsx`; Settings has a `ConfirmHost`) with Stage's attributes on the sheet:
+  `dialog`, `data-stage-dialog` (`confirm` or `prompt`, read by `openQuestion()` for Stage's `dialog` state and
+  the ⌥ peek) and `data-stage-buttons`, which names its Cancel and action buttons `dialog:cancel` and
+  `dialog:confirm`. They ask before a destructive query runs, before a recent connection that owns data goes,
+  and before a shortcut moves; and for a saved query's name, a snapshot's label and the key to compare with.
 - Writes: `queueChange` asks Rust to plan a row edit (`planChange`), keeps the returned plan with the table it
   writes (`target`) and resolves to its id (null when refused); `queueActionPreview(sessionId, id)` queues the plan of a rule action's preview (`queueActionPreview`); `applyChanges` sends the active session's plan ids, `undoLast` the newest batch id
   (`undoBatch`); `discardChange` / `discardAll` drop plans in Rust too. The page never sends SQL to write.
@@ -348,12 +355,12 @@ sending its keys to a rendered `<App/>`.
 | Area | Components |
 |---|---|
 | Shell | `Toolbar` (with `ConnectionHealth`, see [Connection health](#connection-health)), `StatusBar`, `PendingTray`, `Splitter` (resizable panes, persisted per connection; the column stack's pane dividers; also `usePaneSize`, the SQL editor's height and the value column's width, both persisted), `useWindowSize.ts` (`useWindowSize`, the window size for the SQL editor's maximum height and the value column's width), `ErrorBoundary`, `Field` (`InsetField`: the macOS field frame with icon and key cap; `KeyCap`), `LongList` (see [Rendering](#rendering)) |
-| Connect | `ConnectScreen` / `ConnectForm`: TCP or socket, recent connections; removing one that owns projects, snapshots or recent objects asks first in a `ConfirmSheet` stacked over the form (`api.connectionFootprint` names what goes) |
+| Connect | `ConnectScreen` / `ConnectForm`: TCP or socket, recent connections; removing one that owns projects, snapshots or recent objects asks first (`askConfirm`, stacked over the form; `api.connectionFootprint` names what goes) |
 | Database workspace | `Sidebar` (tables tree with filter and arrow-key navigation over a roving `tabIndex`, history reloaded on `historyVersion`; table rows of the current database carry `data-table` and take `lit`; a cut-off name shows whole on hover through `OverflowReveal.tsx` `useOverflowReveal(rowSelector, labelSelector)`, a portaled overlay over the row in its font, color, opaque background (from the label on), box shadow and outline), `Tabs`, `tabViews.tsx` (`TAB_VIEWS`; a table or query tab inside `WithValueColumn`, which adds its value column on the right, behind a `Splitter`, without moving the tab in the tree), `QueryTab`, `QueryEditor` (CodeMirror, MySQL dialect, schema completion), `ResultsGrid` (virtualized, resizable, sortable, keyboard navigation, copy as TSV/JSON, inline edit, a column header menu from `columnMenu`; `grid/`: `useColumnSizing` (measured, saved and dragged widths, auto-fit), `useCellEditing` (the inline editor, full text of `longText` cells) and the pure `cellMenu` (the cell context menu); its other hooks and `fitWidth` in `gridHooks.ts`), `ValueCounts` (the value counts popover, see [Value counts](#value-counts)), `TableTab` (paged browse, smart or SQL filter, column filter chip; the Structure view in `structure/`, see [Structure view](#structure-view)), `ErrorPanel` (query and load errors), `ValueTree` (PHP/JSON decode) |
 | Values | `value/Value.tsx` (`Value`: one stored value drawn by its kind), `value/useValueHover.ts` (the status bar's hover listener), `value/useOpenValue.tsx` and `value/open.ts` (what a click or Enter on a value opens, `ColumnContext`), `value/ValueColumnView.tsx` (a value column), `value/Peek.tsx` (`PeekOverlay`), `value/altPeek.ts` (`useAltPeek`: whether ⌥ is held alone and the element it peeks, by the ⌥ peek rule in [ux.md](ux.md): `[data-db-change]` first, else `[data-peek]` or `[data-ref]`; one shared set of window listeners, so one peek at a time), see [Values](#values) |
 | Objects | `object/`: `ObjectPanel` (the stack, pane dividers), `Trail`, `PaneMaximize` (`PaneContext`), `useWidth`, `ObjectColumnView`, `ObjectHeader`, `DocumentView`, `RowsView`, `GroupHeader`, `groups`, `fields`, `actions` (`actionMenu`, `objectActionCommands`), `ChangeList`, `CompareView`, `WideTable` (a row table that scrolls sideways in its own box; `pinned` keeps a primary-key first column in view; used by `groups` and `ChangeList`), `useDocument`, `useViewScroll`, `useCollapsedGroups`, see [Object tabs](#object-tabs) and [Column stack](#column-stack) |
 | Project | `project/`: `ProjectPanel`, `ProjectHeader`, `Overview`, `TableSection`, `ReferenceLines`, `RuleSections`, `ReferenceForm`, `KindStyleForms`, `coverage`, `formParts`, see [Project tabs](#project-tabs) |
-| Overlays | `Modal`, `Dialogs` (the insert dialog sets each column to a value, NULL or its default; default leaves it out of the INSERT; the pin dialog picks Not pinned, Count, Value or Rows with a row count), `SettingsWindow` (in its own window, see [Settings pages](#settings-pages)), `ShortcutsDialog` (`?`: the bound commands of the scopes active when it opened, most specific first, from the registry), `CommandPalette` (with `palette/`: `parse`, `usePaletteItems`, `useRowHits`, `useSwitchItems`, `PaletteList`), `ContextMenu` (`showContextMenu`), `PopUpButton`, `SnapshotsDialog`, `TooltipHost` (one per window: every `title` as a styled tooltip, cut-off text in full, a `data-command` control's live binding appended; `styles/tooltip.css`) |
+| Overlays | `Modal`, `Dialogs` (the insert dialog sets each column to a value, NULL or its default; default leaves it out of the INSERT; the pin dialog picks Not pinned, Count, Value or Rows with a row count), `SettingsWindow` (in its own window, see [Settings pages](#settings-pages)), `ShortcutsDialog` (`?`: the bound commands of the scopes active when it opened, most specific first, from the registry), `CommandPalette` (with `palette/`: `parse`, `usePaletteItems`, `useRowHits`, `useSwitchItems`, `PaletteList`), `ContextMenu` (`showContextMenu`), `PopUpButton`, `SnapshotsDialog` |
 | Readout | `readout/Readout.tsx` (the sections: `Section.tsx`, `StatusHeader.tsx`, `Anomalies.tsx`, `WatchedSection.tsx`, `CreatedSection.tsx`, `PinnedSection.tsx`, `RecentSection.tsx`; loading: `useReadout.ts`), see [Readout](#readout) |
 
 ### Saved queries
@@ -432,7 +439,7 @@ settingsGroups()             // the page list under its group headings
   choices, so a registered page is reachable from Stage without further code. Stage opens and closes the
   window but reaches no anchor inside it.
 - `components/settings/`: `controls.tsx` (`Group`, `Row`, `Switch`, `Segmented`, `TextField`,
-  `NumberField`), `ShortcutsPage.tsx` (grouped by scope; a taken key opens the Reassign sheet; `shortcutRows`
+  `NumberField`), `ShortcutsPage.tsx` (grouped by scope; a taken key asks first through `askConfirm` with Burrow's `reassignQuestion`; `shortcutRows`
   for the search), `SystemPages.tsx` (Status: the log level, then the groups of Burrow `StatusRow`s that `api.appStatus` reports, Rust's `diagnostics::app_status`; About),
   `pages.tsx` (`registerCoreSettingsPages()`: Appearance, Shortcuts, Queries, Display, Connections, Status,
   About). Numeric bounds come from `SETTINGS_LIMITS` / `TEXT_SIZES`, the log levels from `LOG_LEVELS`.
@@ -1202,7 +1209,7 @@ is `.command-palette`, since Burrow's `.palette` is its full-window overlay.
 `settings-window.css`, `menus.css` (the mono menu's size, pop-up buttons, the toast stack's place, keyframes), `values.css` (value tree, values), `object.css`
 (column stack, trail, value counts, peek, summary line, shortcut overview, object view), `project.css`,
 `readout.css`, `utilities.css`, `editing.css`, `palette.css` (palette, shortcuts settings) and `live.css` (live
-mode, table icons, live check, connection health), with `motion.css` (the duration tokens) first and `tooltip.css` (the `TooltipHost` bubble) last; each is sectioned with `/* ---------- name ---------- */`
+mode, table icons, live check, connection health), with `motion.css` (the duration tokens) first and `tooltip.css` (DataBee's type on Burrow's tooltip) last; each is sectioned with `/* ---------- name ---------- */`
 comments. The Settings window adds `styles/settings.css` after `app.css`. There
 are no CSS modules. Icons come from `lucide-react`. Token names, values and roles are in
 [ux.md](ux.md#color-schemes-and-tokens).

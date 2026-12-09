@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
@@ -8,14 +8,10 @@ import { Modal } from "../components/Modal";
 import { useStore } from "../state/store";
 import { connectedStore, queryTab, tableTab } from "../test/fixtures";
 import { objectDocument } from "../test/objectFixtures";
+import { renderWithHosts } from "../test/render";
 import { installCommands, runMenuCommand } from "./index";
 
 const mocked = vi.mocked(api, true);
-
-const dialogTitle = () => {
-  const dialog = useStore.getState().dialog;
-  return dialog?.type === "prompt" ? dialog.title : null;
-};
 
 describe("runMenuCommand", () => {
   beforeEach(() => {
@@ -25,15 +21,17 @@ describe("runMenuCommand", () => {
     installCommands();
   });
 
-  it("runs the query variant of a shared item while a saved query tab is active", () => {
+  it("runs the query variant of a shared item while a saved query tab is active", async () => {
+    renderWithHosts(<></>);
     expect(runMenuCommand("object.snapshot")).toBe(true);
-    expect(dialogTitle()).toBe("Snapshot of Query 1");
+    expect(await screen.findByRole("dialog", { name: "Snapshot of Query 1" })).toBeInTheDocument();
   });
 
   it("runs the object variant of a shared item while an object tab is active", async () => {
+    renderWithHosts(<></>);
     await act(() => useStore.getState().handleLaunchEvents([{ type: "open", address: "databee://shop/db/wp_wc_orders/4711", connection: null }]));
     expect(runMenuCommand("object.snapshot")).toBe(true);
-    expect(dialogTitle()).toBe("Snapshot of wp_wc_orders #4711");
+    expect(await screen.findByRole("dialog", { name: "Snapshot of wp_wc_orders #4711" })).toBeInTheDocument();
   });
 
   it("runs a command by its own id", () => {

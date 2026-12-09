@@ -2,6 +2,7 @@ import { formatAddress } from "../lib/address";
 import { objectColumnAt } from "../lib/columns";
 import { selectActiveTab, selectCanDismissMarks, selectChangeTarget, useStore } from "../state/store";
 import type { Handler } from "./catalog";
+import { askPrompt } from "../lib/questions";
 
 const targetIs = (kind: "object" | "query") => () => selectChangeTarget(useStore.getState())?.kind === kind;
 const canDismiss = () => selectCanDismissMarks(useStore.getState());
@@ -13,11 +14,8 @@ function compareWith() {
   const column = tab?.kind === "object" ? objectColumnAt(tab.columns, tab.active) : null;
   const target = column?.address.target;
   if (!column || target?.kind !== "row") return;
-  s.openDialog({
-    type: "prompt",
-    title: `Compare ${target.table} #${target.key} with key`,
-    value: "",
-    onSubmit: (key) => void useStore.getState().openAddress(formatAddress({ ...column.address, view: null, compare: key })),
+  void askPrompt({ title: `Compare ${target.table} #${target.key} with key`, action: "Compare" }).then((key) => {
+    if (key) void useStore.getState().openAddress(formatAddress({ ...column.address, view: null, compare: key }));
   });
 }
 

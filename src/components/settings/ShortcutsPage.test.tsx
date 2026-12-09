@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +8,7 @@ import { api } from "../../api";
 import { installCommands } from "../../commands";
 import { useStore } from "../../state/store";
 import { connectedStore } from "../../test/fixtures";
+import { renderWithHosts } from "../../test/render";
 import { ShortcutsPage } from "./ShortcutsPage";
 
 const mocked = vi.mocked(api, true);
@@ -27,7 +28,7 @@ describe("ShortcutsPage", () => {
     connectedStore();
     useStore.setState({ keybindings: {} });
     installCommands();
-    render(<ShortcutsPage />);
+    renderWithHosts(<ShortcutsPage />);
   });
 
   describe("grouping", () => {
@@ -102,8 +103,8 @@ describe("ShortcutsPage", () => {
 
     it("asks before taking the key, naming the command that has it", async () => {
       await takeZoomInKey();
-      const dialog = screen.getByRole("dialog");
-      expect(within(dialog).getByRole("heading", { name: "⌘K is used by “Command palette”" })).toBeInTheDocument();
+      const dialog = await screen.findByRole("alertdialog", { name: "⌘K is used by “Command palette”" });
+      expect(dialog).toHaveTextContent("Reassign it to “Zoom in”? “Command palette” will have no shortcut.");
       expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
       expect(within(dialog).getByRole("button", { name: "Reassign" })).toBeInTheDocument();
       expect(mocked.setKeybindings).not.toHaveBeenCalled();
@@ -111,8 +112,8 @@ describe("ShortcutsPage", () => {
 
     it("saves nothing on Cancel and keeps both shortcuts", async () => {
       await takeZoomInKey();
-      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
       expect(mocked.setKeybindings).not.toHaveBeenCalled();
       expect(field("Command palette")).toHaveTextContent("⌘K");
       expect(field("Zoom in")).toHaveTextContent("⌘=");
@@ -120,9 +121,9 @@ describe("ShortcutsPage", () => {
 
     it("saves the new key and unbinds the other command in one save on Reassign", async () => {
       await takeZoomInKey();
-      await userEvent.click(screen.getByRole("button", { name: "Reassign" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Reassign" }));
       expect(mocked.setKeybindings.mock.calls).toEqual([[{ "palette.open": null, "view.zoomIn": "Mod+K" }]]);
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
       expect(field("Zoom in")).toHaveTextContent("⌘K");
       expect(field("Command palette")).toHaveTextContent("unbound");
       expect(useStore.getState().keybindings).toEqual({ "palette.open": null, "view.zoomIn": "Mod+K" });

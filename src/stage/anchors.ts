@@ -1,7 +1,8 @@
 /**
  * The anchors Stage sees: elements marked `data-stage="<id>"`, with `data-stage-label`,
  * `data-stage-role`, `data-stage-list`, and `data-stage-window` on a sheet (settings, palette) that
- * Stage sees as a window of its own.
+ * Stage sees as a window of its own. A shared component that takes attributes only on its outer element
+ * (Burrow's question sheets) names its buttons there instead: `data-stage-buttons="<id> <id>…"`, in their order.
  */
 import { isInView, visiblePart } from "./rect";
 import type { PageAnchor, StageRect, StageWindow } from "./types";
@@ -104,13 +105,23 @@ export function clipsOf(element: Element): StageRect[] {
   return clips;
 }
 
+/** Every marked element with its id, in document order; the buttons a `data-stage-buttons` names follow it. */
+function* marked(root: Document | HTMLElement): Generator<[string, HTMLElement]> {
+  for (const element of root.querySelectorAll<HTMLElement>("[data-stage], [data-stage-buttons]")) {
+    const id = element.dataset.stage?.trim();
+    if (id) yield [id, element];
+    const names = element.dataset.stageButtons?.trim().split(/\s+/) ?? [];
+    const buttons = element.querySelectorAll<HTMLElement>("button");
+    for (const [index, name] of names.entries()) if (name && buttons[index]) yield [name, buttons[index]];
+  }
+}
+
 /** Every marked element with a size, the first one per id. */
 export function collectAnchors(root: Document | HTMLElement = document): PageAnchor[] {
   const seen = new Set<string>();
   const anchors: PageAnchor[] = [];
-  for (const element of root.querySelectorAll<HTMLElement>("[data-stage]")) {
-    const id = element.dataset.stage?.trim();
-    if (!id || seen.has(id)) continue;
+  for (const [id, element] of marked(root)) {
+    if (seen.has(id)) continue;
     const rect = rectOf(element);
     if (!hasSize(rect)) continue;
     seen.add(id);
@@ -130,8 +141,8 @@ export function collectAnchors(root: Document | HTMLElement = document): PageAnc
 
 /** The first element marked with `id` that has a size. */
 export function findAnchor(id: string): HTMLElement | null {
-  for (const element of document.querySelectorAll<HTMLElement>(`[data-stage="${CSS.escape(id)}"]`)) {
-    if (hasSize(rectOf(element))) return element;
+  for (const [name, element] of marked(document)) {
+    if (name === id && hasSize(rectOf(element))) return element;
   }
   return null;
 }

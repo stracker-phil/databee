@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import { X } from "lucide-react";
 import type { Address, Document } from "../../api";
-import { useBindingLabel } from "@burrow/ui";
+import { SegmentedControl, useBindingLabel } from "@burrow/ui";
 import { paneMenu } from "../../commands";
 import { formatAddress } from "../../lib/address";
 import { objectTitle, type ObjectView } from "../../lib/document";
@@ -31,25 +31,30 @@ interface Props {
 export const QuietPaneContext = createContext(false);
 
 const VIEW_LABELS: Record<ObjectView, string> = { document: "Document", rows: "Rows" };
+const OBJECT_VIEWS: readonly ObjectView[] = ["document", "rows"];
+
+const withKeys = (label: string, keys: string) => (
+  <>
+    {label}
+    <span aria-hidden="true">
+      <KeyCap keys={keys} />
+    </span>
+  </>
+);
 
 function ViewToggle({ current, onChange }: Props["view"]) {
   const documentKeys = useBindingLabel("object.viewDocument");
   const rowsKeys = useBindingLabel("object.viewRows");
   return (
-    <div className="segmented" role="group" aria-label="View" data-stage="view-toggle" data-stage-label="Document / Rows">
-      <button data-stage="view-toggle:document" aria-pressed={current === "document"} onClick={() => onChange("document")}>
-        {VIEW_LABELS.document}
-        <span aria-hidden="true">
-          <KeyCap keys={documentKeys} />
-        </span>
-      </button>
-      <button data-stage="view-toggle:rows" aria-pressed={current === "rows"} onClick={() => onChange("rows")}>
-        {VIEW_LABELS.rows}
-        <span aria-hidden="true">
-          <KeyCap keys={rowsKeys} />
-        </span>
-      </button>
-    </div>
+    <SegmentedControl
+      label="View"
+      options={OBJECT_VIEWS}
+      value={current}
+      onChange={onChange}
+      labels={{ document: withKeys(VIEW_LABELS.document, documentKeys), rows: withKeys(VIEW_LABELS.rows, rowsKeys) }}
+      attributes={{ "data-stage": "view-toggle", "data-stage-label": "Document / Rows" }}
+      optionAttributes={{ document: { "data-stage": "view-toggle:document" }, rows: { "data-stage": "view-toggle:rows" } }}
+    />
   );
 }
 

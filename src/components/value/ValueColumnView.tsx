@@ -10,6 +10,9 @@ import { fail, useStore } from "../../state/store";
 import { ValueTree } from "../ValueTree";
 import { PaneMaximize } from "../object/PaneMaximize";
 import { useDecoded } from "./useDecoded";
+import { SegmentedControl } from "@burrow/ui";
+
+const SHOW_AS = ["tree", "raw"] as const;
 
 /** The row a value column's edits go to: its provenance row, when a single-column key names it. */
 interface EditTarget {
@@ -82,10 +85,14 @@ export function ValueColumnView({ column, place, onClose }: Props) {
         {source && <span className="key">{source.row.map((p) => p.value).join(", ")}</span>}
         <span className="spacer" />
         {decoded?.root && !gone && (
-          <div className="segmented" role="group" aria-label="Show as">
-            <button data-stage="value-column:tree" aria-pressed={!showRaw} onClick={() => setShowRaw(false)}>{decoded.format === "php" ? "PHP" : "JSON"}</button>
-            <button data-stage="value-column:raw" aria-pressed={showRaw} onClick={() => setShowRaw(true)}>Raw</button>
-          </div>
+          <SegmentedControl
+            label="Show as"
+            options={SHOW_AS}
+            value={showRaw ? "raw" : "tree"}
+            onChange={(shown) => setShowRaw(shown === "raw")}
+            labels={{ tree: decoded.format === "php" ? "PHP" : "JSON" }}
+            optionAttributes={{ tree: { "data-stage": "value-column:tree" }, raw: { "data-stage": "value-column:raw" } }}
+          />
         )}
         <button className="icon-btn" aria-label="Copy value" data-stage="value-column:copy" disabled={!!gone} onClick={() => void copyText(column.text, "value")}>
           <Copy size="1rem" />

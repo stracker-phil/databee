@@ -342,7 +342,7 @@ text only, no frame or chevron.
 
 ## Tooltips
 
-`components/TooltipHost.tsx` (`TooltipHost`), mounted once per window (main and Settings), replaces the native
+Burrow's `TooltipHost`, mounted once per window (main and Settings), replaces the native
 tooltip. Components write the text as `data-tooltip` (an icon-only control keeps its `aria-label`); any
 `title` left (a library's, a stray one) is taken over as `data-tooltip` when the pointer reaches it, so the
 native tooltip never shows. It draws one bubble (`.tooltip` in `styles/tooltip.css`: `--tooltip-bg`,

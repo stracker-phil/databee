@@ -12,6 +12,9 @@ import { ReferenceForm } from "./ReferenceForm";
 import { groupName, TableSection } from "./TableSection";
 import type { ProjectContext } from "./context";
 import { useAutoCoverage } from "./coverage";
+import { SegmentedControl } from "@burrow/ui";
+
+const PROJECT_SECTIONS: readonly ProjectSection[] = ["overview", "rules"];
 
 function useProjectRules(sessionId: string, database: string) {
   const entry = useStore((s) => s.projectRules[projectKey(sessionId, database)]);
@@ -75,14 +78,15 @@ export function ProjectPanel({ tab }: { tab: ProjectTab }) {
   return (
     <div className="project scroller" data-stage="project" data-stage-label={`project · ${tab.database}`}>
       <ProjectHeader ctx={ctx}>
-        <div className="segmented" role="group" aria-label="Project section" data-stage="project:section" data-stage-label="Overview / All rules">
-          <button data-stage="project:overview" aria-pressed={section === "overview"} onClick={() => show("overview")}>
-            Overview
-          </button>
-          <button data-stage="project:rules" aria-pressed={section === "rules"} onClick={() => show("rules")}>
-            All rules
-          </button>
-        </div>
+        <SegmentedControl
+          label="Project section"
+          options={PROJECT_SECTIONS}
+          value={section}
+          onChange={show}
+          labels={{ rules: "All rules" }}
+          attributes={{ "data-stage": "project:section", "data-stage-label": "Overview / All rules" }}
+          optionAttributes={{ overview: { "data-stage": "project:overview" }, rules: { "data-stage": "project:rules" } }}
+        />
       </ProjectHeader>
       {section === "overview" ? <Overview ctx={ctx} onAllRules={() => show("rules")} /> : <Tables ctx={ctx} />}
       <FormSheet tab={tab} ctx={ctx} />

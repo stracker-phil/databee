@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { Keybindings } from "../../api";
-import { bindingOf, chordLabel, chordOfEvent, formatBinding, type PageCommand } from "@burrow/ui";
+import { bindingOf, chordLabel, chordOfEvent, formatBinding, reassignQuestion, type PageCommand } from "@burrow/ui";
 import { menuItemOf } from "../../commands/catalog";
 import {
   defaultBinding, groupedCommands, holderOf, shortcutGroupAnchor, shortcutGroupTitle, shortcutRowAnchor, withBinding,
 } from "../../commands/shortcuts";
 import { useStore } from "../../state/store";
-import { Modal } from "../Modal";
+import { askConfirm } from "../../lib/questions";
 import { Group, Row } from "./controls";
 
 function ShortcutField({ value, onChange }: { value: string | null; onChange: (binding: string | null) => void }) {
@@ -54,23 +54,6 @@ interface Takeover {
   binding: string;
 }
 
-/** Asks before a key moves from the command that has it; Cancel and Esc keep both as they are. */
-function ReassignSheet({ takeover, onReassign, onCancel }: { takeover: Takeover; onReassign: () => void; onCancel: () => void }) {
-  const key = chordLabel(takeover.binding);
-  return (
-    <Modal onClose={onCancel} labelledBy="reassign-title">
-      <h2 id="reassign-title">{key} is used by “{takeover.holder.title}”</h2>
-      <p className="muted" style={{ margin: 0 }}>
-        Give it to “{takeover.command.title}” instead? “{takeover.holder.title}” is left without a shortcut.
-      </p>
-      <div className="actions">
-        <button type="button" className="btn" onClick={onCancel}>Cancel</button>
-        <button type="button" className="btn btn--primary" autoFocus onClick={onReassign}>Reassign</button>
-      </div>
-    </Modal>
-  );
-}
-
 function ShortcutRow({ command, bindings, onAssign }: { command: PageCommand; bindings: Keybindings; onAssign: (command: PageCommand, binding: string | null) => void }) {
   const current = bindingOf(command.id, bindings);
   const changed = current !== defaultBinding(command.id);
@@ -94,18 +77,15 @@ function ShortcutRow({ command, bindings, onAssign }: { command: PageCommand; bi
 export function ShortcutsPage() {
   const bindings = useStore((s) => s.keybindings);
   const save = useStore((s) => s.saveKeybindings);
-  const [takeover, setTakeover] = useState<Takeover | null>(null);
-
   const assign = (command: PageCommand, binding: string | null) => {
     const holder = binding ? holderOf(bindings, command.id, binding) : undefined;
-    if (binding && holder) {
-      setTakeover({ command, holder, binding });
-      return;
-    }
+    if (binding && holder) return void reassign({ command, holder, binding });
     void save(withBinding(bindings, command.id, binding));
   };
-  const reassign = ({ command, holder, binding }: Takeover) => {
-    setTakeover(null);
+  /** Asks before a key moves from the command that has it; Cancel and Esc keep both as they are. */
+  const reassign = async ({ command, holder, binding }: Takeover) => {
+    const question = reassignQuestion({ binding, command: command.title, holders: [holder.title] });
+    if (!(await askConfirm({ ...question, safe: true, defaultButton: "action" }))) return;
     void save(withBinding(withBinding(bindings, holder.id, null), command.id, binding));
   };
 
@@ -118,7 +98,6 @@ export function ShortcutsPage() {
           ))}
         </Group>
       ))}
-      {takeover && <ReassignSheet takeover={takeover} onReassign={() => reassign(takeover)} onCancel={() => setTakeover(null)} />}
     </>
   );
 }

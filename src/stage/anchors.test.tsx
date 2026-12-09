@@ -1,6 +1,9 @@
-import { render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clipsOf, collectAnchors } from "./anchors";
+import { askConfirm } from "../lib/questions";
+import { renderWithHosts } from "../test/render";
+import { clipsOf, collectAnchors, findAnchor } from "./anchors";
 
 const MAX_LABEL = 80;
 
@@ -41,6 +44,38 @@ describe("anchors", () => {
     ])("takes the label from %s", (_name, element, expected) => {
       render(element);
       expect(collectAnchors()[0].label).toBe(expected);
+    });
+  });
+
+  describe("buttons named by data-stage-buttons", () => {
+    const sized = { x: 0, y: 0, width: 80, height: 24, top: 0, left: 0, right: 80, bottom: 24, toJSON: () => ({}) };
+
+    async function openQuestion() {
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(sized);
+      renderWithHosts(<></>);
+      act(() => void askConfirm({ title: "Remove Shop?", text: "Its snapshots go too.", action: "Remove" }));
+      await screen.findByRole("alertdialog");
+    }
+
+    it("reports the buttons of a question sheet as dialog:cancel and dialog:confirm, in button order", async () => {
+      await openQuestion();
+      const anchors = collectAnchors();
+      expect(anchors.find((a) => a.id === "dialog:cancel")).toMatchObject({ label: "Cancel", role: "button" });
+      expect(anchors.find((a) => a.id === "dialog:confirm")).toMatchObject({ label: "Remove", role: "button" });
+      expect(anchors.find((a) => a.id === "dialog")).toBeDefined();
+    });
+
+    it("finds each button by its anchor id", async () => {
+      await openQuestion();
+      expect(findAnchor("dialog:cancel")).toBe(screen.getByRole("button", { name: "Cancel" }));
+      expect(findAnchor("dialog:confirm")).toBe(screen.getByRole("button", { name: "Remove" }));
+    });
+
+    it("reports no button anchors once the question is answered", async () => {
+      await openQuestion();
+      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(findAnchor("dialog:confirm")).toBeNull();
+      expect(collectAnchors().map((a) => a.id)).not.toContain("dialog:cancel");
     });
   });
 

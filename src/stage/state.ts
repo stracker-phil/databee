@@ -5,6 +5,7 @@ import { resolveSettingsPage, settingsPages } from "../registry/settingsPages";
 import { projectKey } from "../state/slices/project";
 import { hasValueColumn, selectActiveSession, selectActiveTab, selectSidebarHidden, useStore, type ObjectTab, type Tab } from "../state/store";
 import type { TabOfKind } from "../state/slices/tabs";
+import { openQuestion } from "../lib/questions";
 
 type Flat = StageInfoReply["state"];
 
@@ -102,7 +103,7 @@ export function stageState(): Flat {
     sidebar: sidebarState(),
     settings: settingsPage() ?? "closed",
     palette: s.paletteOpen ? "open" : "closed",
-    dialog: s.dialog?.type ?? null,
+    dialog: s.dialog?.type ?? openQuestion(),
     pendingChanges: s.pending.length,
   };
   if (tab) state[tab.kind] = tabState(tab);

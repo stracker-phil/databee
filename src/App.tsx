@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { handlePageKeydown, MenuHost, Toasts, useWindowErrors } from "@burrow/ui";
+import { ConfirmHost, handlePageKeydown, MenuHost, PromptHost, Toasts, TooltipHost, useWindowErrors } from "@burrow/ui";
 import { api, toAppError } from "./api";
 import { ConnectScreen } from "./components/ConnectScreen";
 import { Dialogs } from "./components/Dialogs";
@@ -8,7 +8,6 @@ import { StatusBar } from "./components/StatusBar";
 import { TableFocus } from "./components/TableFocus";
 import { TabBar, TabPanels } from "./components/Tabs";
 import { Toolbar } from "./components/Toolbar";
-import { TooltipHost } from "./components/TooltipHost";
 import { CommandPalette } from "./components/CommandPalette";
 import { installCommands, runMenuCommand } from "./commands";
 import { answerRemote } from "./commands/remote";
@@ -119,6 +118,8 @@ export default function App() {
       <Main />
       <Dialogs />
       <CommandPalette />
+      <ConfirmHost />
+      <PromptHost />
       <MenuHost />
       <Toasts />
       <TooltipHost />

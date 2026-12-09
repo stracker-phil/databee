@@ -6,6 +6,7 @@
 }
 .connect-form { padding: 1.692rem; display: flex; flex-direction: column; gap: 0.923rem; }
 .connect-form h1 { margin: 0; font-size: 1.385rem; letter-spacing: -0.02em; }
+.connect-transport { align-self: flex-start; }
 .recents { background: var(--window-bg); border-left: 1px solid var(--hairline); padding: 1.385rem 0.769rem; overflow: auto; max-height: 40rem; }
 .recents h2 { margin: 0 0.615rem 0.615rem; font-size: var(--fs-small); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
 .recent { display: flex; align-items: center; gap: 0.615rem; padding: 0.538rem 0.615rem; border-radius: 5px; }
@@ -23,17 +24,17 @@
 /* Overlays (dialogs, palette, menus, toasts, popovers): --control, a --field-line border, 10px radius and a
    zero-offset glow; modal sheets sit over --scrim (docs/ux.md, Overlays). */
 .overlay { position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: center; padding: 0; z-index: 50; animation: fade var(--motion-fast) var(--ease-out); }
-/* Modal's sheet (`variant`): a padded .sheet for forms and messages, a .panel surface laid out by its content
-   (palette, rule sheets, settings), or bare (the connect dialog brings its own card). */
-.dialog { animation: pop var(--motion-slow) var(--ease-out); }
-.dialog:is(.sheet, .panel) { background: var(--control); border: 1px solid var(--field-line); border-radius: 10px; box-shadow: var(--shadow-popover); }
-.dialog.sheet {
+/* Burrow's sheet (Modal `variant`): padded for forms and messages, a panel surface laid out by its content
+   (palette, rule sheets), or bare (the connect dialog brings its own card). */
+.sheet { animation: pop var(--motion-slow) var(--ease-out); }
+.sheet:not(.sheet--bare) { background: var(--control); border: 1px solid var(--field-line); border-radius: 10px; box-shadow: var(--shadow-popover); }
+.sheet:not(.sheet--panel, .sheet--bare) {
   width: min(33.846rem, calc(100vw - 2.462rem)); max-height: calc(100vh - 4.615rem); overflow: auto;
   padding: 1.538rem; display: flex; flex-direction: column; gap: 0.923rem;
 }
-.dialog.panel { overflow: hidden; }
-.dialog.connect-dialog { max-height: calc(100vh - 4.615rem); overflow: auto; display: flex; flex-direction: column; }
-.dialog.wide { width: min(43.077rem, calc(100vw - 2.462rem)); }
+.sheet--panel { display: block; overflow: hidden; }
+.sheet.connect-dialog { max-height: calc(100vh - 4.615rem); overflow: auto; display: flex; flex-direction: column; }
+.sheet.wide { width: min(43.077rem, calc(100vw - 2.462rem)); }
 .action-sheet h2 + .o3 { margin-top: 0.308rem; }
 .action-param { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: 0.615rem; align-items: center; }
 .action-writes { display: flex; flex-direction: column; gap: 0.769rem; max-height: 40vh; overflow: auto; }
@@ -45,10 +46,10 @@
 .action-column > :first-child { padding-left: 1.231rem; }
 .action-sql { margin: 0; font-family: var(--font-mono); font-size: var(--data-font-size); white-space: pre-wrap; user-select: text; }
 .action-error { margin: 0; color: var(--danger-text); }
-.dialog.sheet h2 { margin: 0; font-size: 1.154rem; color: var(--text); }
-.dialog.sheet p { line-height: normal; }
+.sheet:not(.sheet--panel, .sheet--bare) h2 { margin: 0; font-size: 1.154rem; color: var(--text); }
+.sheet:not(.sheet--panel, .sheet--bare) p { line-height: normal; }
 .form-contents { display: contents; }
-.dialog .actions { display: flex; justify-content: flex-end; gap: 0.615rem; margin-top: 0.308rem; }
+.sheet .actions { display: flex; justify-content: flex-end; gap: 0.615rem; margin-top: 0.308rem; }
 .accent-swatches { display: flex; gap: 0.615rem; }
 .accent-swatches button { width: 1.538rem; height: 1.538rem; border-radius: 50%; border: none; }
 .accent-swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--control), 0 0 0 0.308rem var(--text-secondary); }

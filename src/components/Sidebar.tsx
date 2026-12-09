@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, t
 import { ChevronDown, ChevronRight, Filter, History, RefreshCw, Table2, Trash2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { api, type HistoryEntry, type TableInfo } from "../api";
-import { useBindingLabel } from "@burrow/ui";
+import { SegmentedControl, useBindingLabel } from "@burrow/ui";
 import { EVENTS } from "../commands";
 import { copyText } from "../lib/clipboard";
 import { compactCount, formatBytes, formatCount, relativeTime } from "../lib/format";
@@ -321,19 +321,34 @@ function HistoryPanel() {
   );
 }
 
+const SIDEBAR_PANELS = ["tables", "history"] as const;
+const SIDEBAR_PANEL_LABELS = {
+  tables: (
+    <>
+      <Table2 size="0.846rem" /> Tables
+    </>
+  ),
+  history: (
+    <>
+      <History size="0.846rem" /> History
+    </>
+  ),
+};
+
 export function Sidebar() {
   const panel = useStore((s) => s.sidebarPanel);
   const setPanel = useStore((s) => s.setSidebarPanel);
   return (
     <aside className="sidebar" data-stage="sidebar" data-stage-label="Sidebar">
-      <div className="segmented sidebar-switch">
-        <button data-stage="sidebar:tables" aria-pressed={panel === "tables"} onClick={() => setPanel("tables")}>
-          <Table2 size="0.846rem" /> Tables
-        </button>
-        <button data-stage="sidebar:history" aria-pressed={panel === "history"} onClick={() => setPanel("history")}>
-          <History size="0.846rem" /> History
-        </button>
-      </div>
+      <SegmentedControl
+        label="Sidebar panel"
+        className="sidebar-switch"
+        options={SIDEBAR_PANELS}
+        value={panel}
+        onChange={setPanel}
+        labels={SIDEBAR_PANEL_LABELS}
+        optionAttributes={{ tables: { "data-stage": "sidebar:tables" }, history: { "data-stage": "sidebar:history" } }}
+      />
       {panel === "tables" ? <TablesPanel /> : <HistoryPanel />}
     </aside>
   );

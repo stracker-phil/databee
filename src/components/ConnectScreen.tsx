@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { Database, Trash2 } from "lucide-react";
 import { api, type AppError, type ConnectionFootprint, type ConnectionSpec, type RecentConnection } from "../api";
-import { ConfirmSheet } from "./ConfirmSheet";
+import { askConfirm } from "../lib/questions";
 import { relativeTime } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";
 import { fail, useStore } from "../state/store";
+import { SegmentedControl } from "@burrow/ui";
+
+const TRANSPORTS = ["tcp", "socket"] as const;
 
 /** Heading id of the form, for the connect sheet's `aria-labelledby`. */
 export const CONNECT_TITLE_ID = "connect-title";
@@ -104,8 +107,6 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
     void submit(result, form.password, form.savePassword);
   };
 
-  const [confirming, setConfirming] = useState<{ recent: RecentConnection; message: string } | null>(null);
-
   const removeRecent = async (identity: string) => {
     try {
       await api.removeRecent(identity);
@@ -119,8 +120,8 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
   const askToRemove = async (recent: RecentConnection) => {
     try {
       const message = footprintText(await api.connectionFootprint(recent.identity));
-      if (message) setConfirming({ recent, message });
-      else await removeRecent(recent.identity);
+      const confirmed = !message || (await askConfirm({ title: `Remove ${recentTitle(recent.spec)}?`, text: message, action: "Remove", defaultButton: "action" }));
+      if (confirmed) await removeRecent(recent.identity);
     } catch (e) {
       fail(e, "Could not remove the recent connection");
     }
@@ -142,10 +143,15 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
           <span>Name (optional)</span>
           <input data-stage="connect:name" className="input" value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Shop (DDEV)" />
         </label>
-        <div className="segmented" style={{ alignSelf: "flex-start" }}>
-          <button data-stage="connect:tcp" type="button" aria-pressed={!form.useSocket} onClick={() => set("useSocket", false)}>TCP</button>
-          <button data-stage="connect:socket" type="button" aria-pressed={form.useSocket} onClick={() => set("useSocket", true)}>Socket</button>
-        </div>
+        <SegmentedControl
+          label="Transport"
+          className="connect-transport"
+          options={TRANSPORTS}
+          value={form.useSocket ? "socket" : "tcp"}
+          onChange={(transport) => set("useSocket", transport === "socket")}
+          labels={{ tcp: "TCP" }}
+          optionAttributes={{ tcp: { "data-stage": "connect:tcp" }, socket: { "data-stage": "connect:socket" } }}
+        />
         {form.useSocket ? (
           <label className="field">
             <span>Socket path</span>
@@ -215,15 +221,6 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
         ))}
         {recents.length > 0 && <div className="hint" style={{ padding: "8px" }}>Click to edit, double-click to connect.</div>}
       </aside>
-      {confirming && (
-        <ConfirmSheet
-          title={`Remove ${recentTitle(confirming.recent.spec)}?`}
-          message={confirming.message}
-          confirmLabel="Remove"
-          onConfirm={() => void removeRecent(confirming.recent.identity)}
-          onClose={() => setConfirming(null)}
-        />
-      )}
     </div>
   );
 }

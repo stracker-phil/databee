@@ -1,10 +1,14 @@
+import { act, screen } from "@testing-library/react";
+import { Fragment, createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api } from "../api";
 import { address } from "../lib/address";
+import { askConfirm, askPrompt } from "../lib/questions";
 import { resetStore, useStore } from "../state/store";
+import { renderWithHosts } from "../test/render";
 import { connectedStore, readoutTab, session } from "../test/fixtures";
 import { activeObject, objectDocument, orderAddress } from "../test/objectFixtures";
 import { stageState, stageUi } from "./state";
@@ -23,6 +27,31 @@ describe("stageState readout", () => {
   it("reports no readout while another tab is active", () => {
     connectedStore();
     expect(stageState().readout).toBeUndefined();
+  });
+});
+
+describe("stageState dialog", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    connectedStore();
+  });
+
+  it("reports no dialog while nothing is open", () => {
+    expect(stageState().dialog).toBeNull();
+  });
+
+  it("names a question sheet by its kind while it is open", async () => {
+    renderWithHosts(createElement(Fragment));
+    act(() => void askConfirm({ title: "Remove Shop?", text: "Its snapshots go too.", action: "Remove" }));
+    await screen.findByRole("alertdialog");
+    expect(stageState().dialog).toBe("confirm");
+  });
+
+  it("names a prompt sheet by its kind while it is open", async () => {
+    renderWithHosts(createElement(Fragment));
+    act(() => void askPrompt({ title: "Save query as", action: "Save" }));
+    await screen.findByRole("textbox", { name: "Save query as" });
+    expect(stageState().dialog).toBe("prompt");
   });
 });
 

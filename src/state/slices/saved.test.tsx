@@ -6,6 +6,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 
 import { api, type SavedEntry } from "../../api";
 import { connectedStore, queryTab, session } from "../../test/fixtures";
+import { renderWithHosts } from "../../test/render";
 import { selectActiveTab, useStore, type QueryTab } from "../store";
 
 const mocked = vi.mocked(api, true);
@@ -61,9 +62,10 @@ describe("saved queries", () => {
       expect(store().dialog).toBeNull();
     });
 
-    it("asks for a title when the query was never saved", () => {
+    it("asks for a title, starting with the tab title, when the query was never saved", async () => {
+      renderWithHosts(<></>);
       act(() => store().saveQueryTab("q1"));
-      expect(store().dialog).toMatchObject({ type: "prompt", title: "Save query as" });
+      expect(await screen.findByRole("textbox", { name: "Save query as" })).toHaveValue("Query 1");
     });
   });
 

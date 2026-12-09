@@ -142,7 +142,7 @@ describe("QueryTab", () => {
     renderTab("TRUNCATE wp_actionscheduler_logs");
     await userEvent.click(screen.getByRole("button", { name: /^Run$/ }));
 
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("alertdialog", { name: "Run destructive statement?" });
     expect(dialog).toHaveTextContent("TRUNCATE removes all rows of the table");
     await userEvent.click(within(dialog).getByRole("button", { name: "Run anyway" }));
     expect(mocked.execute).toHaveBeenLastCalledWith("s1", "TRUNCATE wp_actionscheduler_logs", true, false);
@@ -152,7 +152,7 @@ describe("QueryTab", () => {
     mocked.execute.mockRejectedValueOnce({ kind: "confirmation_required", message: "This statement needs confirmation: DROP TABLE", code: null, account: null, reason: "DROP TABLE" });
     renderTab("DROP TABLE x");
     await userEvent.click(screen.getByRole("button", { name: /^Run$/ }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("DROP TABLE");
     expect(dialog).not.toHaveTextContent("needs confirmation");
   });
@@ -161,9 +161,9 @@ describe("QueryTab", () => {
     mocked.execute.mockRejectedValueOnce({ kind: "confirmation_required", message: "DROP TABLE permanently removes data", code: null });
     const { container } = renderTab("DROP TABLE x");
     await userEvent.click(screen.getByRole("button", { name: /^Run$/ }));
-    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
     expect(mocked.execute).not.toHaveBeenCalledWith("s1", "DROP TABLE x", true, false);
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(screen.queryByRole("grid")).not.toBeInTheDocument();
     expect(screen.queryByText(/rows affected/)).not.toBeInTheDocument();
     expect(container.querySelector(".cm-content")).toHaveTextContent("DROP TABLE x");

@@ -1,4 +1,5 @@
-/** "Value counts" of a grid column: each stored value of the column with how often it occurs; a click filters by it. */
+/** "Value counts" of a grid column: each stored value of the column with how often it occurs; a click filters by it.
+ *  Own rather than Burrow's `Popover`, which places itself only once and not again when the counts arrive (U16). */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isTopOverlay, useOverlay } from "@burrow/ui";
 import { api, type Cell, type ColumnEquals } from "../api";
