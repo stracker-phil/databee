@@ -6,7 +6,7 @@
 .vt-toggle { width: 0.846rem; flex: none; color: var(--text-muted); display: inline-flex; align-self: center; }
 .vt-children { padding-left: 1.077rem; border-left: 1px solid var(--hairline); margin-left: 0.385rem; }
 .vt-key { color: var(--code-property); }
-.vt-key.int { color: var(--text-secondary); }
+.vt-key--int { color: var(--text-secondary); }
 .vt-key::after { content: ":"; color: var(--text-muted); }
 .vt-vis { font-size: 0.808rem; color: var(--text-muted); }
 .vt-string { color: var(--code-string); word-break: break-word; white-space: pre-wrap; }
@@ -28,7 +28,7 @@
 .val { font-family: var(--font-mono); }
 .val-pk { color: var(--accent-text); }
 .val-ref { color: var(--accent-text); text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.val-ref.inferred { text-decoration-style: dashed; }
+.val-ref--inferred { text-decoration-style: dashed; }
 .val-dang { color: var(--text-muted); text-decoration: line-through; }
 .val-o3, .val-ser, .val-secret { color: var(--text-muted); }
 .val-null { color: var(--text-muted); font-style: italic; }
@@ -57,7 +57,7 @@
 .open-hint { display: inline-flex; vertical-align: -0.125em; margin-left: 0.308rem; color: var(--text-secondary); pointer-events: none; visibility: hidden; }
 :is(
   .grid-cell:hover, .grid:focus .grid-cell[aria-selected="true"], .summary-pair:hover,
-  :is(.object, .project, .readout) .row > :hover:not(:has(.summary-pair)), .object .row > .focus:not(:has(.summary-pair))
+  :is(.object, .project, .readout) .row > :hover:not(:has(.summary-pair)), .object .row > [data-focused]:not(:has(.summary-pair))
 ) {
   & .open-swap > :not(.open-glyph) { display: none; }
   & .open-swap > .open-glyph { display: inline; }

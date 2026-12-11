@@ -632,10 +632,10 @@ value, else the current address. The Hover column is what the status bar shows.
 - **Scrollbars:** see [Scrollbars](#scrollbars).
 - **Wide tables:** document tables of related rows, events and changes scroll sideways in their own box with
   their header (`WideTable.tsx`, `.wide-table`); only that box scrolls, never the pane. A primary-key first
-  column stays pinned on the opaque row background and carries the change mark (`.wide-table.pinned`,
+  column stays pinned on the opaque row background and carries the change mark (`.wide-table[data-pinned]`,
   `keyFirst` in `groups.tsx`); grids pin it the same way (`pinned` in `ResultsGrid.tsx`, `.grid[data-pinned]`).
   While scrolled a `--hairline` hairline marks its edge (`[data-scrolled]`); a revealed value stays right of it
-  (`scroll-padding-left` on `.wide-table.pinned`; `revealColumn` in grids, where `revealRow` also keeps the
+  (`scroll-padding-left` on `.wide-table[data-pinned]`; `revealColumn` in grids, where `revealRow` also keeps the
   selected row below the sticky header). The pinned header cell sits above the other columns' resize handles.
 - **Pane dividers:** a `--hairline` hairline between two panes, accent on hover and keyboard focus; dragging it (or ← / → while it has the focus)
   resizes the two panes next to it, never below 560px; a double-click makes all panes equal. The widths belong
@@ -657,7 +657,7 @@ value, else the current address. The Hover column is what the status bar shows.
   makes its column active, showing a hidden one without closing any column. When the line doesn't fit, hidden
   crumbs fold into a "…" item whose menu lists them: first those between the root row and the panes, then the
   root row, then those right of the panes, then the table. Crumbs of shown panes never fold; only when nothing
-is left to fold do names end in an ellipsis (`.trail.tight`, `.trail-name`). A non-active crumb's `#key` is
+is left to fold do names end in an ellipsis (`.trail[data-tight]`, `.trail-name`). A non-active crumb's `#key` is
 `--text-muted` (`.trail-key`).
 - **Value column:** Enter on a serialized value, or Enter in a grid cell with serialized data or long text,
   opens the value as a column: in an object tab the next column of the stack, in table and query tabs a
@@ -801,7 +801,7 @@ then the value with its kind (`Value`, grid density); NULL shows as NULL, never 
 
 ## Live mode, snapshots, compare
 
-Changes show in the object itself (`.chg`, `.flash`, `.old`, the `changes` band), never in a
+Changes show in the object itself (`data-row-change`, `.flash`, `.old`, the `changes` band), never in a
 separate tool.
 
 - **Live mode** (`w`) reads the active column's row again every few seconds (Settings → Queries → Live

@@ -21,7 +21,7 @@ let restoreWidth: (() => void) | undefined;
 const drillToUser = () => act(() => useStore.getState().drill(activeObject().id, 0, user));
 const orderColumn = () => screen.getByRole("region", { name: "wp_wc_orders #4711" });
 const userColumn = () => screen.getByRole("region", { name: "wp_users #12" });
-const focused = (column: number) => document.querySelector(`[data-column="${column}"] .row .focus`);
+const focused = (column: number) => document.querySelector(`[data-column="${column}"] .row [data-focused]`);
 
 describe("column stack", () => {
   beforeEach(() => {

@@ -150,7 +150,7 @@ export function Trail({ tab, start, end }: Props) {
   );
   const items = [...units.slice(0, first).map(render), panes, ...units.slice(after).map(render)];
   return (
-    <nav ref={ref} className={steps >= max ? "trail tight" : "trail"} aria-label="Trail" data-stage="trail" data-stage-label="Trail">
+    <nav ref={ref} className="trail" data-tight={steps >= max || undefined} aria-label="Trail" data-stage="trail" data-stage-label="Trail">
       {separated(items, "trail")}
     </nav>
   );

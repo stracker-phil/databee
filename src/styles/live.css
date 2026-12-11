@@ -1,9 +1,9 @@
 /* ---------- live mode, snapshots, compare ---------- */
 /* A changed value flashes once (--cell to transparent), then keeps its old value struck through; changed
    and new rows carry a 3px accent mark, removed rows stay struck through until dismissed. */
-.object .row.chg { --change-mark: inset 3px 0 0 var(--accent); box-shadow: var(--change-mark); }
-.object .row.removed { color: var(--text-muted); text-decoration: line-through; }
-.object .row.removed .val { color: inherit; }
+.object .row[data-row-change="changed"] { --change-mark: inset 3px 0 0 var(--accent); box-shadow: var(--change-mark); }
+.object .row[data-row-change="removed"] { color: var(--text-muted); text-decoration: line-through; }
+.object .row[data-row-change="removed"] .val { color: inherit; }
 .object .flash { border-radius: 3px; animation: change-flash var(--motion-highlight) var(--ease-out); }
 @keyframes change-flash { from { background: var(--cell); } to { background: transparent; } }
 .object .old { margin-left: 0.8em; color: var(--text-muted); text-decoration: line-through; }

@@ -159,7 +159,7 @@ describe("live mode and change marks", () => {
       mocked.watchPoll.mockResolvedValue({ delta: delta({ changed: [statusChange] }), document: null });
       setVisibility("hidden");
       await advance(10000);
-      expect(rowOf("wc-processing")).not.toHaveClass("chg");
+      expect(rowOf("wc-processing")).not.toHaveAttribute("data-row-change", "changed");
       expect(screen.queryByRole("region", { name: "Changes" })).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "● live 2 s" })).toBeInTheDocument();
     });
@@ -173,7 +173,7 @@ describe("live mode and change marks", () => {
 
       setVisibility("visible");
       await advance(2000);
-      expect(rowOf("wc-processing")).toHaveClass("chg");
+      expect(rowOf("wc-processing")).toHaveAttribute("data-row-change", "changed");
       expect(within(screen.getByRole("region", { name: "Changes" })).getByRole("button", { name: /status/ })).toHaveTextContent("wc-pending → wc-processing");
     });
   });
@@ -183,10 +183,10 @@ describe("live mode and change marks", () => {
       await goLive();
       await pollOnce({ changed: [statusChange] });
       const row = rowOf("wc-processing");
-      expect(row).toHaveClass("chg");
+      expect(row).toHaveAttribute("data-row-change", "changed");
       expect(screen.getByText("wc-processing").closest(".flash")).not.toBeNull();
       expect(within(row).getByText("wc-pending")).toHaveClass("old");
-      expect(rowOf("119.00")).not.toHaveClass("chg");
+      expect(rowOf("119.00")).not.toHaveAttribute("data-row-change", "changed");
     });
 
     it("stops flashing a value that changed more than 1.6 s ago and keeps its old value", async () => {
@@ -202,16 +202,16 @@ describe("live mode and change marks", () => {
       await goLive();
       await pollOnce({ added: [metaMark("91", "_paid_via", "bacs")] });
       const row = rowOf("bacs");
-      expect(row).toHaveClass("chg");
+      expect(row).toHaveAttribute("data-row-change", "changed");
       expect(within(row).getByText("no row")).toHaveClass("old");
     });
 
     it("keeps a removed row struck through until x", async () => {
       await goLive();
       await pollOnce({ removed: [metaMark("93", "_old_flag", "1")] });
-      expect(rowOf("_old_flag")).toHaveClass("removed");
+      expect(rowOf("_old_flag")).toHaveAttribute("data-row-change", "removed");
       await advance(2000);
-      expect(rowOf("_old_flag")).toHaveClass("removed");
+      expect(rowOf("_old_flag")).toHaveAttribute("data-row-change", "removed");
 
       await userEvent.keyboard("x");
       expect(screen.queryByText("_old_flag")).not.toBeInTheDocument();
@@ -221,7 +221,7 @@ describe("live mode and change marks", () => {
       await goLive();
       await pollOnce({ changed: [statusChange] });
       await userEvent.keyboard("x");
-      expect(rowOf("wc-processing")).not.toHaveClass("chg");
+      expect(rowOf("wc-processing")).not.toHaveAttribute("data-row-change", "changed");
       expect(screen.queryByText("wc-pending")).not.toBeInTheDocument();
       expect(screen.queryByRole("region", { name: "Changes" })).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "● live 2 s" })).toBeInTheDocument();
@@ -287,7 +287,7 @@ describe("live mode and change marks", () => {
       expect(mocked.snapshotDiff).toHaveBeenCalledWith("s1", "snap-1");
       const list = await screen.findByRole("region", { name: "Changes" });
       expect(within(list).getByText(/since snapshot before deploy \(2 h ago\)/)).toBeInTheDocument();
-      expect(rowOf("wc-processing")).toHaveClass("chg");
+      expect(rowOf("wc-processing")).toHaveAttribute("data-row-change", "changed");
       expect(within(rowOf("wc-processing")).getByText("wc-pending")).toHaveClass("old");
     });
 
@@ -339,9 +339,9 @@ describe("live mode and change marks", () => {
       await openOrder({ ...orderAddress, compare: "4712" });
       expect(await screen.findByText(/^1 difference · groups by rule/)).toBeInTheDocument();
       expect(mocked.compare).toHaveBeenCalledWith("s1", `${ORDER_URL}?compare=4712`);
-      expect(rowOf("wc-processing")).toHaveClass("chg");
-      expect(rowOf("wc-completed")).toHaveClass("chg");
-      for (const total of screen.getAllByText("119.00")) expect(total.closest(".row")).not.toHaveClass("chg");
+      expect(rowOf("wc-processing")).toHaveAttribute("data-row-change", "changed");
+      expect(rowOf("wc-completed")).toHaveAttribute("data-row-change", "changed");
+      for (const total of screen.getAllByText("119.00")) expect(total.closest(".row")).not.toHaveAttribute("data-row-change", "changed");
     });
 
     it("marks without flash or old value", async () => {

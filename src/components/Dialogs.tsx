@@ -152,7 +152,7 @@ function InsertRowDialog({ database, table, columns }: { database: string; table
   const editable = columns.filter((c) => !c.autoIncrement && !c.generated);
   const fieldOf = (name: string) => fields[name] ?? { mode: "default" as const, value: "" };
   return (
-    <Modal onClose={close} className="wide" labelledBy="insert-title">
+    <Modal onClose={close} className="sheet--wide" labelledBy="insert-title">
       <form
         className="form-contents"
         onSubmit={(e) => {

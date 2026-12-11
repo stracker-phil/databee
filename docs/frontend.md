@@ -866,8 +866,8 @@ Rust diffs; the page keeps the marks and draws them ([backend](backend.md#watche
   delta, at)` adds one poll (a row that comes back leaves `removed`, a removed row drops its value marks);
   `documentMarks(marks)` and `compareMarks(delta, side)` give the `DocumentMarks` a `DocumentView` draws
   (`diff` prop), `withRemovedRows(groups, removed)` puts removed rows back into their groups.
-- **Drawing** (`object/groups.tsx`, `fields.tsx`): a row with a changed or new value gets `chg`, a removed row
-  `removed`; a `Field` with a change seen in the last `FLASH_MS` (1.6 s) wraps its value in `.flash` (keyed by
+- **Drawing** (`object/groups.tsx`, `fields.tsx`): a row with a changed or new value gets `data-row-change="changed"`, a removed row
+  `"removed"`; the focused value `data-focused`; a `Field` with a change seen in the last `FLASH_MS` (1.6 s) wraps its value in `.flash` (keyed by
   the change time, so a new change flashes again) and shows the old value in `.old` (`no row` for a new
   value). `ChangeList` (`object/ChangeList.tsx`) renders the `changes` band and its lines under the column
   (and under a saved query's results in `QueryTab`); a line focuses its value in the Document view
@@ -1244,9 +1244,16 @@ are no CSS modules. Icons come from `lucide-react`. Token names, values and role
 [ux.md](ux.md#color-schemes-and-tokens).
 
 - **Class names** follow Burrow's BEM convention (D2): a variant is a modifier (`.btn--primary`, `.btn--danger`,
-  `.btn--tiny`, `.icon-btn--tiny`, `.input--mono`, `.popup-button--plain`, `.toast--error`, `.toast__title`), a
-  state an attribute (`aria-selected` on tabs and palette rows, `data-active` and `data-quiet` on panes,
-  `data-recording` and `data-unbound` on Burrow's shortcut recorder), never a bare class.
+  `.btn--tiny`, `.icon-btn--tiny`, `.input--mono`, `.popup-button--plain`, `.toast--error`, `.toast__title`,
+  `.switch--small`, `.grid-cell--num`, `.val-ref--inferred`), a state an attribute, never a bare class. A state
+  is an ARIA attribute where one fits (`aria-selected` on tabs, palette rows, grid cells and sidebar tables,
+  `aria-current` on the current database, `aria-pressed` on toggles), else `data-*` (`data-active` and
+  `data-quiet` on panes, `data-pinned`, `data-lit`, `data-off`, `data-row-change`, `data-pending-delete`,
+  `data-recording` and `data-unbound` on Burrow's shortcut recorder). Exceptions: utility classes (`.o2`, `.r`,
+  `.mono`) may be set conditionally, since they name a look, not a state; and Burrow's own `window-blurred`
+  class on `<html>`, which Burrow sets and `theme.css` reads. A modifier that drops the old compound selector's
+  specificity keeps its block (`.si.si--system`, `.sheet.sheet--wide`) where a rule of equal weight would
+  otherwise win.
 - **Scroll boxes.** Every element that scrolls carries Burrow's `.scroller` class next to its own (e.g.
   `className="value-body scroller"`; Burrow's `Modal` adds it to every sheet), with `.scroller--x` for
   sideways only and `.scroller--bare` for no bar (the tab bar). No selector of DataBee's sets `overflow: auto |

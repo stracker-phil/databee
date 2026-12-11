@@ -19,7 +19,7 @@ describe("ChangeList", () => {
     render(<ChangeList marks={marks} dismissCommand="object.dismissChanges" onJump={vi.fn()} />);
     const box = screen.getByText("old → new").closest<HTMLElement>(".wide-table");
     expect(box).not.toBeNull();
-    expect(box).not.toHaveClass("pinned");
+    expect(box).not.toHaveAttribute("data-pinned");
     expect(box).toContainElement(screen.getByText("wc-pending"));
     expect(box).toContainElement(screen.getByText("status"));
   });

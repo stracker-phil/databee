@@ -35,20 +35,18 @@ function marksFor(value: StoredValue | null, marks: Marks): { focused: boolean; 
   return { focused: isFocused(value, marks), editing: !!key && key === marks.editing, change: changeOf(key, marks.diff) };
 }
 
-/** `chg` for a row with a changed or new value (a 3px accent mark), `removed` for a row that is gone. */
-function rowClass(values: (StoredValue | null)[], diff: DocumentMarks | null | undefined): "removed" | "chg" | "" {
-  if (!diff) return "";
+/** `changed` for a row with a changed or new value (a 3px accent mark), `removed` for a row that is gone. */
+function rowChange(values: (StoredValue | null)[], diff: DocumentMarks | null | undefined): "removed" | "changed" | undefined {
+  if (!diff) return undefined;
   const keys = values.map(keyOf).filter((key): key is string => !!key);
   if (keys.some((key) => diff.removed.has(key))) return "removed";
-  if (keys.some((key) => diff.changed.has(key) || diff.added.has(key))) return "chg";
-  return "";
+  if (keys.some((key) => diff.changed.has(key) || diff.added.has(key))) return "changed";
+  return undefined;
 }
-
-const classes = (...names: string[]) => names.filter(Boolean).join(" ");
 
 function KvRow({ name, value, table, marks }: { name: string; value: StoredValue | null; table: string; marks: Marks }) {
   return (
-    <div className={classes("row kv", rowClass([value], marks.diff))} data-row-table={table || undefined}>
+    <div className="row kv" data-row-change={rowChange([value], marks.diff)} data-row-table={table || undefined}>
       <span data-tooltip={name}>{name}</span>
       <Field value={value} {...marksFor(value, marks)} />
     </div>
@@ -111,7 +109,7 @@ interface TableRowProps {
 
 const TableRow = memo(function TableRow({ row, columns, table, marks }: TableRowProps) {
   return (
-    <div className={classes("row", rowClass(row.fields.map(([, value]) => value), marks.diff))} data-row-table={table || undefined}>
+    <div className="row" data-row-change={rowChange(row.fields.map(([, value]) => value), marks.diff)} data-row-table={table || undefined}>
       {columns.map((column, i) => {
         const value = fieldOf(row, column, i);
         return <Field key={column} value={value} {...marksFor(value, marks)} numeric={isNumeric(value)} />;

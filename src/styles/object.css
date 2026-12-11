@@ -12,7 +12,7 @@
 
 /* ---------- trail ---------- */
 /* One line in the UI font; the crumbs of the shown panes share a --band pill. Folded crumbs sit in "…" menus,
-   so crumbs never shrink, unless nothing is left to fold (.tight), then names end in an ellipsis. */
+   so crumbs never shrink, unless nothing is left to fold (data-tight), then names end in an ellipsis. */
 .trail {
   flex: none; display: flex; align-items: center; gap: 0.154rem; min-width: 0; height: 2rem; padding: 0 0.615rem;
   overflow: hidden; white-space: nowrap; font-size: var(--fs-small); background: var(--panel-bg); border-bottom: 1px solid var(--hairline);
@@ -30,7 +30,7 @@
 .trail-key { color: var(--text-muted); }
 .trail-key[data-active] { color: var(--accent-text); }
 .trail-sep { flex: none; color: var(--text-muted); }
-.trail.tight .trail-panes, .trail.tight .trail-crumb { flex-shrink: 1; }
+.trail[data-tight] .trail-panes, .trail[data-tight] .trail-crumb { flex-shrink: 1; }
 
 /* ---------- value counts ---------- */
 /* Value counts of a grid column: a --control popover at the header, one row per value. */
@@ -134,7 +134,7 @@
   background: var(--field-bg, transparent); box-shadow: var(--field-ring, none);
 }
 .object .row > .field:hover:not(:has(.summary-pair)) { --field-bg: var(--value-hover); }
-.object .row > .focus { --field-ring: inset 0 0 0 1.5px var(--accent); }
+.object .row > [data-focused] { --field-ring: inset 0 0 0 1.5px var(--accent); }
 .object .row .summary-pair .val[data-src] { border-radius: 3px; padding: 0 3px; margin: 0 -3px; }
 .object .row .summary-pair .val[data-src]:hover { background: var(--value-hover); }
 :is(.object, .project, .readout) .row .r { text-align: right; }
@@ -151,23 +151,23 @@
 .object .wide-table > .row { grid-template-columns: var(--cols); min-width: calc(var(--cols-sum) + (var(--col-count) - 1) * var(--row-gap) + 2 * var(--row-inset)); }
 .object .wide-table > .row.hdr { font-family: var(--font-mono); font-size: var(--data-font-size); }
 .object .wide-table > .row.hdr > * { font-family: var(--font-ui); font-size: var(--fs-small); }
-/* A primary key first column (.pinned) stays at the left while the table scrolls: the cell covers the row's
+/* A primary key first column (data-pinned) stays at the left while the table scrolls: the cell covers the row's
    inset and half the gap on the opaque row background, carries the row's change mark (inherited --change-mark),
    draws hover and focus as the other cells do (::before), and has a hairline at its edge while scrolled (data-scrolled).
    scroll-padding keeps a revealed value right of it. */
-.wide-table.pinned { --pin-bg: var(--panel-bg); scroll-padding-left: calc(var(--first-col) + var(--row-inset) + var(--row-gap) / 2); }
-.wide-table.pinned > .row:not(.hdr):hover { --pin-bg: var(--fill-hover); }
-.object .wide-table.pinned > .row > :first-child:not(input) {
+.wide-table[data-pinned] { --pin-bg: var(--panel-bg); scroll-padding-left: calc(var(--first-col) + var(--row-inset) + var(--row-gap) / 2); }
+.wide-table[data-pinned] > .row:not(.hdr):hover { --pin-bg: var(--fill-hover); }
+.object .wide-table[data-pinned] > .row > :first-child:not(input) {
   position: sticky; left: 0; z-index: 1;
   margin: calc(-1 * var(--pad)) calc(var(--row-gap) / -2) calc(-1 * var(--pad)) calc(-1 * var(--row-inset));
   padding: var(--pad) calc(var(--row-gap) / 2) var(--pad) var(--row-inset); background: var(--pin-bg); box-shadow: var(--change-mark, none); border-radius: 0;
 }
-.object .wide-table.pinned > .row > .field:first-child::before {
+.object .wide-table[data-pinned] > .row > .field:first-child::before {
   content: ""; position: absolute; z-index: -1; pointer-events: none;
   inset: 0 calc(var(--row-gap) / 2 - var(--focus-out)) 0 calc(var(--row-inset) - var(--focus-out));
   background: var(--field-bg, transparent); box-shadow: var(--field-ring, none); border-radius: 3px;
 }
-.wide-table.pinned[data-scrolled] > .row > :first-child::after {
+.wide-table[data-pinned][data-scrolled] > .row > :first-child::after {
   content: ""; position: absolute; inset: 0 0 0 auto; width: 1px; background: var(--hairline); pointer-events: none;
 }
 .rows-view section { display: flex; flex-direction: column; }

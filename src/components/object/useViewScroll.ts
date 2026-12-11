@@ -20,7 +20,7 @@ export function useViewScroll(view: ObjectView, ready: boolean) {
     const target = positions.current[view] ?? 0;
     pending.current = target;
     el.scrollTop = target;
-    el.querySelector(".row .focus")?.scrollIntoView?.({ block: "nearest" });
+    el.querySelector(".row [data-focused]")?.scrollIntoView?.({ block: "nearest" });
     const observer = new ResizeObserver(() => {
       if (pending.current !== null && el.scrollTop < pending.current) el.scrollTop = pending.current;
     });

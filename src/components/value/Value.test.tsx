@@ -82,13 +82,13 @@ describe("Value", () => {
     it("marks a reference inferred from a same-named column", () => {
       render(<Value value={reference({ by: { kind: "sameName", column: "ID", indexed: true } })} onOpen={vi.fn<OpenValue>()} />);
       expect(screen.getByText("inferred")).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "12" })).toHaveClass("inferred");
+      expect(screen.getByRole("link", { name: "12" })).toHaveClass("val-ref--inferred");
     });
 
     it("shows no inferred note for a declared reference", () => {
       render(<Value value={reference()} onOpen={vi.fn<OpenValue>()} />);
       expect(screen.queryByText("inferred")).not.toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "12" })).not.toHaveClass("inferred");
+      expect(screen.getByRole("link", { name: "12" })).not.toHaveClass("val-ref--inferred");
     });
 
     it("is not a link when the target row does not exist", () => {

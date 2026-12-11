@@ -52,14 +52,13 @@ export const Field = memo(function Field({ value, focused, editing = false, nume
   const { onOpen, focus, menu } = useContext(DocumentContext);
   if (!value) return <span />;
   if (editing) return <ValueEditor value={value} />;
-  const classes = ["field", numeric ? "r" : "", focused ? "focus" : ""].filter(Boolean).join(" ");
   const onContextMenu = (e: MouseEvent) => {
     e.preventDefault();
     if (value.source) focus(value.source);
     menu(e, value);
   };
   return (
-    <span className={classes} onMouseDown={() => focus(value.source)} onContextMenu={onContextMenu}>
+    <span className={numeric ? "field r" : "field"} data-focused={focused || undefined} onMouseDown={() => focus(value.source)} onContextMenu={onContextMenu}>
       {change?.at != null && Date.now() - change.at < FLASH_MS ? (
         <span key={change.at} className="flash">
           <Value value={value} onOpen={onOpen} />

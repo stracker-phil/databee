@@ -200,7 +200,7 @@ function Body({ value, density, onActivate, effect }: { value: StoredValue; dens
       if (kind.exists === false) return <span className="val-dang">{text}</span>;
       const inferred = kind.by.kind === "sameName";
       const link = (
-        <span className={inferred ? "val-ref inferred" : "val-ref"} role={onActivate ? "link" : undefined} onClick={onActivate}>
+        <span className={inferred ? "val-ref val-ref--inferred" : "val-ref"} role={onActivate ? "link" : undefined} onClick={onActivate}>
           <LeadIcon value={value} effect={effect} />
           {text}
           {effect && !leadTable(value) && <OpenHint effect={effect} />}

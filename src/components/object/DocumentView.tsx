@@ -77,7 +77,7 @@ function useRevealFocus(focus: Provenance | null) {
   const key = focus ? provenanceKey(focus) : null;
   useEffect(() => {
     if (!key) return;
-    const reveal = () => ref.current?.querySelector(".row .focus")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    const reveal = () => ref.current?.querySelector(".row [data-focused]")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     reveal();
     const frame = requestAnimationFrame(reveal);
     return () => cancelAnimationFrame(frame);

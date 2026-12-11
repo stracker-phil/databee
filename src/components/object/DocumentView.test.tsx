@@ -118,7 +118,7 @@ describe("DocumentView wide sections", () => {
   describe("pinned key column", () => {
     it("pins a rows group whose first column is a primary key", () => {
       renderDocument([refunds]);
-      expect(boxOf("wc-refunded")).toHaveClass("pinned");
+      expect(boxOf("wc-refunded")).toHaveAttribute("data-pinned");
     });
 
     it.each([
@@ -128,7 +128,7 @@ describe("DocumentView wide sections", () => {
       renderDocument([group]);
       const box = boxOf(cell);
       expect(box).not.toBeNull();
-      expect(box).not.toHaveClass("pinned");
+      expect(box).not.toHaveAttribute("data-pinned");
     });
 
     it("marks a pinned box scrolled sideways and clears the mark at 0", () => {

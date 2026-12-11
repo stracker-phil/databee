@@ -170,7 +170,7 @@ function Row({
 function Key({ child }: { child: ValueChild }) {
   const hint = keyHint(child);
   return (
-    <span className={`vt-key${child.keyKind === "int" ? " int" : ""}`}>
+    <span className={child.keyKind === "int" ? "vt-key vt-key--int" : "vt-key"}>
       {child.key}
       {hint && <span className="vt-vis"> {hint}</span>}
     </span>
