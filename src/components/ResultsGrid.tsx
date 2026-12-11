@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { Address, Cell, ColumnMeta, Value as StoredValue } from "../api";
@@ -52,6 +52,8 @@ interface Props {
   pending?: Readonly<Record<number, RowMark>>;
   /** Called when the inline editor opens (true) or closes (false). */
   onEditingChange?: (editing: boolean) => void;
+  /** Shown under the header while there are no rows. */
+  empty?: ReactNode;
 }
 
 /** Viewport the virtualizer assumes until the first layout measurement, so the first frame already has rows. */
@@ -101,7 +103,7 @@ function revealColumn(grid: HTMLElement | null, widths: number[], col: number, p
   else if (right > grid.scrollLeft + grid.clientWidth) grid.scrollLeft = Math.min(left, right - grid.clientWidth);
 }
 
-export function ResultsGrid({ columns, rows, source, valueAt, sort, onSort, rowActions, onEditCell, columnWidths, onColumnWidthsChange, owner, focus, columnMenu, changes, pending, onEditingChange }: Props) {
+export function ResultsGrid({ columns, rows, source, valueAt, sort, onSort, rowActions, onEditCell, columnWidths, onColumnWidthsChange, owner, focus, columnMenu, changes, pending, onEditingChange, empty }: Props) {
   const selectCell = useStore((s) => s.selectCell);
   const rowHeight = useRowHeight();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -276,6 +278,7 @@ export function ResultsGrid({ columns, rows, source, valueAt, sort, onSort, rowA
           />
         ))}
       </div>
+      {rows.length === 0 && empty && <div className="grid-empty">{empty}</div>}
       {peek && peekStored && <ChangePeek column={columns[peek.col].name} shown={rows[peek.row][peek.col]} stored={peekStored} cell={peek.cell} />}
     </div>
   );

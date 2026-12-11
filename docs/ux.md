@@ -33,7 +33,7 @@ except where DataBee's job differs. Each variation and where it is recorded:
 | `--motion-highlight` 1600ms and DataBee's Reduce motion values; the spinner slows instead of stopping | Burrow's motion tokens | [Motion](#motion) |
 
 Where DataBee does not yet do what the family describes (popover exit fades, height animation, the removed-row
-gray in its own lists, the skeleton, an empty state's clear button), the section says
+gray in its own lists, the skeleton), the section says
 so; those are gaps, not variations.
 
 ## Stable controls
@@ -433,8 +433,11 @@ database's tables in the sidebar, the Project page, a comparison, a peek); there
 wait before it, as the family has.
 
 **Empty states** say why in a few words: `No matching tables` or `No tables`, `No changes: this database uses the
-presets as shipped.`, `No problems found.`, `No saved connections yet.`, `no watched values`. None offers a
-button to clear its narrowing yet; the filter field that narrowed it sits beside it.
+presets as shipped.`, `No problems found.`, `No saved connections yet.`, `no watched values`. One that a filter
+narrowed offers one button per narrowing after its text (`ClearButton`, accent text): the sidebar's `No matching
+tables` and the Project page's `no table matches` have Clear filter, which empties the filter field (the sidebar's
+keeps the focus); a table tab whose filter leaves no rows says `No matching rows` under the grid's header (the
+grid's `empty`) with Clear filter for the WHERE filter and Clear column filter for a column filter.
 
 **Pop-up buttons** (`PopUpButton`) replace native selects, which ignore the color schemes: the current choice
 and a chevron in the field frame, as wide as the widest choice so a new choice never resizes it. A click, Space,

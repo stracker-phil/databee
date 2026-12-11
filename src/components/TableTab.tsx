@@ -16,6 +16,7 @@ import { ResultsGrid } from "./ResultsGrid";
 import { StructureView } from "./structure/StructureView";
 import { TableChangesBar, TableCheckHint, useTableCheck } from "./TableCheck";
 import { ValueCounts, type ValueCountsTarget } from "./ValueCounts";
+import { ClearButton } from "./ClearButton";
 
 const TABLE_VIEWS = ["data", "structure"] as const;
 
@@ -324,11 +325,26 @@ function DataView({ tab }: { tab: TableTabState }) {
           changes={live.rows}
           pending={pendingMarks ?? undefined}
           onEditingChange={setEditing}
+          empty={<NoMatchingRows tab={tab} />}
         />
       ) : (
         <div className="empty-state">Loading…</div>
       )}
       {counts && <ValueCounts target={counts} onPick={(value) => filterRows(tab.id, { column: counts.column, value })} onClose={() => setCounts(null)} />}
+    </>
+  );
+}
+
+/** A filtered table tab without rows: one button per narrowing that hides them. */
+function NoMatchingRows({ tab }: { tab: TableTabState }) {
+  const setTableFilter = useStore((s) => s.setTableFilter);
+  const showRows = useStore((s) => s.showRows);
+  if (!tab.filter && tab.where.length === 0) return null;
+  return (
+    <>
+      No matching rows
+      {tab.filter && <ClearButton label="Clear filter" onClear={() => setTableFilter(tab.id, "")} />}
+      {tab.where.length > 0 && <ClearButton label="Clear column filter" onClear={() => showRows(tab.id, { database: tab.database, table: tab.table, where: [] })} />}
     </>
   );
 }

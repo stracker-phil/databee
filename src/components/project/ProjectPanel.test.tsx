@@ -599,7 +599,17 @@ describe("ProjectPanel", () => {
         await openProjectPage();
         await userEvent.type(screen.getByRole("searchbox", { name: "Filter tables" }), "zzz");
         expect(screen.getByText("0 of 3 tables")).toBeInTheDocument();
-        expect(screen.getByText("no table matches")).toBeInTheDocument();
+        expect(screen.getByText(/no table matches/)).toBeInTheDocument();
+      });
+
+      it("clears the filter from the empty state and brings the tables back", async () => {
+        await openProjectPage();
+        const field = screen.getByRole("searchbox", { name: "Filter tables" });
+        await userEvent.type(field, "zzz");
+        await userEvent.click(screen.getByRole("button", { name: "Clear filter" }));
+        expect(field).toHaveValue("");
+        expect(screen.getByText("3 tables with rules")).toBeInTheDocument();
+        expect(screen.getByRole("region", { name: "wp_wc_orders" })).toBeInTheDocument();
       });
     });
   });

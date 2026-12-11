@@ -6,6 +6,8 @@
   font-family: var(--font-mono); font-size: var(--data-font-size);
 }
 .grid-inner { position: relative; }
+/* Why a filtered grid has no rows; stays at the left edge when the grid scrolls sideways. */
+.grid-empty { position: sticky; left: 0; width: max-content; padding: 1.538rem 1.231rem; font-family: var(--font-ui); color: var(--text-muted); }
 /* The header's height is the token the Rows view sizes its grids by (.rows-grid). */
 .grid-head {
   position: sticky; top: 0; z-index: 2; display: flex; background: var(--panel-bg);

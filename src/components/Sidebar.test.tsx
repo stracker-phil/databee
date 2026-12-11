@@ -98,6 +98,29 @@ describe("Sidebar", () => {
     expect(screen.queryByText("wp_options")).not.toBeInTheDocument();
   });
 
+  describe("empty states", () => {
+    it("offers to clear the filter when it matches no table, and shows the tables again with the field focused", async () => {
+      render(<Sidebar />);
+      const field = screen.getByLabelText("Filter tables");
+      await userEvent.type(field, "zzz");
+      expect(screen.getByText(/No matching tables/)).toBeInTheDocument();
+      expect(screen.queryByText("wp_posts")).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Clear filter" }));
+      expect(field).toHaveValue("");
+      expect(field).toHaveFocus();
+      expect(screen.getByText("wp_posts")).toBeInTheDocument();
+      expect(screen.queryByText(/No matching tables/)).not.toBeInTheDocument();
+    });
+
+    it("says there are no tables, without a clear button, when the database is empty", () => {
+      connectedStore({ tables: [] });
+      render(<Sidebar />);
+      expect(screen.getByText("No tables")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Clear filter" })).not.toBeInTheDocument();
+    });
+  });
+
   it("opens a table tab on click and reuses it on the next click", async () => {
     render(<Sidebar />);
     await userEvent.click(screen.getByText("wp_options"));

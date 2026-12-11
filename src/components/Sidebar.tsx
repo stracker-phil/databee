@@ -13,6 +13,7 @@ import { showContextMenu } from "./ContextMenu";
 import { InsetField } from "./Field";
 import { useOverflowReveal } from "./OverflowReveal";
 import { TableIcon } from "./TableIcon";
+import { ClearButton } from "./ClearButton";
 
 const dbKey = (name: string) => `db:${name}`;
 const tableKey = (db: string, name: string) => `table:${db}.${name}`;
@@ -152,6 +153,10 @@ function TablesPanel() {
   const currentTables = current ? schema?.tables[current] : undefined;
   const isOpen = (db: string) => expanded[db] ?? db === current;
   const needle = filter.trim().toLowerCase();
+  const clearFilter = () => {
+    setFilter("");
+    filterRef.current?.focus();
+  };
 
   const toggle = (db: string) => {
     const open = !isOpen(db);
@@ -239,7 +244,15 @@ function TablesPanel() {
               <div className="tree-children" role="group">
                 {!schema?.tables[d.name] && <div className="sidebar-empty">Loading…</div>}
                 {schema?.tables[d.name] && tableRows.length === 0 && (
-                  <div className="sidebar-empty">{needle ? "No matching tables" : "No tables"}</div>
+                  <div className="sidebar-empty">
+                    {needle ? (
+                      <>
+                        No matching tables <ClearButton label="Clear filter" onClear={clearFilter} />
+                      </>
+                    ) : (
+                      "No tables"
+                    )}
+                  </div>
                 )}
                 {tableRows.map((tr) => (
                   <TableEntry

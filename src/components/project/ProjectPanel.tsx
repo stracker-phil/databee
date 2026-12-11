@@ -13,6 +13,7 @@ import { groupName, TableSection } from "./TableSection";
 import type { ProjectContext } from "./context";
 import { useAutoCoverage } from "./coverage";
 import { SegmentedControl } from "@burrow/ui";
+import { ClearButton } from "../ClearButton";
 
 const PROJECT_SECTIONS: readonly ProjectSection[] = ["overview", "rules"];
 
@@ -54,7 +55,17 @@ function Tables({ ctx }: { ctx: ProjectContext }) {
           Refresh coverage
         </button>
       </div>
-      {shown.length === 0 && <div className="row empty o3">{rules.groups.length === 0 ? "no rules: no table has a reference, value style, kind, entity or action" : "no table matches"}</div>}
+      {shown.length === 0 && (
+        <div className="row empty o3">
+          {rules.groups.length === 0 ? (
+            "no rules: no table has a reference, value style, kind, entity or action"
+          ) : (
+            <>
+              no table matches <ClearButton label="Clear filter" onClear={() => setFilter("")} />
+            </>
+          )}
+        </div>
+      )}
       {shown.map((group) => (
         <TableSection key={groupName(group)} group={group} coverage={coverage} collapse={collapse} ctx={ctx} />
       ))}

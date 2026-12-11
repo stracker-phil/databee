@@ -400,6 +400,42 @@ describe("TableTab", () => {
     });
   });
 
+  describe("without matching rows", () => {
+    const Live = () => <TableTab tab={useStore((s) => s.tabs[0]) as TableTabState} />;
+    const showEmpty = (patch: Partial<TableTabState>) => {
+      useStore.setState({ tabs: [{ ...tab, ...patch }] });
+      mocked.browseTable.mockResolvedValue(browsePage({ result: resultSet({ rows: [], totalRows: 0 }) }));
+      render(<Live />);
+    };
+
+    it("offers to clear the WHERE filter and applies an empty one", async () => {
+      showEmpty({ filter: "post_type = 'nope'", filterMode: "sql" });
+      expect(await screen.findByText(/No matching rows/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Clear column filter" })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Clear filter" }));
+      expect((useStore.getState().tabs[0] as TableTabState).filter).toBeFalsy();
+      await waitFor(() => expect(mocked.browseTable.mock.lastCall?.[1].filter).toBeFalsy());
+    });
+
+    it("offers to clear the column filter and browses without it", async () => {
+      showEmpty({ where: [{ column: "post_type", value: "page" }] });
+      expect(await screen.findByText(/No matching rows/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Clear filter" })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Clear column filter" }));
+      expect(useStore.getState().tabs[0]).toMatchObject({ where: [] });
+      await waitFor(() => expect(mocked.browseTable).toHaveBeenLastCalledWith(session.id, expect.objectContaining({ where: [] })));
+    });
+
+    it("does not claim a filter hides the rows when none is set", async () => {
+      showEmpty({});
+      await waitFor(() => expect(mocked.browseTable).toHaveBeenCalled());
+      await screen.findByRole("grid");
+      expect(screen.queryByText(/No matching rows/)).not.toBeInTheDocument();
+    });
+  });
+
   describe("value counts", () => {
     const pages = [{ column: "post_type", value: "page" }];
     const orders = tableTab({ table: "wp_wc_orders", where: pages });

@@ -103,3 +103,7 @@ input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
   display: inline-flex; align-items: center; height: 1.308rem; padding: 0 0.462rem;
   border-radius: 0.692rem; font-size: 0.808rem; font-weight: 600; background: var(--fill-pressed); color: var(--text-secondary);
 }
+
+/* An empty state's button that clears a filter: reads as a link after the empty text. */
+.clear-narrowing { margin-left: 0.615rem; padding: 0; border: none; background: none; font: inherit; color: var(--accent-text); white-space: nowrap; }
+.clear-narrowing + .clear-narrowing { margin-left: 0.923rem; }
