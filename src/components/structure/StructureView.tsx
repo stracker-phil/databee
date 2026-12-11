@@ -16,6 +16,7 @@ import { KindForm, StyleForm } from "../project/KindStyleForms";
 import { ReferenceForm } from "../project/ReferenceForm";
 import { newKindForm, newReferenceForm, newStyleForm, type ColumnTarget } from "./forms";
 import { columnKindItem, columnStyleItem, KindItem, ReferenceItem, referenceKey, StyleItem, type RuleControls } from "./RuleItems";
+import { Loading } from "../Loading";
 
 function useTableProfile(tab: TableTabState) {
   const dataVersion = useStore((s) => s.dataVersion);
@@ -277,6 +278,6 @@ function Profile({ tab, profile }: { tab: TableTabState; profile: TableProfile }
 export function StructureView({ tab }: { tab: TableTabState }) {
   const result = useTableProfile(tab);
   if (result.error && !result.data) return <ErrorPanel message={result.error.message} code={result.error.code} />;
-  if (!result.data) return <div className="empty-state">Loading…</div>;
+  if (!result.data) return <Loading lines={6} />;
   return <Profile tab={tab} profile={result.data} />;
 }

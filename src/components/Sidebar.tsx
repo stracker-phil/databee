@@ -14,6 +14,7 @@ import { InsetField } from "./Field";
 import { useOverflowReveal } from "./OverflowReveal";
 import { TableIcon } from "./TableIcon";
 import { ClearButton } from "./ClearButton";
+import { Loading } from "./Loading";
 
 const dbKey = (name: string) => `db:${name}`;
 const tableKey = (db: string, name: string) => `table:${db}.${name}`;
@@ -242,7 +243,7 @@ function TablesPanel() {
             </div>
             {row.open && (
               <div className="tree-children" role="group">
-                {!schema?.tables[d.name] && <div className="sidebar-empty">Loading…</div>}
+                {!schema?.tables[d.name] && <Loading compact />}
                 {schema?.tables[d.name] && tableRows.length === 0 && (
                   <div className="sidebar-empty">
                     {needle ? (

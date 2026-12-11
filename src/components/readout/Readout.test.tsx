@@ -105,6 +105,16 @@ describe("Readout", () => {
     expect(status.getByText("https://shop.test")).toBeInTheDocument();
   });
 
+  it("shows a loading status while the readout is pending and removes it once it arrives", async () => {
+    let resolve!: (r: ReturnType<typeof readoutOf>) => void;
+    mocked.readout.mockReturnValue(new Promise((r) => (resolve = r)));
+    render(<Readout tab={tab} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading…");
+    await act(async () => resolve(readoutOf()));
+    await screen.findByRole("region", { name: "Status" });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   it("opens the saved query of a status value", async () => {
     const query = { id: "siteurl", title: "siteurl", sql: "SELECT option_value FROM wp_options", pin: null, origin: { kind: "project" } as const, readOnly: false };
     mocked.savedQueries.mockResolvedValue([query]);

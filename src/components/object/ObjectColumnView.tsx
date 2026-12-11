@@ -13,6 +13,7 @@ import { ObjectHeader } from "./ObjectHeader";
 import { RowsView } from "./RowsView";
 import { useDocument } from "./useDocument";
 import { useViewScroll } from "./useViewScroll";
+import { Loading } from "../Loading";
 
 function useEntityTitle(tab: ObjectTab, column: ObjectColumn, isRoot: boolean, entity: string | null | undefined) {
   useEffect(() => {
@@ -59,7 +60,7 @@ function SingleColumnView({ tab, column, index, editable }: Props) {
   const { scrollTo, onMore } = useGroupJump(column.view, setView);
 
   if (error && !document) return <ErrorPanel message={error.message} code={error.code} />;
-  if (!document) return <div className="empty-state">Loading…</div>;
+  if (!document) return <Loading lines={6} />;
   return (
     <div className="object scroller" ref={scroll.ref} onScroll={scroll.onScroll}>
       <ObjectHeader document={document} owner={column.address} view={{ current: column.view, onChange: setView }} place={{ tabId: tab.id, index }} />

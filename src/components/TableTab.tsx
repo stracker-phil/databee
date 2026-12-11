@@ -17,6 +17,7 @@ import { StructureView } from "./structure/StructureView";
 import { TableChangesBar, TableCheckHint, useTableCheck } from "./TableCheck";
 import { ValueCounts, type ValueCountsTarget } from "./ValueCounts";
 import { ClearButton } from "./ClearButton";
+import { Loading } from "./Loading";
 
 const TABLE_VIEWS = ["data", "structure"] as const;
 
@@ -328,7 +329,7 @@ function DataView({ tab }: { tab: TableTabState }) {
           empty={<NoMatchingRows tab={tab} />}
         />
       ) : (
-        <div className="empty-state">Loading…</div>
+        <Loading lines={6} />
       )}
       {counts && <ValueCounts target={counts} onPick={(value) => filterRows(tab.id, { column: counts.column, value })} onClose={() => setCounts(null)} />}
     </>

@@ -10,6 +10,7 @@ import { useStore, type ObjectTab } from "../../state/store";
 import { ErrorPanel } from "../ErrorPanel";
 import { DocumentView } from "./DocumentView";
 import { ObjectHeader } from "./ObjectHeader";
+import { Loading } from "../Loading";
 
 function useComparison(sessionId: string, address: string) {
   const dataVersion = useStore((s) => s.dataVersion);
@@ -40,7 +41,7 @@ export function CompareView({ tab, column, index, editable }: Props) {
   const place = { tabId: tab.id, index };
 
   if (error && !comparison) return <ErrorPanel message={error.message} code={error.code} />;
-  if (!comparison) return <div className="empty-state">Loading…</div>;
+  if (!comparison) return <Loading lines={6} />;
   const { delta } = comparison;
   const differences = delta.changed.length + delta.added.length + delta.removed.length;
   const view = { current: "document" as const, onChange: setView };

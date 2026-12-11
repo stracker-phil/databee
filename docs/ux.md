@@ -33,7 +33,7 @@ except where DataBee's job differs. Each variation and where it is recorded:
 | `--motion-highlight` 1600ms and DataBee's Reduce motion values; the spinner slows instead of stopping | Burrow's motion tokens | [Motion](#motion) |
 
 Where DataBee does not yet do what the family describes (popover exit fades, height animation, the removed-row
-gray in its own lists, the skeleton), the section says
+gray in its own lists), the section says
 so; those are gaps, not variations.
 
 ## Stable controls
@@ -79,6 +79,8 @@ duration appears anywhere else (`src/styles/motion.test.ts` scans the CSS and th
 | `--motion-slow` | 200ms | sheets (`.dialog`) entering, menus and toasts rising in |
 | `--motion-highlight` | 1600ms | a changed value (the live flash) or a found Settings row fading back |
 | `--motion-spin` | 900ms | one turn of the busy spinner |
+| `--motion-delay` | 250ms | the wait before a first load shows its skeleton |
+| `--motion-pulse` | 1400ms | one breath of a skeleton's bars |
 
 Easing is `--ease-out` (things arriving) or `--ease-in-out` (things moving). With macOS's Reduce motion, movement
 becomes instant, fades shorten to 80ms and the spinner slows down. A container with `.motion-off` shows a new
@@ -95,8 +97,8 @@ so its values win. They differ from Burrow's in three places: `--motion-highligh
 so a changed value stays readable while it fades), and under Reduce motion `--motion-fast` and
 `--motion-slow` are 1ms and `--motion-base` 80ms (Burrow: base as fast, slow 0ms). `--motion-spin` keeps
 the spinner turning under Reduce motion, slower (2400ms), instead of stopping, so a running query still shows
-that it runs; DataBee had it before Burrow took it. Burrow's `--motion-pulse` and `--motion-delay` (a
-skeleton) are unused (see [Overlays](#overlays)).
+that it runs; DataBee had it before Burrow took it. `--motion-delay` and `--motion-pulse` repeat Burrow's
+values (the skeleton, see [Overlays](#overlays)).
 
 
 ## Scrollbars
@@ -428,9 +430,11 @@ and deleting a saved query says the tab keeps its SQL.
 
 **Loading** never blanks a view that has content: a table tab keeps its page while the next one loads (the
 Reload button spins), the palette keeps its row hits, the Status page draws its groups before the values
-arrive. A view with nothing to show yet says `Loading…` in its place at once (a table tab's first page, a
-database's tables in the sidebar, the Project page, a comparison, a peek); there is no skeleton and no 250 ms
-wait before it, as the family has.
+arrive. A view with nothing to show yet stays blank for `--motion-delay` (250 ms), then a skeleton fades in:
+`--fill-hover` bars of three widths that breathe with `--motion-pulse` (`Loading`, a `status` named "Loading…"),
+so a fast load never flashes it. It stands in for a table tab's first page, the readout, the Project page, an
+object, a comparison, the Structure view (six bars), and compact for a database's tables in the sidebar, a Rows
+view group and a peek.
 
 **Empty states** say why in a few words: `No matching tables` or `No tables`, `No changes: this database uses the
 presets as shipped.`, `No problems found.`, `No saved connections yet.`, `no watched values`. One that a filter

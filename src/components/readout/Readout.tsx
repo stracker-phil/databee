@@ -9,6 +9,7 @@ import { RecentSection } from "./RecentSection";
 import { StatusHeader } from "./StatusHeader";
 import { useReadout } from "./useReadout";
 import { WatchedSection } from "./WatchedSection";
+import { Loading } from "../Loading";
 
 export function Readout({ tab }: { tab: ReadoutTab }) {
   const entry = useReadout(tab);
@@ -16,7 +17,7 @@ export function Readout({ tab }: { tab: ReadoutTab }) {
   const collapse = useCollapsedGroups(tab.address);
   const readout = entry?.readout;
   if (entry?.error && !readout) return <ErrorPanel message={entry.error.message} code={entry.error.code} />;
-  if (!readout) return <div className="empty-state">Loading…</div>;
+  if (!readout) return <Loading lines={6} />;
   return (
     <div className="readout scroller" data-stage="readout" data-stage-label={`readout · ${tab.database}`}>
       <StatusHeader status={readout.status} onOpen={openValue} />

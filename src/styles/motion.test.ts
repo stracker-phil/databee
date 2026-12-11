@@ -45,7 +45,7 @@ describe("motion durations", () => {
 describe("motion.css", () => {
   const css = readFileSync(motionCss, "utf8");
 
-  it.each(["--motion-fast", "--motion-base", "--motion-slow", "--ease-out", "--ease-in-out"])("defines %s", (token) => {
+  it.each(["--motion-fast", "--motion-base", "--motion-slow", "--motion-delay", "--motion-pulse", "--ease-out", "--ease-in-out"])("defines %s", (token) => {
     expect(stripComments(css)).toMatch(new RegExp(`^\\s*${token}\\s*:`, "m"));
   });
 
