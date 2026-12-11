@@ -32,7 +32,7 @@ interface ChipProps {
 function EntityChip({ entity, withTable, shown, open, onToggle, onDetails }: ChipProps) {
   const name = withTable ? entityKey(entity) : entity.entity;
   return (
-    <span className={`entity-chip${shown ? " on" : ""}${entity.error ? " failed" : ""}`}>
+    <span className="entity-chip" data-failed={!!entity.error || undefined}>
       <button aria-pressed={shown} data-table={entity.table} data-stage={`readout:entity:${name}`} data-stage-label={name} data-tooltip={entity.error ?? `${entity.table} · preset ${entity.preset}`} onClick={onToggle}>
         <span>{entity.entity}</span>
         {withTable && <span className="tbl">{entity.table}</span>}{" "}
@@ -76,7 +76,7 @@ function CreatedLine({ item, withTable, onOpen }: { item: CreatedItem; withTable
         {item.entity}
         {withTable && <span className="o3"> {item.table}</span>}
       </span>
-      <button className="line-open key" data-stage={`readout:created:${text}`} data-stage-label={`${item.entity} #${key}`} onClick={() => openAddress(item.address)}>
+      <button className="line-open line-open--key" data-stage={`readout:created:${text}`} data-stage-label={`${item.entity} #${key}`} onClick={() => openAddress(item.address)}>
         <TableIcon database={item.address.database} table={item.table} effect="go" />
         #{key}
       </button>

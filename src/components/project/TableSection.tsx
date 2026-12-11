@@ -56,7 +56,7 @@ export function TableSection({ group, coverage, collapse, ctx }: Props) {
         <button className="sh-toggle" aria-expanded={!collapsed} aria-label={toggleLabel} data-stage={`project:collapse:${name}`} data-stage-label={toggleLabel} onClick={() => collapse.toggle(id)}>
           {collapsed ? <ChevronRight size="0.923rem" /> : <ChevronDown size="0.923rem" />}
         </button>
-        <span className={`tn${group.table ? "" : " sans"}`} data-stage={`project:table:${name}`} data-stage-label={name} data-stage-list="project-tables">
+        <span className={group.table ? "tn" : "tn tn--sans"} data-stage={`project:table:${name}`} data-stage-label={name} data-stage-list="project-tables">
           {group.table && <TableIcon database={ctx.tab.database} table={group.table} sessionId={ctx.tab.sessionId} />}
           {name}
         </span>

@@ -25,7 +25,7 @@ function StyleLine({ row, ctx }: { row: StyleRow; ctx: ProjectContext }) {
   const label = `${scopeText(rule)} ${styleMatchText(rule)}`;
   const toggle = (on: boolean) => void send(ctx, { op: on ? "enableStyle" : "disableStyle", id: row.id }, `Could not switch the value style ${row.id}`);
   return (
-    <div className={`row styles${own ? "" : " o2"}${row.disabled ? " off" : ""}`} role="row" aria-label={label} data-stage={anchor} data-stage-list="styles">
+    <div className={own ? "row styles" : "row styles o2"} data-off={row.disabled || undefined} role="row" aria-label={label} data-stage={anchor} data-stage-list="styles">
       <span className="src">{scopeText(rule)}</span>
       <span>{styleMatchText(rule)}</span>
       <span style={{ color: `var(--style-${rule.color})` }}>{rule.color}</span>
@@ -56,7 +56,7 @@ function KindLine({ row, ctx }: { row: KindRow; ctx: ProjectContext }) {
       ]
     : [];
   return (
-    <div className={`row kinds${own ? "" : " o2"}`} role="row" aria-label={`${scopeText(rule)} ${kindText(rule)}`} data-stage={anchor} data-stage-list="kinds">
+    <div className={own ? "row kinds" : "row kinds o2"} role="row" aria-label={`${scopeText(rule)} ${kindText(rule)}`} data-stage={anchor} data-stage-list="kinds">
       <span className="src">{scopeText(rule)}</span>
       <span>{kindText(rule)}</span>
       <span className="origin">{ruleOriginText(row.origin)}</span>

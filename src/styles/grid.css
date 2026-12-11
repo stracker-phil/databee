@@ -98,15 +98,15 @@
   .structure .rule-cell > * { grid-column: 2; }
 }
 .structure .rule-item { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.structure .rule-item.off .rule-main { color: var(--text-muted); text-decoration: line-through; }
+.structure .rule-item[data-off] .rule-main { color: var(--text-muted); text-decoration: line-through; }
 .structure .rule-main { font-family: var(--font-mono); font-size: var(--data-font-size); overflow-wrap: break-word; }
 .structure .rule-main .unbroken { white-space: nowrap; }
-.structure .rule-main.dashed .link { text-decoration: underline dashed; text-underline-offset: 3px; }
 .structure .rule-meta { display: flex; align-items: center; gap: 0.769rem; white-space: nowrap; font-size: var(--fs-small); color: var(--text-secondary); }
 .structure .origin { font-family: var(--font-ui); font-size: var(--fs-small); color: var(--text-muted); white-space: nowrap; }
 .structure .origin .mono { font-size: var(--fs-small); }
 .structure .link { color: inherit; }
 .structure .link:hover { color: var(--accent-text); text-decoration: underline; }
+.structure .rule-main--inferred .link { text-decoration: underline dashed; text-underline-offset: 3px; }
 .structure .act { color: var(--accent-text); white-space: nowrap; }
 .structure .act:hover { color: var(--text); }
 .structure-block h3 .mono { text-transform: none; letter-spacing: 0; }

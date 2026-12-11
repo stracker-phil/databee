@@ -95,8 +95,8 @@ export function ReferenceItem({ row, coverage, ctx, shows, onOpenTable }: Refere
     if (ctx && id) void send(ctx, { op: on ? "enable" : "disable", id }, `Could not switch ${label}`);
   };
   return (
-    <div className={`rule-item${row.disabled ? " off" : ""}`} role="group" aria-label={label} data-stage={anchor} data-stage-label={label}>
-      <span className={`rule-main${row.origin.kind === "inferred" ? " dashed" : ""}`}>
+    <div className="rule-item" data-off={row.disabled || undefined} role="group" aria-label={label} data-stage={anchor} data-stage-label={label}>
+      <span className={row.origin.kind === "inferred" ? "rule-main rule-main--inferred" : "rule-main"}>
         <ReferenceText row={row} shows={shows} onOpenTable={onOpenTable} />
       </span>
       <span className="rule-meta">
@@ -122,7 +122,7 @@ export function KindItem({ row, pattern, applies = true, ctx }: { row: KindRow; 
   const text = kindText(row.rule);
   const anchor = `structure:kind:${row.index ?? ruleOriginText(row.origin)}:${scopeText(row.rule)}`;
   return (
-    <div className={`rule-item${applies ? "" : " off"}`} role="group" aria-label={`kind ${text}`} data-stage={anchor}>
+    <div className="rule-item" data-off={!applies || undefined} role="group" aria-label={`kind ${text}`} data-stage={anchor}>
       <span className="rule-main">
         {text}
         {!applies && <span className="o3"> · overridden</span>}
@@ -154,7 +154,7 @@ export function StyleItem({ row, pattern, ctx }: { row: StyleRow; pattern?: stri
     if (ctx) void send(ctx, { op: on ? "enableStyle" : "disableStyle", id: row.id }, `Could not switch the value style ${row.id}`);
   };
   return (
-    <div className={`rule-item${row.disabled ? " off" : ""}`} role="group" aria-label={label} data-stage={anchor}>
+    <div className="rule-item" data-off={row.disabled || undefined} role="group" aria-label={label} data-stage={anchor}>
       <span className="rule-main">
         <span className="unbroken">{match}</span>{" "}
         <span className="unbroken">

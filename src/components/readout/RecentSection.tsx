@@ -18,7 +18,7 @@ export function RecentSection({ part, collapse, onOpen }: { part: Part<RecentLin
           return (
             <div key={text} className="row" data-row-table={target.table}>
               <span className="o2">{target.table}</span>
-              <button className="line-open key" data-stage={`readout:recent:${text}`} data-stage-label={`${target.table} #${target.key}`} onClick={() => openAddress(line.address)}>
+              <button className="line-open line-open--key" data-stage={`readout:recent:${text}`} data-stage-label={`${target.table} #${target.key}`} onClick={() => openAddress(line.address)}>
                 <TableIcon database={line.address.database} table={target.table} effect="go" />
                 #{target.key}
               </button>

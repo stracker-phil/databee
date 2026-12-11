@@ -69,7 +69,7 @@ function PinnedCounts({ lines }: { lines: PinnedLine[] }) {
 
 function PinnedBlocks({ blocks, onOpen }: { blocks: { line: PinnedLine; result: Extract<PinnedResult, { show: "rows" }> }[]; onOpen: OpenValue }) {
   return (
-    <div className="readout-blocks wide">
+    <div className="readout-blocks readout-blocks--wide">
       {blocks.map(({ line, result }) => (
         <div key={line.id} className="readout-block">
           <div className="readout-block-head">

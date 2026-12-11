@@ -107,7 +107,7 @@
   flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   border: none; background: none; padding: 0; font-family: var(--font-mono); font-size: var(--fs-body); font-weight: 600; color: var(--text);
 }
-:is(.object, .project, .readout) .sh .tn.sans { font-family: var(--font-ui); }
+:is(.object, .project, .readout) .sh .tn--sans { font-family: var(--font-ui); }
 .object .sh button.tn:hover { text-decoration: underline; }
 /* The relation takes the free space (the spacer after it goes), so it is cut first and the name only once it is gone. */
 :is(.object, .project, .readout) .sh .via { flex: 1 1 0; color: var(--text-secondary); font-size: var(--fs-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

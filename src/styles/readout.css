@@ -7,8 +7,7 @@
 .readout-section { display: flex; flex-direction: column; }
 .readout .line-open { color: inherit; text-align: left; }
 .readout .line-open:hover { color: var(--accent-text); }
-.readout .line-open.key, .readout .line-open.act { color: var(--accent-text); }
-.readout .line-open.act:hover { color: var(--text); }
+.readout .line-open--key { color: var(--accent-text); }
 .readout .line-error { color: var(--danger-text); white-space: normal; }
 .readout-table { display: grid; }
 .readout-table > .row { grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 28px; }
@@ -32,18 +31,18 @@
 /* Entity filters are text toggles: a shown entity's name in --text, a hidden one's in --text-muted, the row hover tint. */
 .entity-chip { display: inline-flex; align-items: center; border-radius: 5px; color: var(--text-muted); }
 .entity-chip:hover { background: var(--fill-hover); }
-.entity-chip.on { color: var(--text); }
+.entity-chip:has(> button[aria-pressed="true"]) { color: var(--text); }
 .entity-chip button { display: inline-flex; align-items: center; gap: 6px; height: 1.692rem; border: none; background: none; color: inherit; }
 .entity-chip > button:first-child { padding: 0 2px 0 6px; font-family: var(--font-mono); font-size: var(--data-font-size); }
 .entity-chip :is(.tbl, .cnt) { color: var(--text-muted); }
 .entity-chip .cnt { font-variant-numeric: tabular-nums; }
-.entity-chip.failed .cnt { color: var(--danger-text); }
+.entity-chip[data-failed] .cnt { color: var(--danger-text); }
 .entity-chip-more { padding: 0 6px 0 0; color: var(--text-muted); }
 .entity-chip-more:hover { color: var(--text); }
 .entity-query { margin: 0 12px 10px; padding: 8px 0; border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); font-family: var(--font-mono); font-size: var(--data-font-size); }
 .entity-query .readout-sql { padding: 4px 0 0; border: none; user-select: text; -webkit-user-select: text; }
 .readout-blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 600px), 1fr)); gap: 28px 40px; padding-top: 18px; }
-.readout-blocks.wide { grid-template-columns: minmax(0, 1fr); }
+.readout-blocks--wide { grid-template-columns: minmax(0, 1fr); }
 .readout-block { display: flex; flex-direction: column; min-width: 0; }
 .readout-block-head { display: flex; align-items: baseline; gap: 14px; padding: 0 12px; font-family: var(--font-mono); font-size: var(--data-font-size); }
 .readout-block-head .line-open:first-child { font-weight: 600; }

@@ -8,7 +8,7 @@ export function AccentSwatches({ value, stage, small, onChange }: {
   onChange: (accent: string) => void;
 }) {
   return (
-    <div className={small ? "accent-swatches small" : "accent-swatches"} role="group" aria-label="Accent">
+    <div className={small ? "accent-swatches accent-swatches--small" : "accent-swatches"} role="group" aria-label="Accent">
       {ACCENTS.map((a) => (
         <button
           key={a}

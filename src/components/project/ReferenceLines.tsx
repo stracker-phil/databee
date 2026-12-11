@@ -17,7 +17,7 @@ async function send(ctx: ProjectContext, change: ProjectChange, context: string)
 }
 
 export function RuleSwitch({ on, label, anchor, onChange }: { on: boolean; label: string; anchor: string; onChange: (on: boolean) => void }) {
-  return <input className="switch small" type="checkbox" role="switch" aria-label={label} data-stage={anchor} data-stage-label={label} checked={on} onChange={(e) => onChange(e.target.checked)} />;
+  return <input className="switch switch--small" type="checkbox" role="switch" aria-label={label} data-stage={anchor} data-stage-label={label} checked={on} onChange={(e) => onChange(e.target.checked)} />;
 }
 
 export function ActionButtons({ anchor, actions }: { anchor: string; actions: [string, () => void][] }) {
@@ -46,10 +46,7 @@ function referenceActions(row: ReferenceRow, ctx: ProjectContext): [string, () =
   return actions;
 }
 
-function rowClass(row: ReferenceRow): string {
-  if (row.disabled) return "row refs off";
-  return row.origin.kind === "project" || row.edited ? "row refs" : "row refs o2";
-}
+const rowClass = (row: ReferenceRow) => (row.origin.kind === "project" || row.edited ? "row refs" : "row refs o2");
 
 function ReferenceLine({ row, coverage, ctx }: { row: ReferenceRow; coverage: CoverageState | undefined; ctx: ProjectContext }) {
   const anchor = `reference:${referenceKey(row)}`;
@@ -59,12 +56,12 @@ function ReferenceLine({ row, coverage, ctx }: { row: ReferenceRow; coverage: Co
     if (id) void send(ctx, { op: on ? "enable" : "disable", id }, `Could not switch ${label}`);
   };
   return (
-    <div className={rowClass(row)} role="row" aria-label={label} data-stage={anchor} data-stage-label={columnsText(row.from)} data-stage-list="references">
+    <div className={rowClass(row)} data-off={row.disabled || undefined} role="row" aria-label={label} data-stage={anchor} data-stage-label={columnsText(row.from)} data-stage-list="references">
       <span className="src">
         {row.from.columns.join(", ")}
         {row.when && <span className="o3"> when {row.when}</span>}
       </span>
-      <span className={`src${row.origin.kind === "inferred" ? " dashed" : ""}`}>
+      <span className={row.origin.kind === "inferred" ? "src src--inferred" : "src"}>
         → {columnsText(row.to)}
         {row.toWhen && <span className="o3"> where {row.toWhen}</span>}
       </span>
@@ -95,7 +92,7 @@ export function ReferencedByLine({ incoming }: { incoming: ReferencedBy[] }) {
       <span>
         <span className="o3">referenced by </span>
         {incoming.map((r, i) => (
-          <span key={`${columnsText(r.from)}${r.when}->${columnsText(r.to)}`} className={r.disabled ? "off" : undefined} data-tooltip={`${referenceLabel(r)}${r.disabled ? " · off" : ""}`}>
+          <span key={`${columnsText(r.from)}${r.when}->${columnsText(r.to)}`} data-off={r.disabled || undefined} data-tooltip={`${referenceLabel(r)}${r.disabled ? " · off" : ""}`}>
             {i > 0 && ", "}
             {columnsText(r.from)}
             {r.when && <span className="o3"> when {r.when}</span>}

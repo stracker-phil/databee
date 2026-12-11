@@ -9,9 +9,9 @@
 :is(.project, .rule-sheet) .act.o2 { color: var(--text-secondary); }
 .project .acts { text-align: right; }
 .project .row.o2 { color: var(--text-secondary); }
-.project .row.off { color: var(--text-muted); }
-.project .row.off .src, .project .referenced-by .off { text-decoration: line-through; }
-.project .row .dashed { text-decoration: underline dashed; text-underline-offset: 3px; }
+.project .row[data-off] { color: var(--text-muted); }
+.project .row[data-off] .src, .project .referenced-by [data-off] { text-decoration: line-through; }
+.project .row .src--inferred { text-decoration: underline dashed; text-underline-offset: 3px; }
 .project .row.empty { font-family: var(--font-ui); }
 .project .row.refs { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 0.8fr) max-content minmax(5.5rem, max-content); align-items: center; }
 .project .row.styles { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 0.5fr) minmax(0, 1.2fr) max-content minmax(5.5rem, max-content); align-items: center; }
@@ -33,9 +33,9 @@
 .project .row .link { color: inherit; text-align: left; }
 .project .row .link:hover { color: var(--accent-text); text-decoration: underline; }
 .project .project-more { padding: 14px 12px 0; font-size: var(--fs-small); }
-.switch.small { width: 1.846rem; height: 1.077rem; vertical-align: middle; }
-.switch.small::after { width: calc(1.077rem - 4px); height: calc(1.077rem - 4px); }
-.switch.small:checked::after { transform: translateX(calc(1.846rem - 1.077rem)); }
+.switch--small { width: 1.846rem; height: 1.077rem; vertical-align: middle; }
+.switch--small::after { width: calc(1.077rem - 4px); height: calc(1.077rem - 4px); }
+.switch--small:checked::after { transform: translateX(calc(1.846rem - 1.077rem)); }
 .coverage-cell { display: inline-flex; align-items: center; gap: 0.462rem; }
 .coverage-bar { display: inline-flex; flex: none; width: 3.077rem; height: 0.462rem; border-radius: 2px; overflow: hidden; background: var(--cell); box-shadow: inset 0 0 0 1px var(--hairline); }
 .coverage-bar .resolved { background: var(--text-secondary); }
