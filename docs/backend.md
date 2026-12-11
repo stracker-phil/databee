@@ -64,8 +64,8 @@ layer and the Stage hook each have their own page.
    - It builds the native menu from the keybindings store.
    - It queues the initial launch request. The page pulls it later.
    - It starts the history writer (`HistoryStore::start_writer`, [Persistence](#persistence)). It and the
-     health loops run under `supervise::supervise`, which starts a loop again a second after it panicked
-     (DataBee's own: Burrow v0.8.0 has no `task::supervise` yet);
+     health loops run under Burrow's `burrow_tauri::task::supervise`, which starts a loop again a second after
+     it panicked;
      socket and Stage connections need no supervisor, as each runs in a task of its own.
    - It calls `commands::apply_settings(app, None, &settings)`: window theme
      (`window::apply_window_theme`) and log level.
@@ -705,7 +705,7 @@ To add a command:
 | Crate | Use |
 |---|---|
 | `tauri` (feature `macos-private-api`), `tauri-build` | app framework; the feature allows a transparent window |
-| `burrow-core`, `burrow-tauri` (git, tag `v0.8.0`) | the family's shared library: locks, files, IPC, instance lock, secrets, keys, menu, log, dev hooks, navigation guard, Settings window ([Burrow's crates.md](https://github.com/stracker-phil/burrow/blob/v0.8.0/docs/crates.md)) |
+| `burrow-core`, `burrow-tauri` (git, tag `v0.9.1`) | the family's shared library: locks, files, IPC, instance lock, secrets, keys, menu, log, dev hooks, navigation guard, Settings window ([Burrow's crates.md](https://github.com/stracker-phil/burrow/blob/v0.9.1/docs/crates.md)) |
 | `tauri-plugin-log`, `log` | logging |
 | `tauri-plugin-opener` | open URLs and the log folder |
 | `tauri-plugin-dialog` | the native save panel (`choose_save_path`) |

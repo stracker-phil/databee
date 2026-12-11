@@ -43,7 +43,7 @@ These rules hold everywhere in the code. Keep them when you change things.
 
 ## Burrow
 
-DataBee builds on Burrow, the family's shared code, pinned by one release tag (`v0.8.0`): `@burrow/ui` in
+DataBee builds on Burrow, the family's shared code, pinned by one release tag (`v0.9.1`): `@burrow/ui` in
 `package.json` and `burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml`. Burrow's `docs/ui.md` and
 `docs/crates.md` say what each export does; moving to a newer tag is the blueprint's `upgrade` mode. The app
 keeps its domain, its `AppError`, its schemes and its texts.
@@ -69,7 +69,6 @@ it directly; a wrapper exists only where DataBee adds its log, its store, its er
 | DataBee's | Why |
 |---|---|
 | `store/json_file.rs`, `store/json_store.rs` | Burrow's `JsonFile` does not report the name of a file it moved aside, which the page shows (R10) |
-| `supervise.rs` | v0.8.0 has no supervised task that restarts after a panic (R8) |
 | `launch.rs` one-shot passwords | Burrow's `LaunchQueue` holds no secrets and has no pull mode (R7) |
 | `ipc.rs` `serialize_password` | `serialize_exposed` takes no `Option<Secret>` (R11) |
 | `menu.rs` `binding_owner` | a menu item can't show another command's key (R1) |
@@ -169,7 +168,6 @@ src-tauri/                 Rust crate `databee` (lib `databee_lib`)
   src/state.rs             AppState
   src/session/             open sessions: Session (mod.rs), open/close and passwords (open.rs), the registry
                            (registry.rs), per-session module data (extensions.rs)
-  src/supervise.rs         restarts background loops after a panic (DataBee's until Burrow ships one)
   src/folders.rs           opens the log and data folders in Finder
   src/health/              connection health: pings, the guard that refuses calls while a server is gone,
                            retries without a password prompt, `session_health` events (database.md)

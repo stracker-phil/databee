@@ -5,6 +5,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use burrow_tauri::task::supervise;
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::broadcast::error::RecvError;
 use tokio::time::MissedTickBehavior;
@@ -12,7 +13,6 @@ use tokio::time::MissedTickBehavior;
 use super::{Due, HealthEvent, check, retry};
 use crate::session::Session;
 use crate::state::AppState;
-use crate::supervise::supervise;
 use crate::window;
 
 pub const EVENT: &str = "session_health";

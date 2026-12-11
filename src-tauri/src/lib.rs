@@ -36,7 +36,6 @@ mod state;
 #[cfg(test)]
 mod statement_counts;
 mod store;
-mod supervise;
 mod table_check;
 mod terminal;
 #[cfg(any(test, debug_assertions, feature = "test-util"))]
