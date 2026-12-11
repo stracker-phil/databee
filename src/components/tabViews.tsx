@@ -76,7 +76,7 @@ function QuerySummary({ tab }: { tab: QueryTabState }) {
   return (
     <>
       {r?.returnsRows && (
-        <span className={r.truncated ? "warn" : undefined}>
+        <span data-truncated={r.truncated || undefined}>
           {r.truncated
             ? `Showing ${formatCount(r.rows.length)} of ${formatCount(r.totalRows)} rows (row limit ${formatCount(rowLimit)})`
             : `${formatCount(r.rows.length)} ${r.rows.length === 1 ? "row" : "rows"}`}

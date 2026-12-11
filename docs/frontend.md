@@ -665,8 +665,8 @@ full text; otherwise double-click and Enter edit. Keys live in `KEY_ACTIONS` (`g
 PageUp/PageDown, Enter, ⌘C); the cell and header menus in `grid/useGridMenus.ts`. `owner` names the object whose rows a grid shows (Rows view), `focus` selects and
 reveals a cell (the focus carried over from the Document view). `bytes`
 cells are never editable: they show a `0x…` preview, which an edit would write back. `changes` (a table tab's
-live check, `RowChange` by row index) marks rows (`db-changed`, `db-removed`) and the cells whose stored
-value differs (`db-changed`, `db-flash` within `FLASH_MS` of being seen, `data-db-change`); the ⌥ peek of such a
+live check, `RowChange` by row index) marks rows (`data-row-change="changed|removed"`) and the cells whose stored
+value differs (`data-db-change`, and `data-db-flash` within `FLASH_MS` of being seen); the ⌥ peek of such a
 cell (`useAltPeek`; `GridRow` keeps the last hovered one) shows `ChangePeek` (`grid/ChangePeek.tsx`, portaled to
 `body`): the shown value → the stored one. It wins over a reference inside the cell. `onEditingChange` reports the
 inline editor opening and closing.
@@ -712,8 +712,8 @@ grid reads its value again too ([Column stack](#column-stack)).
 **Pending marks** (`lib/pendingMarks.ts`): `DataView` maps the store's `pending` plans onto the page with
 `pendingRowMarks(pending, { sessionId, database, table, keys, columns })`, matching each plan's `rows`
 (`PlannedRow`, by key column and key) to the page's single-column row keys. `ResultsGrid` passes each row's
-`RowMark` (`pending` prop) to `GridRow`, which adds `pending-delete`, `pending-duplicate` and the cell's
-`pending-edit` class and the plans' descriptions as the row's tooltip.
+`RowMark` (`pending` prop) to `GridRow`, which sets `data-pending-delete`, `data-pending-duplicate` and the cell's
+`data-pending-edit` and the plans' descriptions as the row's tooltip.
 
 **Live check** (`TableCheck.tsx`, pure state in `lib/tableCheck.ts`): `useTableCheck(tab, page, { hasPrimaryKey,
 editing, loading })` reads the checksums of the page's rows (`api.tableCheck`) right after each page loads (its

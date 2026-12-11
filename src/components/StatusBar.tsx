@@ -66,7 +66,7 @@ function PendingCount() {
   return (
     <button
       data-stage="statusbar:pending"
-      className="status-text pending"
+      className="status-text status-text--pending"
       aria-label={`${pending} pending ${pending === 1 ? "change" : "changes"}`}
       data-tooltip="Review and apply in the tray"
       data-command="changes.apply"
@@ -101,7 +101,7 @@ function LiveText() {
   const seconds = useStore(selectActiveLive);
   if (seconds === null) return null;
   return (
-    <button data-stage="statusbar:live" className="status-text live" data-tooltip="Stop live mode" data-command="object.live" onClick={() => void useStore.getState().toggleLive()}>
+    <button data-stage="statusbar:live" className="status-text status-text--live" data-tooltip="Stop live mode" data-command="object.live" onClick={() => void useStore.getState().toggleLive()}>
       ● live {seconds} s
     </button>
   );

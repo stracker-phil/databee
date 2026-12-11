@@ -633,7 +633,7 @@ value, else the current address. The Hover column is what the status bar shows.
 - **Wide tables:** document tables of related rows, events and changes scroll sideways in their own box with
   their header (`WideTable.tsx`, `.wide-table`); only that box scrolls, never the pane. A primary-key first
   column stays pinned on the opaque row background and carries the change mark (`.wide-table.pinned`,
-  `keyFirst` in `groups.tsx`); grids pin it the same way (`pinned` in `ResultsGrid.tsx`, `.grid.pinned`).
+  `keyFirst` in `groups.tsx`); grids pin it the same way (`pinned` in `ResultsGrid.tsx`, `.grid[data-pinned]`).
   While scrolled a `--hairline` hairline marks its edge (`[data-scrolled]`); a revealed value stays right of it
   (`scroll-padding-left` on `.wide-table.pinned`; `revealColumn` in grids, where `revealRow` also keeps the
   selected row below the sticky header). The pinned header cell sits above the other columns' resize handles.

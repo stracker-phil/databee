@@ -14,32 +14,10 @@ export function storedCell(change: RowChange | undefined, col: number): Cell | u
   return change?.kind === "changed" && change.columns.includes(col) ? change.cells?.[col] : undefined;
 }
 
-const rowChangeClass = (change: RowChange | undefined) => (change ? (change.kind === "removed" ? " db-removed" : " db-changed") : "");
-
-const pendingClass = (mark: RowMark | undefined) => (mark?.deleted ? " pending-delete" : "") + (mark?.duplicated ? " pending-duplicate" : "");
-
 /** The table every sourced value of a row is stored in, when they share one, for the linked table highlight. */
 function rowTable(values: StoredValue[]): string | undefined {
   const tables = new Set(values.flatMap((value) => (value.source ? [value.source.table] : [])));
   return tables.size === 1 ? [...tables][0] : undefined;
-}
-
-/** Numbers align right; everything else about a kind is drawn by `Value` (docs/ux.md, Value grammar). */
-interface CellState {
-  selected: boolean;
-  editing: boolean;
-  /** When the database changed the value (live check). */
-  changedAt: number | undefined;
-  pendingEdit: boolean;
-}
-
-function cellClass(cell: Cell, { selected, editing, changedAt, pendingEdit }: CellState): string {
-  let name = cell.t === "number" ? "grid-cell num" : "grid-cell";
-  if (selected) name += " selected";
-  if (editing) name += " editing";
-  if (pendingEdit) name += " pending-edit";
-  if (changedAt !== undefined) name += Date.now() - changedAt < FLASH_MS ? " db-changed db-flash" : " db-changed";
-  return name;
 }
 
 interface CellEditor {
@@ -76,8 +54,11 @@ interface RowProps {
 export const GridRow = memo(function GridRow({ index, cells, values, change, pending, top, height, width, selectedCol, editor, handlers, openValue }: RowProps) {
   return (
     <div
-      className={`grid-row${rowChangeClass(change)}${pendingClass(pending)}`}
+      className="grid-row"
       role="row"
+      data-row-change={change?.kind}
+      data-pending-delete={pending?.deleted || undefined}
+      data-pending-duplicate={pending?.duplicated || undefined}
       data-tooltip={pending?.title}
       data-row-table={rowTable(values)}
       style={{ top, height, width }}
@@ -116,12 +97,18 @@ interface CellProps {
 
 function GridCell({ row, col, cell, value, change, pendingEdit, selected, editor, handlers, openValue }: CellProps) {
   const stored = storedCell(change, col);
+  const flashing = stored !== undefined && change !== undefined && Date.now() - change.at < FLASH_MS;
   return (
     <div
       role="gridcell"
-      className={cellClass(cell, { selected, editing: editor !== null, changedAt: stored ? change?.at : undefined, pendingEdit })}
-      style={{ width: `var(--col-${col})` }}
+      // Numbers align right; everything else about a kind is drawn by `Value` (docs/ux.md, Value grammar).
+      className={cell.t === "number" ? "grid-cell grid-cell--num" : "grid-cell"}
+      aria-selected={selected}
+      data-editing={editor !== null || undefined}
+      data-pending-edit={pendingEdit || undefined}
       data-db-change={stored ? "" : undefined}
+      data-db-flash={flashing || undefined}
+      style={{ width: `var(--col-${col})` }}
       onMouseEnter={stored ? (e) => handlers.setPeek({ row, col, cell: e.currentTarget }) : undefined}
       onMouseDown={() => handlers.select(row, col)}
       onDoubleClick={() => handlers.openOrEdit({ row, col }, false)}

@@ -52,7 +52,7 @@ function focusedTarget(): PeekTarget | null {
   if (kind?.kind !== "reference" || kind.exists === false || kind.targets.length !== 1) return null;
   const tab = selectActiveTab(s);
   const place = tab?.kind === "object" ? { tabId: tab.id, index: tab.active } : null;
-  const shown = document.querySelector(place ? `[data-column="${place.index}"] .row .focus` : ".grid-cell.selected");
+  const shown = document.querySelector(place ? `[data-column="${place.index}"] .row .focus` : '.grid-cell[aria-selected="true"]');
   return {
     address: formatAddress(kind.targets[0]),
     via: value?.source?.column ?? null,

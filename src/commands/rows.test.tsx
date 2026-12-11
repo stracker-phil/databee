@@ -59,17 +59,17 @@ describe("row commands", () => {
     it("queues the deletion of the selected row and marks it", async () => {
       await selectHello();
       await userEvent.keyboard("{Meta>}{Backspace}{/Meta}");
-      await waitFor(() => expect(rowOf("Hello world")).toHaveClass("pending-delete"));
+      await waitFor(() => expect(rowOf("Hello world")).toHaveAttribute("data-pending-delete"));
       expect(mocked.planChange).toHaveBeenCalledWith(session.id, { type: "deleteRow", ...row7 });
-      expect(rowOf("Second")).not.toHaveClass("pending-delete");
+      expect(rowOf("Second")).not.toHaveAttribute("data-pending-delete");
     });
 
     it("discards the plan when the row is already pending deletion", async () => {
       await selectHello();
       await userEvent.keyboard("{Meta>}{Backspace}{/Meta}");
-      await waitFor(() => expect(rowOf("Hello world")).toHaveClass("pending-delete"));
+      await waitFor(() => expect(rowOf("Hello world")).toHaveAttribute("data-pending-delete"));
       await userEvent.keyboard("{Meta>}{Backspace}{/Meta}");
-      await waitFor(() => expect(rowOf("Hello world")).not.toHaveClass("pending-delete"));
+      await waitFor(() => expect(rowOf("Hello world")).not.toHaveAttribute("data-pending-delete"));
       expect(mocked.planChange).toHaveBeenCalledTimes(1);
     });
 
@@ -168,7 +168,7 @@ describe("row commands", () => {
       const item = await screen.findByRole("menuitem", { name: /^Delete row/ });
       expect(within(item).getByText("⌘⌫")).toBeInTheDocument();
       await userEvent.click(item);
-      await waitFor(() => expect(rowOf("Hello world")).toHaveClass("pending-delete"));
+      await waitFor(() => expect(rowOf("Hello world")).toHaveAttribute("data-pending-delete"));
       expect(mocked.planChange).toHaveBeenCalledWith(session.id, { type: "deleteRow", ...row7 });
     });
   });

@@ -374,19 +374,19 @@ describe("TableTab", () => {
       render(<TableTab tab={tab} />);
       fireEvent.contextMenu(await screen.findByText("Hello world"));
       await userEvent.click(screen.getByRole("menuitem", { name: /^Delete row/ }));
-      await waitFor(() => expect(rowAt(0)).toHaveClass("pending-delete"));
-      expect(rowAt(1)).not.toHaveClass("pending-delete");
+      await waitFor(() => expect(rowAt(0)).toHaveAttribute("data-pending-delete"));
+      expect(rowAt(1)).not.toHaveAttribute("data-pending-delete");
 
       await act(() => useStore.getState().discardChange(useStore.getState().pending[0].id));
-      expect(rowAt(0)).not.toHaveClass("pending-delete");
+      expect(rowAt(0)).not.toHaveAttribute("data-pending-delete");
     });
 
     it("marks a duplicated row", async () => {
       render(<TableTab tab={tab} />);
       fireEvent.contextMenu(await screen.findByText("Hello world"));
       await userEvent.click(screen.getByRole("menuitem", { name: /^Duplicate row/ }));
-      await waitFor(() => expect(rowAt(0)).toHaveClass("pending-duplicate"));
-      expect(rowAt(1)).not.toHaveClass("pending-duplicate");
+      await waitFor(() => expect(rowAt(0)).toHaveAttribute("data-pending-duplicate"));
+      expect(rowAt(1)).not.toHaveAttribute("data-pending-duplicate");
     });
 
     it("marks only the edited cell", async () => {
@@ -395,8 +395,8 @@ describe("TableTab", () => {
       const input = screen.getByLabelText("Edit cell");
       await userEvent.clear(input);
       await userEvent.type(input, "Hi{Enter}");
-      await waitFor(() => expect(screen.getAllByRole("gridcell")[1]).toHaveClass("pending-edit"));
-      expect(screen.getAllByRole("gridcell").filter((cell) => cell.classList.contains("pending-edit"))).toHaveLength(1);
+      await waitFor(() => expect(screen.getAllByRole("gridcell")[1]).toHaveAttribute("data-pending-edit"));
+      expect(screen.getAllByRole("gridcell").filter((cell) => cell.hasAttribute("data-pending-edit"))).toHaveLength(1);
     });
   });
 

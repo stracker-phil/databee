@@ -308,21 +308,21 @@ describe("ResultsGrid keyboard selection", () => {
     render(<ResultsGrid columns={columns} rows={rows} source={source} />);
     await userEvent.click(screen.getByText(from));
     await userEvent.keyboard(`{${key}}`);
-    expect(cellOf(to)).toHaveClass("selected");
-    if (to !== from) expect(cellOf(from)).not.toHaveClass("selected");
+    expect(cellOf(to)).toHaveAttribute("aria-selected", "true");
+    if (to !== from) expect(cellOf(from)).not.toHaveAttribute("aria-selected", "true");
   });
 
   it("drops the selection when the rows are replaced by fewer rows", async () => {
     const many = Array.from({ length: 8 }, (_, i) => [text(`a${i}`), text(`b${i}`)]);
     const { rerender } = render(<ResultsGrid columns={columns} rows={many} source={source} />);
     await userEvent.click(screen.getByText("b5"));
-    expect(cellOf("b5")).toHaveClass("selected");
+    expect(cellOf("b5")).toHaveAttribute("aria-selected", "true");
 
     rerender(<ResultsGrid columns={columns} rows={many.slice(0, 2)} source={source} />);
     await userEvent.keyboard("{Meta>}c{/Meta}");
     await userEvent.keyboard("{ArrowDown}{ArrowRight}");
 
-    for (const cell of screen.getAllByRole("gridcell")) expect(cell).not.toHaveClass("selected");
+    for (const cell of screen.getAllByRole("gridcell")) expect(cell).not.toHaveAttribute("aria-selected", "true");
     expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
   });
 });
@@ -382,7 +382,7 @@ describe("ResultsGrid value grammar", () => {
 
   it("right-aligns number cells, draws NULL by its kind and adds no per-type classes", () => {
     render(<ResultsGrid columns={rs.columns} rows={rows} source={source} />);
-    expect(cellOf("1")).toHaveClass("num");
+    expect(cellOf("1")).toHaveClass("grid-cell--num");
     expect(screen.getByText("NULL")).toHaveClass("val-null");
     for (const cell of screen.getAllByRole("gridcell")) expect(cell.className).not.toMatch(/(^|\s)t-/);
   });
@@ -454,7 +454,7 @@ describe("ResultsGrid pinned key column", () => {
   describe("pinning", () => {
     it("pins the grid when column 0 holds the primary key", () => {
       render(<ResultsGrid columns={columns} rows={rows} source={source} valueAt={keyFirst} />);
-      expect(grid()).toHaveClass("pinned");
+      expect(grid()).toHaveAttribute("data-pinned");
     });
 
     it.each([
@@ -462,7 +462,7 @@ describe("ResultsGrid pinned key column", () => {
       ["a first column that is no key", plain],
     ])("does not pin the grid with %s", (_name, valueAt) => {
       render(<ResultsGrid columns={columns} rows={rows} source={source} valueAt={valueAt} />);
-      expect(grid()).not.toHaveClass("pinned");
+      expect(grid()).not.toHaveAttribute("data-pinned");
     });
 
     it("marks a pinned grid scrolled sideways and clears the mark at 0", () => {
@@ -517,14 +517,14 @@ describe("ResultsGrid pinned key column", () => {
     it("does not scroll when moving onto the pinned column", async () => {
       await setup("b1", 150);
       await userEvent.keyboard("{ArrowLeft}");
-      expect(cellOf("k1")).toHaveClass("selected");
+      expect(cellOf("k1")).toHaveAttribute("aria-selected", "true");
       expect(grid().scrollLeft).toBe(150);
     });
 
     it("does not scroll when the column is already in view", async () => {
       await setup("k1", 0);
       await userEvent.keyboard("{ArrowRight}");
-      expect(cellOf("b1")).toHaveClass("selected");
+      expect(cellOf("b1")).toHaveAttribute("aria-selected", "true");
       expect(grid().scrollLeft).toBe(0);
     });
   });
@@ -532,13 +532,13 @@ describe("ResultsGrid pinned key column", () => {
   describe("focus prop", () => {
     it("scrolls sideways to a focused cell beyond the view", () => {
       render(<ResultsGrid columns={columns} rows={rows} source={source} valueAt={keyFirst} columnWidths={widths} focus={{ row: 0, col: 3 }} />);
-      expect(cellOf("d1")).toHaveClass("selected");
+      expect(cellOf("d1")).toHaveAttribute("aria-selected", "true");
       expect(grid().scrollLeft).toBe(400);
     });
 
     it("does not scroll to a focused pinned cell", () => {
       render(<ResultsGrid columns={columns} rows={rows} source={source} valueAt={keyFirst} columnWidths={widths} focus={{ row: 0, col: 0 }} />);
-      expect(cellOf("k1")).toHaveClass("selected");
+      expect(cellOf("k1")).toHaveAttribute("aria-selected", "true");
       expect(grid().scrollLeft).toBe(0);
     });
   });

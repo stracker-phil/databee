@@ -23,27 +23,25 @@
   box-shadow: var(--cell-ring, 0 0 transparent), var(--change-mark, 0 0 transparent);
 }
 .grid-cell:hover { background: var(--value-hover); }
-.grid-cell.num { text-align: right; font-variant-numeric: tabular-nums; }
-.grid-cell.null { color: var(--text-muted); font-style: italic; }
-.grid-cell.bytes { color: var(--text-muted); }
-.grid-cell.selected { --cell-ring: inset 0 0 0 1.5px var(--accent); }
+.grid-cell--num { text-align: right; font-variant-numeric: tabular-nums; }
+.grid-cell[aria-selected="true"] { --cell-ring: inset 0 0 0 1.5px var(--accent); }
 /* The grid's own outline would be clipped by the pane around it and covered by the sticky header, so focus shows
    as the selected cell's outline, like the Document view's focused value, or under the header without one. */
 .grid:focus-visible { outline: none; }
-.grid:focus-visible:not(:has(.grid-cell.selected)) .grid-head::after {
+.grid:focus-visible:not(:has(.grid-cell[aria-selected="true"])) .grid-head::after {
   content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--accent); pointer-events: none;
 }
-/* A first column holding the rows' primary key (.pinned) stays at the left while the grid scrolls sideways, header
+/* A first column holding the rows' primary key (data-pinned) stays at the left while the grid scrolls sideways, header
    cell included (above the other columns' resize handles), on the opaque row background (a hovered cell lays
    its tint over it), with a hairline at its edge while scrolled (data-scrolled). revealColumn keeps
    the selected cell right of it. */
-.grid.pinned { --pin-bg: var(--panel-bg); }
-.grid.pinned .grid-row:hover { --pin-bg: var(--fill-hover); }
-.grid.pinned :is(.grid-hcell, .grid-cell):first-child { position: sticky; left: 0; z-index: 1; background: var(--pin-bg); border-radius: 0; }
-.grid.pinned .grid-hcell:first-child { z-index: 2; }
-.grid.pinned .grid-hcell.sortable:first-child:hover { background: var(--fill-hover); }
-.grid.pinned .grid-cell:first-child:hover { background: linear-gradient(var(--value-hover), var(--value-hover)) var(--pin-bg); }
-.grid.pinned[data-scrolled] :is(.grid-hcell, .grid-cell):first-child::after {
+.grid[data-pinned] { --pin-bg: var(--panel-bg); }
+.grid[data-pinned] .grid-row:hover { --pin-bg: var(--fill-hover); }
+.grid[data-pinned] :is(.grid-hcell, .grid-cell):first-child { position: sticky; left: 0; z-index: 1; background: var(--pin-bg); border-radius: 0; }
+.grid[data-pinned] .grid-hcell:first-child { z-index: 2; }
+.grid[data-pinned] .grid-hcell--sortable:first-child:hover { background: var(--fill-hover); }
+.grid[data-pinned] .grid-cell:first-child:hover { background: linear-gradient(var(--value-hover), var(--value-hover)) var(--pin-bg); }
+.grid[data-pinned][data-scrolled] :is(.grid-hcell, .grid-cell):first-child::after {
   content: ""; position: absolute; inset: 0 0 0 auto; width: 1px; background: var(--hairline); pointer-events: none;
 }
 /* Header: the column name, then its type on a second line. */
@@ -53,7 +51,7 @@
 }
 .grid-hcell .name { display: flex; align-items: center; gap: 0.231rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grid-hcell .type { color: var(--text-muted); font-size: 0.808rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.grid-hcell.sortable:hover { background: var(--fill-hover); }
+.grid-hcell--sortable:hover { background: var(--fill-hover); }
 .col-resize { position: absolute; top: 0; right: -3px; width: 6px; height: 100%; cursor: col-resize; z-index: 1; }
 .col-resize:hover, .col-resize:active { background: var(--accent); opacity: 0.6; }
 .filter-chip { display: inline-flex; align-items: center; gap: 0.308rem; min-width: 0; max-width: 40rem; height: 1.692rem; padding: 0 0.615rem; border-radius: 0.846rem; border: none; background: var(--sel); color: var(--accent-text); font-weight: 600; white-space: nowrap; }
@@ -149,8 +147,8 @@ body:has(.splitter--y[data-dragging]) * { cursor: row-resize !important; }
 }
 .statusbar > span { white-space: nowrap; }
 .statusbar .address { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; }
-.statusbar .warn { color: var(--warning-text); }
+.statusbar [data-truncated] { color: var(--warning-text); }
 .status-icon { width: 1.692rem; height: 1.538rem; }
 .status-text { padding: 0; border: none; background: none; color: inherit; white-space: nowrap; cursor: default; }
 .status-text:hover { color: var(--text); }
-.status-text.pending { color: var(--text); }
+.status-text--pending { color: var(--text); }

@@ -209,7 +209,8 @@ export function ResultsGrid({ columns, rows, source, valueAt, sort, onSort, rowA
 
   return (
     <div
-      className={pinned ? "grid scroller pinned" : "grid scroller"}
+      className="grid scroller"
+      data-pinned={pinned || undefined}
       data-stage="results"
       data-stage-label="Results"
       ref={scrollRef}
@@ -230,7 +231,7 @@ export function ResultsGrid({ columns, rows, source, valueAt, sort, onSort, rowA
             <div
               key={`${c.name}-${i}`}
               role="columnheader"
-              className={`grid-hcell${onSort ? " sortable" : ""}`}
+              className={onSort ? "grid-hcell grid-hcell--sortable" : "grid-hcell"}
               style={{ width: `var(--col-${i})` }}
               data-tooltip={`${c.name} · ${c.typeName}`}
               aria-sort={sorted ? (sort?.descending ? "descending" : "ascending") : undefined}
