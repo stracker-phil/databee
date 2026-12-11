@@ -65,7 +65,7 @@ function styleOf({ label, row }: Target): CSSProperties {
 /**
  * While a `rowSelector` row is hovered and its `labelSelector` text is cut off, shows the whole text at once:
  * an overlay in the same font, color and background that continues the row past the edge of its scroll box.
- * It reads the row after the render that the same hover lights (`lit`), and again on later class changes.
+ * It reads the row after the render that the same hover lights (`data-lit`), and again on later attribute changes.
  */
 export function useOverflowReveal(rowSelector: string, labelSelector: string) {
   const [target, setTarget] = useState<Target | null>(null);
@@ -76,7 +76,7 @@ export function useOverflowReveal(rowSelector: string, labelSelector: string) {
     setStyle(styleOf(target));
     const update = () => setStyle(styleOf(target));
     const observer = new MutationObserver(update);
-    observer.observe(target.row, { attributes: true, attributeFilter: ["class"], subtree: true });
+    observer.observe(target.row, { attributes: true, subtree: true });
     target.row.addEventListener("focus", update);
     target.row.addEventListener("blur", update);
     const hide = () => setTarget(null);

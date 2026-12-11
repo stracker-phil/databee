@@ -59,8 +59,8 @@ describe("Sidebar", () => {
   it("marks the row of the active table tab as selected", () => {
     useStore.setState({ tabs: [tableTab()], activeTabId: "t1" });
     render(<Sidebar />);
-    expect(screen.getByText("wp_posts").closest("[role=treeitem]")).toHaveClass("sel");
-    expect(screen.getByText("wp_options").closest("[role=treeitem]")).not.toHaveClass("sel");
+    expect(screen.getByText("wp_posts").closest("[role=treeitem]")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("wp_options").closest("[role=treeitem]")).not.toHaveAttribute("aria-selected", "true");
   });
 
   describe("with a hovered table", () => {
@@ -69,23 +69,24 @@ describe("Sidebar", () => {
     it.each([false, true])("lights the entry when a row, value or link of that table is hovered (linked: %s)", (linked) => {
       useStore.setState({ hover: { src: null, table: "wp_posts", linked, sidebar: false } });
       render(<Sidebar />);
-      expect(entry("wp_posts")).toHaveClass("lit");
-      expect(entry("wp_options")).not.toHaveClass("lit");
+      expect(entry("wp_posts")).toHaveAttribute("data-lit");
+      expect(entry("wp_options")).not.toHaveAttribute("data-lit");
     });
 
     it.each([false, true])("keeps the selected row selected while another row is lit (linked: %s)", (linked) => {
       useStore.setState({ tabs: [tableTab()], activeTabId: "t1", hover: { src: null, table: "wp_options", linked, sidebar: false } });
       render(<Sidebar />);
-      expect(entry("wp_posts")).toHaveClass("sel");
-      expect(entry("wp_posts")).not.toHaveClass("lit");
-      expect(entry("wp_options")).toHaveClass("lit");
-      expect(entry("wp_options")).not.toHaveClass("sel");
+      expect(entry("wp_posts")).toHaveAttribute("aria-selected", "true");
+      expect(entry("wp_posts")).not.toHaveAttribute("data-lit");
+      expect(entry("wp_options")).toHaveAttribute("data-lit");
+      expect(entry("wp_options")).not.toHaveAttribute("aria-selected", "true");
     });
 
     it.each([false, true])("marks the selected row as selected and lit at once when it is hovered (linked: %s)", (linked) => {
       useStore.setState({ tabs: [tableTab()], activeTabId: "t1", hover: { src: null, table: "wp_posts", linked, sidebar: false } });
       render(<Sidebar />);
-      expect(entry("wp_posts")).toHaveClass("sel", "lit");
+      expect(entry("wp_posts")).toHaveAttribute("aria-selected", "true");
+      expect(entry("wp_posts")).toHaveAttribute("data-lit");
     });
   });
 

@@ -71,7 +71,7 @@ function useBackendEvents() {
 function Workspace() {
   const sidebarHidden = useStore(selectSidebarHidden);
   return (
-    <div className={sidebarHidden ? "workspace no-sidebar" : "workspace"}>
+    <div className="workspace" data-sidebar-hidden={sidebarHidden || undefined}>
       {!sidebarHidden && <Sidebar />}
       <main className="main">
         <TabBar />

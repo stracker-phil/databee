@@ -12,7 +12,7 @@
 .app > .statusbar { grid-area: status; }
 .workspace { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); min-height: 0; }
 /* view.sidebar hides the sidebar entirely, so its column goes too */
-.workspace.no-sidebar { grid-template-columns: minmax(0, 1fr); }
+.workspace[data-sidebar-hidden] { grid-template-columns: minmax(0, 1fr); }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--panel-bg); }
 
 .toolbar {

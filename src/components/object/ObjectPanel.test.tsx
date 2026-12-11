@@ -445,24 +445,24 @@ describe("ObjectPanel", () => {
       expect(focus.textContent).toContain("var(--dimmed)");
     });
 
-    it("does not give a band a lit class of its own", async () => {
+    it("does not give a band a lit attribute of its own", async () => {
       await openOrder();
       await userEvent.hover(within(screen.getByRole("tree")).getByText("wp_wc_orders"));
       await screen.findByTestId("table-focus");
-      for (const band of bandsOf("wp_wc_orders")) expect(band).not.toHaveClass("lit");
+      for (const band of bandsOf("wp_wc_orders")) expect(band).not.toHaveAttribute("data-lit");
     });
 
     it("lights the sidebar row when a band is hovered", async () => {
       await openOrder();
       await userEvent.hover(screen.getByRole("button", { name: "wp_wc_orders_meta" }));
-      await waitFor(() => expect(sidebarRow("wp_wc_orders_meta")).toHaveClass("lit"));
-      expect(sidebarRow("wp_wc_orders")).not.toHaveClass("lit");
+      await waitFor(() => expect(sidebarRow("wp_wc_orders_meta")).toHaveAttribute("data-lit"));
+      expect(sidebarRow("wp_wc_orders")).not.toHaveAttribute("data-lit");
     });
 
     it("lights only the sidebar row, not the bands, when a value is hovered", async () => {
       await openOrder();
       await userEvent.hover(screen.getByText("119.00"));
-      await waitFor(() => expect(sidebarRow("wp_wc_orders")).toHaveClass("lit"));
+      await waitFor(() => expect(sidebarRow("wp_wc_orders")).toHaveAttribute("data-lit"));
       expect(screen.queryByTestId("table-focus")).not.toBeInTheDocument();
     });
   });

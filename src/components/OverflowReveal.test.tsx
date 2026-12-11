@@ -11,11 +11,11 @@ function Harness() {
     <div onMouseOver={onMouseOver} onMouseLeave={onMouseLeave}>
       <style>
         {
-          ".label { color: rgb(1, 2, 3); } .row.lit .label { color: rgb(200, 100, 50); } " +
-            ".row { outline: 2px solid rgb(4, 5, 6); } .row.lit { box-shadow: inset 0 0 0 1px rgb(10, 20, 30); }"
+          ".label { color: rgb(1, 2, 3); } .row[data-lit] .label { color: rgb(200, 100, 50); } " +
+            ".row { outline: 2px solid rgb(4, 5, 6); } .row[data-lit] { box-shadow: inset 0 0 0 1px rgb(10, 20, 30); }"
         }
       </style>
-      <div className={lit ? "row lit" : "row"} onMouseOver={() => setLit(true)}>
+      <div className="row" data-lit={lit ? "" : undefined} onMouseOver={() => setLit(true)}>
         <span className="label">a very long table name</span>
       </div>
       <button>elsewhere</button>

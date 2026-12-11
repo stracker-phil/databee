@@ -115,7 +115,8 @@ function TableEntry({ treeProps, sessionId, database, table: t, current, active,
       data-stage-list="tables"
       aria-selected={active}
       data-stage-label={t.name}
-      className={`si${active ? " sel" : ""}${lit ? " lit" : ""}`}
+      className="si"
+      data-lit={lit || undefined}
       data-table={current ? t.name : undefined}
       data-tooltip={[t.comment, t.rowsEstimate != null ? `~${formatCount(t.rowsEstimate)} rows` : "", formatBytes(t.sizeBytes)].filter(Boolean).join(" · ")}
       onClick={(e) => onOpen(!e.metaKey)}
@@ -223,14 +224,15 @@ function TablesPanel() {
               {...rowProps(row)}
               aria-level={1}
               aria-expanded={row.open}
-              className={`si${d.isSystem ? " system" : ""}`}
+              className={d.isSystem ? "si si--system" : "si"}
+              aria-current={d.name === current || undefined}
               data-stage={`database:${d.name}`}
               data-stage-list="databases"
               data-stage-label={d.name}
               onClick={() => toggle(d.name)}
             >
               {row.open ? <ChevronDown size="0.846rem" /> : <ChevronRight size="0.846rem" />}
-              <span className={`label${d.name === current ? " current" : ""}`}>{d.name}</span>
+              <span className="label">{d.name}</span>
               {schema?.tables[d.name] && <span className="meta">{schema.tables[d.name].length}</span>}
             </div>
             {row.open && (
@@ -305,7 +307,8 @@ function HistoryPanel() {
           <div
             // Entries carry no id, and executedAt + sql can repeat.
             key={i}
-            className={`si history-item${e.error ? " failed" : ""}`}
+            className="si history-item"
+            data-failed={!!e.error || undefined}
             data-tooltip="Double-click to open in a new tab"
             onDoubleClick={() => openQueryTab(e.sql)}
           >
