@@ -390,6 +390,10 @@ replaced. The `saved` slice keeps them by `session/database`.
   button label); an unsaved or preset tab is told to save first.
 - On a preset query's tab, **Copy to project** (`copyPresetQuery`, `copy_preset_query_to_project`) stores the
   preset query as a project query; the tab then saves to that copy.
+- **Delete** (the trash button after Pin, `query.delete`, File menu "Delete Saved Query…") asks through `askConfirm`,
+  naming the query and where it is stored, then deletes a project or global query (`deleteSavedQuery`,
+  `remove_saved_query`). The tab stays open with its SQL and title, unsaved; the saved list and a loaded readout
+  reload, so a pinned query leaves the readout. The button keeps its slot, disabled, on an unsaved or preset tab.
 - `databee://<connection>/<database>/q/<id>` opens the saved query with that id (`openAddress`).
 
 ### Value counts

@@ -78,7 +78,7 @@ fn menus() -> Vec<MenuSpec> {
         &[
             &["connection.new", "connection.switch", "connection.retry"],
             &["tabs.new", "palette.openTable", "column.openInTab"],
-            &["query.save", "query.pin", "changes.apply", "changes.undo"],
+            &["query.save", "query.pin", "query.delete", "changes.apply", "changes.undo"],
             &["column.close", "tabs.close"],
         ],
     );
@@ -295,6 +295,14 @@ mod tests {
     #[test]
     fn command_without_binding_keeps_its_label() {
         assert_eq!(shown(&planned(&[], false), "readout.open"), pair("Readout", None));
+    }
+
+    #[test]
+    fn delete_saved_query_is_a_menu_item_without_an_accelerator() {
+        assert_eq!(
+            shown(&planned(&[], false), "query.delete"),
+            pair("Delete Saved Query…", None)
+        );
     }
 
     #[test]

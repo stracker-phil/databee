@@ -429,6 +429,17 @@
     "runs": "page"
   },
   {
+    "id": "query.delete",
+    "title": "Delete saved query…",
+    "scope": "editor",
+    "defaultBinding": null,
+    "menuLabel": "Delete Saved Query…",
+    "menuShares": null,
+    "fallbackFor": null,
+    "skipInText": false,
+    "runs": "page"
+  },
+  {
     "id": "changes.apply",
     "title": "Apply pending changes",
     "scope": "global",

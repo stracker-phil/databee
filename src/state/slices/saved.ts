@@ -5,7 +5,8 @@ import type { Slice, Store } from "../store";
 import { withoutSession } from "./session";
 import { projectKey } from "./project";
 import { findTab, type QueryTab, type SavedRef } from "./tabs";
-import { askPrompt } from "../../lib/questions";
+import { askConfirm, askPrompt } from "../../lib/questions";
+import { readoutKey } from "./readout";
 
 export interface SavedSlice {
   /** By `session/database`. */
@@ -19,6 +20,8 @@ export interface SavedSlice {
   pinQueryTab: (tabId: string) => void;
   /** Copies the preset query the tab was opened from into the project; the tab then saves to that copy. */
   copyPresetQuery: (tabId: string) => Promise<void>;
+  /** Asks, then deletes the tab's project or global query; the tab stays open with its SQL, unsaved. */
+  deleteSavedQuery: (tabId: string) => Promise<void>;
 }
 
 export const isPreset = (origin: SavedOrigin): origin is Extract<SavedOrigin, { kind: "preset" }> => origin.kind === "preset";
@@ -123,6 +126,25 @@ export const savedSlice: Slice<SavedSlice> = {
         if (!tab || !ref || !isPreset(ref.origin)) return;
         const preset = ref.origin.preset;
         await persist(tab, ref.database, { kind: "project" }, () => api.copyPresetQueryToProject(tab.sessionId, ref.database, preset, ref.id), (t) => `Copied ${t} to the project`, "Could not copy the query to the project");
+      },
+
+      async deleteSavedQuery(tabId) {
+        const tab = findTab(get(), tabId, "query");
+        const ref = tab?.saved;
+        if (!tab || !ref || isPreset(ref.origin)) return;
+        const where = ref.origin.kind === "global" ? "every project" : `the project of ${ref.database}`;
+        const confirmed = await askConfirm({ title: `Delete “${tab.title}”?`, text: `The saved query is removed from ${where}. The tab keeps its SQL.`, action: "Delete" });
+        if (!confirmed) return;
+        try {
+          await api.removeSavedQuery(tab.sessionId, ref.database, ref.id);
+        } catch (e) {
+          fail(e, "Could not delete the query");
+          return;
+        }
+        get().updateQueryTab(tabId, { saved: undefined });
+        get().toast("success", `Deleted ${tab.title}`);
+        void get().loadSavedQueries(tab.sessionId, ref.database);
+        if (get().readouts[readoutKey(tab.sessionId, ref.database)]) void get().loadReadout(tab.sessionId, ref.database, true);
       },
     };
   },

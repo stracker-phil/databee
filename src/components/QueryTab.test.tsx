@@ -10,7 +10,7 @@ import { api, type ColumnMeta } from "../api";
 import { useStore, type QueryTab as QueryTabState } from "../state/store";
 import { connectedStore, pendingChange, queryTab, resultSet, table, text, value } from "../test/fixtures";
 import { Dialogs } from "./Dialogs";
-import { installCommands } from "../commands";
+import { installCommands, runCommand } from "../commands";
 import { renderWithHosts } from "../test/render";
 import { QueryTab } from "./QueryTab";
 import { StatusBar } from "./StatusBar";
@@ -245,6 +245,42 @@ describe("QueryTab", () => {
       expect(pinButton()).toBeDisabled();
     });
 
+    describe("deleting", () => {
+      const deleteButton = () => screen.getByRole("button", { name: "Delete saved query" });
+
+      it.each([
+        ["an unsaved tab", {}],
+        ["a preset query", { saved: preset }],
+      ])("disables Delete for %s", (_name, patch) => {
+        renderTab(sql, patch);
+        expect(deleteButton()).toBeDisabled();
+      });
+
+      it("removes a project query after confirming and leaves the tab open without its origin", async () => {
+        renderTab(sql, { title: "Failed orders", saved: project });
+        expect(deleteButton()).toBeEnabled();
+        await userEvent.click(deleteButton());
+        const sheet = await screen.findByRole("alertdialog");
+        expect(sheet).toHaveTextContent("Delete “Failed orders”?");
+        await userEvent.click(within(sheet).getByRole("button", { name: "Delete" }));
+
+        await waitFor(() => expect(mocked.removeSavedQuery).toHaveBeenCalledWith("s1", "db", "failed-orders"));
+        expect(await screen.findByText("Deleted Failed orders")).toBeInTheDocument();
+        expect(screen.queryByText("project")).not.toBeInTheDocument();
+        expect(deleteButton()).toBeDisabled();
+        expect(useStore.getState().tabs[0]).toMatchObject({ title: "Failed orders", sql });
+      });
+
+      it("keeps the query when the question is cancelled", async () => {
+        renderTab(sql, { title: "Failed orders", saved: project });
+        await userEvent.click(deleteButton());
+        await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+
+        expect(mocked.removeSavedQuery).not.toHaveBeenCalled();
+        expect(deleteButton()).toBeEnabled();
+      });
+    });
+
     describe("pinning", () => {
       beforeEach(() => renderTab(sql, { title: "Failed orders", saved: project }));
 
@@ -322,6 +358,15 @@ describe("QueryTab", () => {
         await userEvent.keyboard("{Meta>}s{/Meta}");
         await waitFor(() => expect(mocked.applyChanges).toHaveBeenCalledWith("s1", [4]));
         expect(screen.queryByRole("dialog", { name: "Save query as" })).not.toBeInTheDocument();
+      });
+
+      it.each([
+        ["an unsaved tab", {}, false],
+        ["a preset query", { saved: preset }, false],
+        ["a project query", { saved: project }, true],
+      ])("query.delete is available only for a deletable saved query (%s)", (_name, patch, available) => {
+        renderTab(sql, patch);
+        expect(runCommand("query.delete")).toBe(available);
       });
 
       it("P in the results opens the pin dialog of a saved query", async () => {

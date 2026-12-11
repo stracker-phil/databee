@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { EditorView } from "@codemirror/view";
-import { CheckCircle2, Copy, Loader2, Pin, Play, PlayCircle, Save, Square } from "lucide-react";
+import { CheckCircle2, Copy, Loader2, Pin, Play, PlayCircle, Save, Square, Trash2 } from "lucide-react";
 import { api, toAppError, type Provenance, type ResultSet } from "../api";
 import { SegmentedControl, Splitter, useBindingLabel } from "@burrow/ui";
 import { EVENTS } from "../commands";
@@ -140,10 +140,11 @@ function QueryChanges({ tab }: { tab: QueryTabState }) {
   );
 }
 
-/** Save and Pin, or for a preset query its origin and "Copy to project". */
+/** Save, Pin and Delete, or for a preset query its origin and "Copy to project". */
 function SavedActions({ tab }: { tab: QueryTabState }) {
-  const { saveQueryTab, pinQueryTab, copyPresetQuery } = useStore.getState();
+  const { saveQueryTab, pinQueryTab, copyPresetQuery, deleteSavedQuery } = useStore.getState();
   const origin = tab.saved?.origin;
+  const ownSaved = !!origin && !isPreset(origin);
   return (
     <>
       {origin && <span className="o2 small mono" data-stage="query:origin">{savedOriginText(origin)}</span>}
@@ -155,8 +156,11 @@ function SavedActions({ tab }: { tab: QueryTabState }) {
       <button data-stage="query:save" className="btn" disabled={!tab.sql.trim()} data-tooltip="Save query" data-command="query.save" onClick={() => saveQueryTab(tab.id)}>
         <Save size="0.923rem" /> Save
       </button>
-      <button data-stage="query:pin" className="btn" disabled={!tab.saved || isPreset(tab.saved.origin)} data-tooltip="Pin to the readout" data-command="query.pin" onClick={() => pinQueryTab(tab.id)}>
+      <button data-stage="query:pin" className="btn" disabled={!ownSaved} data-tooltip="Pin to the readout" data-command="query.pin" onClick={() => pinQueryTab(tab.id)}>
         <Pin size="0.923rem" /> {pinLabel(tab.saved?.pin)}
+      </button>
+      <button data-stage="query:delete" className="btn" disabled={!ownSaved} aria-label="Delete saved query" data-tooltip="Delete saved query" data-command="query.delete" onClick={() => void deleteSavedQuery(tab.id)}>
+        <Trash2 size="0.923rem" />
       </button>
     </>
   );

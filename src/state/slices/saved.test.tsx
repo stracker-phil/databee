@@ -1,4 +1,5 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Toasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -96,6 +97,99 @@ describe("saved queries", () => {
       await act(() => store().copyPresetQuery("q1"));
       expect(await screen.findByText("Could not copy the query to the project: No such query")).toBeInTheDocument();
       expect(queryTabs()[0].saved?.origin).toEqual({ kind: "preset", preset: "woocommerce" });
+    });
+  });
+
+  describe("deleteSavedQuery", () => {
+    const global: SavedEntry = { ...failed, id: "every-site", title: "Every site", origin: { kind: "global" } };
+    const openTab = (entry: SavedEntry, title = entry.title) => {
+      connectedStore({ tabs: [queryTab({ sql: entry.sql, title, saved: savedRef(entry) })] });
+      renderWithHosts(<Toasts />);
+    };
+    const ask = async () => {
+      let done!: Promise<void>;
+      act(() => void (done = store().deleteSavedQuery("q1")));
+      return { dialog: await screen.findByRole("alertdialog"), done };
+    };
+
+    it("removes the query after confirming, keeps the tab open with its SQL and title, and toasts", async () => {
+      openTab(failed);
+      const { dialog, done } = await ask();
+      expect(dialog).toHaveTextContent("Delete “Failed orders”?");
+      await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+      await act(() => done);
+
+      expect(mocked.removeSavedQuery).toHaveBeenCalledWith("s1", "db", "failed-orders");
+      expect(queryTabs()[0]).toMatchObject({ title: "Failed orders", sql: failed.sql });
+      expect(queryTabs()[0].saved).toBeUndefined();
+      expect(await screen.findByText("Deleted Failed orders")).toBeInTheDocument();
+    });
+
+    it("reloads the saved queries of the database", async () => {
+      mocked.savedQueries.mockResolvedValue([]);
+      openTab(failed);
+      const { dialog, done } = await ask();
+      await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+      await act(() => done);
+      await vi.waitFor(() => expect(mocked.savedQueries).toHaveBeenCalledWith("s1", "db"));
+    });
+
+    it("reloads the readout of the database when it is loaded", async () => {
+      openTab(failed);
+      useStore.setState({ readouts: { "s1/db": { version: 0, readout: null, error: null } } });
+      const { dialog, done } = await ask();
+      await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+      await act(() => done);
+      await vi.waitFor(() => expect(mocked.readout).toHaveBeenCalledWith("s1", "db"));
+    });
+
+    it("leaves the readout alone when it was never loaded", async () => {
+      openTab(failed);
+      const { dialog, done } = await ask();
+      await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+      await act(() => done);
+      expect(mocked.readout).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["a global query", global, "every project"],
+      ["a project query", failed, "the project of db"],
+    ])("names where %s is stored in the question", async (_name, entry, where) => {
+      openTab(entry);
+      const { dialog } = await ask();
+      expect(dialog).toHaveTextContent(where);
+    });
+
+    it("changes nothing when the question is cancelled", async () => {
+      openTab(failed);
+      const { dialog, done } = await ask();
+      await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      await act(() => done);
+
+      expect(mocked.removeSavedQuery).not.toHaveBeenCalled();
+      expect(queryTabs()[0].saved).toMatchObject({ id: "failed-orders" });
+    });
+
+    it("reports the failure and keeps the saved origin", async () => {
+      mocked.removeSavedQuery.mockRejectedValue({ kind: "invalid_input", message: "Project file is locked", code: null });
+      openTab(failed);
+      const { dialog, done } = await ask();
+      await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+      await act(() => done);
+
+      expect(await screen.findByText("Could not delete the query: Project file is locked")).toBeInTheDocument();
+      expect(queryTabs()[0].saved).toMatchObject({ id: "failed-orders" });
+    });
+
+    it.each([
+      ["a preset query", savedRef(carts)],
+      ["an unsaved query", undefined],
+    ])("does nothing for %s", async (_name, saved) => {
+      connectedStore({ tabs: [queryTab({ sql: "SELECT 1", saved })] });
+      renderWithHosts(<Toasts />);
+      await act(() => store().deleteSavedQuery("q1"));
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(mocked.removeSavedQuery).not.toHaveBeenCalled();
     });
   });
 

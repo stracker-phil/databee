@@ -128,7 +128,7 @@ One verb, for example `act kind=click anchor=toolbar:settings`:
     the folded crumbs)
   - value columns: `value-column` (a table or query tab's), `value-column:tree`, `value-column:raw`,
     `value-column:copy`, `value-column:close`
-  - query tabs: `query:save`, `query:pin`, `query:copy-to-project` (a preset query's tab), `query:origin` (where
+  - query tabs: `query:save`, `query:pin`, `query:delete`, `query:copy-to-project` (a preset query's tab), `query:origin` (where
     the tab's saved query is stored); the pin dialog's `dialog:pin:none`, `dialog:pin:count`, `dialog:pin:rows`
     and `dialog:pin:limit`
   - value counts: `grid:value-counts` (the popover, label `Value counts of <table>.<column>`) with its rows

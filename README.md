@@ -30,7 +30,7 @@ If you want it on your machine or your platform, point a coding agent at [AGENTS
   PHP-serialized or JSON values, including serialized data nested in strings, whose leaves you can edit. Values
   with broken string lengths are decoded leniently, with a warning. An open value column reads its value again when the data
   changes (⌘R, an applied edit).
-- **Saved queries** (⌘S in a query tab, `q:` in the palette; pinned with Count or Rows), per-server **query
+- **Saved queries** (⌘S in a query tab, `q:` in the palette; pinned with Count or Rows; deleted from their tab), per-server **query
   history**, and a **⌘K command palette** for commands, tables, records, saved queries and recent items.
 - **Value counts** on every grid column (right-click its header): each stored value with its count; a click
   filters the table, or adds a `WHERE` to a plain single-table query.

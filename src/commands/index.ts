@@ -9,6 +9,7 @@ import { COLUMN_COMMANDS } from "./columns";
 import { LIVE_COMMANDS } from "./live";
 import { OBJECT_VALUE_COMMANDS, VALUE_COMMANDS } from "./values";
 import { ROW_COMMANDS } from "./rows";
+import { isPreset } from "../state/slices/saved";
 
 export { EDIT_VALUE_EVENT, watchValue } from "./values";
 export { commandItem } from "./menuItems";
@@ -118,6 +119,14 @@ const APP_HANDLERS: Handler[] = [
     id: "query.save",
     when: () => selectActivePending(useStore.getState()).length === 0,
     run: () => void withQueryTab((tab) => useStore.getState().saveQueryTab(tab.id)),
+  },
+  {
+    id: "query.delete",
+    when: () => {
+      const tab = selectActiveTab(useStore.getState());
+      return tab?.kind === "query" && !!tab.saved && !isPreset(tab.saved.origin);
+    },
+    run: () => void withQueryTab((tab) => useStore.getState().deleteSavedQuery(tab.id)),
   },
   {
     id: "query.pin",
