@@ -112,3 +112,6 @@ input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
    slot, hidden. */
 [data-gone], [data-gone] * { color: var(--text-muted); text-decoration: line-through; }
 [data-gone] .icon-btn, [data-gone] .watched-actions { visibility: hidden; }
+
+/* Collapsible groups glide to their new height (useHeightGlide); while one grows, its content stays inside it. */
+.readout-section, .rows-view > section, .project-table, .sidebar-body > [role="none"] { overflow-y: clip; }

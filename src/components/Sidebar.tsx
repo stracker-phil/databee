@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, t
 import { ChevronDown, ChevronRight, Filter, History, RefreshCw, Table2, Trash2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { api, type HistoryEntry, type TableInfo } from "../api";
-import { SegmentedControl } from "@burrow/ui";
+import { SegmentedControl, useHeightGlide } from "@burrow/ui";
 import { useBinding } from "../commands/useBinding";
 import { EVENTS } from "../commands";
 import { copyText } from "../lib/clipboard";
@@ -142,6 +142,8 @@ function TablesPanel() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const reveal = useOverflowReveal(".si", ".label");
   const filterRef = useRef<HTMLInputElement>(null);
+  const treeRef = useRef<HTMLDivElement>(null);
+  useHeightGlide(treeRef, expanded);
   const filterBinding = useBinding("sidebar.focusFilter");
 
   useEffect(() => {
@@ -223,7 +225,7 @@ function TablesPanel() {
           {current} · {formatCount(currentTables.length)} {currentTables.length === 1 ? "table" : "tables"}
         </div>
       )}
-      <div className="sidebar-body scroller" role="tree" aria-label="Databases" onMouseOver={reveal.onMouseOver} onMouseLeave={reveal.onMouseLeave}>
+      <div ref={treeRef} className="sidebar-body scroller" role="tree" aria-label="Databases" onMouseOver={reveal.onMouseOver} onMouseLeave={reveal.onMouseLeave}>
         {tree.map(({ d, row, tableRows }) => (
           <div key={d.name} role="none">
             <div

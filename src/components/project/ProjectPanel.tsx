@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ProjectChange } from "../../api";
 import { useStore, type ProjectTab } from "../../state/store";
 import { projectKey } from "../../state/slices/project";
@@ -12,7 +12,7 @@ import { ReferenceForm } from "./ReferenceForm";
 import { groupName, TableSection } from "./TableSection";
 import type { ProjectContext } from "./context";
 import { useAutoCoverage } from "./coverage";
-import { SegmentedControl } from "@burrow/ui";
+import { SegmentedControl, useHeightGlide } from "@burrow/ui";
 import { ClearButton } from "../ClearButton";
 import { Loading } from "../Loading";
 
@@ -43,6 +43,8 @@ function Tables({ ctx }: { ctx: ProjectContext }) {
   const [filter, setFilter] = useState("");
   const coverage = useAutoCoverage(tab.sessionId, tab.database, activeReferenceRows(rules).map((r) => r.reference!));
   const collapse = useCollapsedGroups(tab.address);
+  const sectionsRef = useRef<HTMLDivElement>(null);
+  useHeightGlide(sectionsRef, collapse.keys);
   const needle = filter.trim().toLowerCase();
   const refresh = () => useStore.getState().refreshCoverage(projectKey(tab.sessionId, tab.database));
   const shown = needle ? rules.groups.filter((g) => groupName(g).toLowerCase().includes(needle)) : rules.groups;
@@ -67,9 +69,11 @@ function Tables({ ctx }: { ctx: ProjectContext }) {
           )}
         </div>
       )}
-      {shown.map((group) => (
-        <TableSection key={groupName(group)} group={group} coverage={coverage} collapse={collapse} ctx={ctx} />
-      ))}
+      <div ref={sectionsRef}>
+        {shown.map((group) => (
+          <TableSection key={groupName(group)} group={group} coverage={coverage} collapse={collapse} ctx={ctx} />
+        ))}
+      </div>
     </>
   );
 }

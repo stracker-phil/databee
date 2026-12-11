@@ -17,5 +17,6 @@ export function useCollapsedGroups(owner: Address) {
     },
     [identity, owner],
   );
-  return { isCollapsed, toggle };
+  /** Changes whenever a group collapses or expands, for `useHeightGlide`. */
+  return { isCollapsed, toggle, keys };
 }

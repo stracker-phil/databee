@@ -834,7 +834,9 @@ the [readout](#readout) lists.
 - **Collapse:** every `GroupHeader` has a chevron button (`aria-expanded`, "Collapse/Expand <table>"); it and a
   click on the band outside its buttons call `toggleGroupCollapsed(identity, database, "<document table>::<group id>")`
   (`viewState` slice, `slices/viewState.ts`), stored in `UiState.collapsedGroups` by database (`ui_state.json`, debounced), so the choice holds
-  for every row of the document's table. `useCollapsedGroups(owner)` reads it for both views. A collapsed group
+  for every row of the document's table. `useCollapsedGroups(owner)` reads it for both views; its `keys` change on
+  every toggle, and the readout, the Rows view and the Project page pass them to Burrow's `useHeightGlide` on the
+  element whose children are the groups (the sidebar tree passes its open databases). A collapsed group
   keeps its band and drops its body and `+n` button; in Rows its grid does not mount, so nothing is browsed. A
   click or key in the view ends `useViewScroll`'s offset restore, so collapsing does not jump back.
 - **Linked table highlight:** `TableFocus` (`TableFocus.tsx`, inside `main` in `Workspace`) renders a `<style>`
