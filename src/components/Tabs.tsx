@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useEffect, useRef } from "react";
 import { Plus, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { useBindingLabel } from "@burrow/ui";
@@ -52,10 +52,27 @@ function focusTab(container: HTMLElement, index: number) {
   container.querySelectorAll<HTMLElement>('[role="tab"]')[index]?.focus();
 }
 
+/**
+ * Scrolls only the bar itself, by as little as shows the whole tab; `scrollIntoView` would scroll its ancestors too.
+ * A clicked tab stays under the pointer. Instant: WebKit drops a smooth scroll while the window is in the background.
+ */
+function revealTab(bar: HTMLElement, tab: HTMLElement) {
+  if (tab.matches(":hover")) return;
+  const box = bar.getBoundingClientRect();
+  const { left, right } = tab.getBoundingClientRect();
+  const overflow = left < box.left ? left - box.left : right > box.right ? Math.min(right - box.right, left - box.left) : 0;
+  if (overflow) bar.scrollLeft += overflow;
+}
+
 export function TabBar() {
   const sessionId = useStore((s) => s.activeSessionId);
   const tabs = useStore(useShallow((s) => s.tabs.filter((t) => t.sessionId === s.activeSessionId)));
   const activeTabId = useStore((s) => s.activeTabId);
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const tab = bar.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (bar.current && tab) revealTab(bar.current, tab);
+  }, [activeTabId, sessionId]);
   if (!sessionId) return null;
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -69,7 +86,7 @@ export function TabBar() {
   };
 
   return (
-    <div className="tabbar scroller scroller--x scroller--bare" role="tablist" data-stage="tabs" data-stage-label="Tabs" onKeyDown={onKeyDown}>
+    <div ref={bar} className="tabbar scroller scroller--x scroller--bare" role="tablist" data-stage="tabs" data-stage-label="Tabs" onKeyDown={onKeyDown}>
       {tabs.map((t) => (
         <TabItem key={t.id} tab={t} active={t.id === activeTabId} />
       ))}

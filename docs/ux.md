@@ -115,6 +115,9 @@ Every scroll box carries one of Burrow's classes, and only these set overflow:
 | `.scroller--x` (with `.scroller`) | sideways only | wide document tables (`.wide-table`), the tab bar |
 | `.scroller--bare` (with `.scroller--x`) | sideways, without a bar | the tab bar |
 
+The tab bar scrolls just far enough to show a newly active tab whole, at once (a smooth scroll stalls while the
+window is in the background); a clicked tab stays under the pointer, and nothing around the bar moves.
+
 WebKit keeps a nested scroller's bar with its own layers only inside its own stacking context, so overlays never
 render inside a scroll box: menus and `Modal` portal to `body`. No other selector sets `overflow: auto | scroll`
 or `scrollbar-width`; `styles/scroll.test.ts` runs Burrow's `scrollRuleProblems` over every stylesheet.

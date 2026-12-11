@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -80,6 +80,63 @@ describe("TabBar", () => {
     expect(tabNamed(/Query 2/)).toHaveAttribute("aria-selected", "true");
     expect(tabNamed(/Query 2/)).toHaveFocus();
     expect(tabNamed(/Query 2/)).toHaveAttribute("tabindex", "0");
+  });
+
+  describe("when the tabs overflow the bar", () => {
+    const BAR_WIDTH = 200;
+    const TAB_WIDTH = 100;
+    let rects: MockInstance<() => DOMRect>;
+    let matches: MockInstance<(selectors: string) => boolean>;
+    let hovered: Element | null;
+
+    beforeEach(() => {
+      hovered = null;
+      const originalMatches = Element.prototype.matches;
+      matches = vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selectors: string) {
+        return selectors === ":hover" ? this === hovered : originalMatches.call(this, selectors);
+      });
+      connectedStore({ tabs: [1, 2, 3, 4].map((n) => queryTab({ id: `q${n}`, title: `Query ${n}` })) });
+      const original = HTMLElement.prototype.getBoundingClientRect;
+      rects = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        const bar = this.closest<HTMLElement>('[role="tablist"]');
+        if (this === bar) return new DOMRect(0, 0, BAR_WIDTH, 30);
+        const index = bar ? Array.from(bar.querySelectorAll('[role="tab"]')).indexOf(this) : -1;
+        if (index < 0) return original.call(this);
+        return new DOMRect(index * TAB_WIDTH - bar!.scrollLeft, 0, TAB_WIDTH, 30);
+      });
+    });
+
+    afterEach(() => {
+      rects.mockRestore();
+      matches.mockRestore();
+    });
+
+    it("keeps the scroll position when the activated tab right of the visible part is under the pointer", async () => {
+      render(<TabBar />);
+      hovered = tabNamed(/Query 4/);
+      await userEvent.click(hovered);
+      expect(screen.getByRole("tablist").scrollLeft).toBe(0);
+    });
+
+    it("scrolls until the right edge of an activated tab right of the visible part meets the bar's", async () => {
+      render(<TabBar />);
+      await userEvent.click(tabNamed(/Query 4/));
+      expect(screen.getByRole("tablist").scrollLeft).toBe(4 * TAB_WIDTH - BAR_WIDTH);
+    });
+
+    it("scrolls until the left edge of an activated tab left of the visible part meets the bar's", async () => {
+      render(<TabBar />);
+      screen.getByRole("tablist").scrollLeft = 250;
+      await userEvent.click(tabNamed(/Query 2/));
+      expect(screen.getByRole("tablist").scrollLeft).toBe(TAB_WIDTH);
+    });
+
+    it("leaves the scroll position alone when the activated tab is already visible", async () => {
+      render(<TabBar />);
+      screen.getByRole("tablist").scrollLeft = 50;
+      await userEvent.click(tabNamed(/Query 2/));
+      expect(screen.getByRole("tablist").scrollLeft).toBe(50);
+    });
   });
 
   describe("with tabs of two sessions", () => {

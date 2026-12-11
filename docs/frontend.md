@@ -479,6 +479,9 @@ status bar and `PeekOverlay`). In `Workspace`, `main` (`TabBar`,
 `selectSidebarHidden`) leaves an empty slot and adds `no-sidebar`, so CodeMirror history and table pages
 survive. The sidebar width is the `--sidebar-width` token in `theme.css`. There are no inset panels: chrome
 (`--window-bg`) and content (`--panel-bg`) meet at `--hairline` hairlines. Values open as columns, never in a docked pane.
+`TabBar` scrolls itself (`revealTab`) by as little as shows the active tab whole whenever another tab becomes
+active, except a tab under the pointer (a click never moves what was clicked); nothing else scrolls. The scroll
+is instant: WebKit drops a smooth scroll while the window is in the background, where the CLI opens tabs.
 
 - **Toolbar:** `ConnectionText` shows `connection / database` as mono text; each name is a `plain` `PopUpButton`
   (`Connection` only with several sessions, `Database` always) that opens the picker. A database with its
