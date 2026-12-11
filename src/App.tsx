@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { ConfirmHost, handlePageKeydown, MenuHost, PromptHost, Toasts, TooltipHost, useWindowErrors } from "@burrow/ui";
+import { ConfirmHost, handlePageKeydown, MenuHost, PromptHost, Toasts, TooltipHost, trackWindowFocus, useWindowErrors } from "@burrow/ui";
 import { api, toAppError } from "./api";
 import { ConnectScreen } from "./components/ConnectScreen";
 import { Dialogs } from "./components/Dialogs";
@@ -112,6 +112,7 @@ export default function App() {
   useBackendEvents();
   useWindowErrors(reportUnexpected);
   useSettingsLook(settings, accent);
+  useEffect(trackWindowFocus, []);
 
   return (
     <>

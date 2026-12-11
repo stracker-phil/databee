@@ -189,7 +189,7 @@ Derived design tokens in `src/styles/theme.css`, the same for every scheme:
 
 | Token | Value | Role |
 |---|---|---|
-| `--accent` | `var(--accent-hue-<choice>)` via `[data-accent]` on `<html>`: the open database's own accent, else the setting; the Settings window always uses the setting | interactive things only |
+| `--accent` | `var(--accent-hue-<choice>)` via `[data-accent]` on `<html>`: the open database's own accent, else the setting; the Settings window always uses the setting; `--accent-hue-graphite` in either window while it is in the background (`window-blurred`) | interactive things only |
 | `--text-secondary`, `--text-muted` | `--text` at 62% and 40% | secondary and tertiary text (see opacity levels) |
 | `--cell` | `--accent` at 24% | linked table highlight, a changed value's flash |
 | `--sel` | `--accent` at 20% | selected row or sidebar entry |
@@ -494,8 +494,8 @@ same page.
   reassigning a taken shortcut. Removing a connection lives on the connect screen and asks the same way.
 - **Text size** is two pixel fields (UI size and Data size, also ⌘= / ⌘- / ⌘0), not the family's
   Small/Medium/Large: a data tool sets the grid and the chrome apart ([ADR 0044](adr/0044-text-size-stays-two-pixel-sizes.md)).
-- While the window is in the background, its current page turns gray (`window-blurred`), like an inactive macOS
-  window.
+- While the window is in the background, its accent turns graphite (`window-blurred`), like the main window's and
+  an inactive macOS window's.
 
 ### Shortcuts
 

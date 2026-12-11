@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 vi.mock("./api", async (orig) => ({ ...(await orig<object>()), api: (await import("./test/apiMock")).createApiMock() }));
 
@@ -155,6 +155,31 @@ describe("App", () => {
       act(() => void fireEvent.focus(window));
 
       expect(mocked.reconnectSession).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("window focus", () => {
+    const blurred = () => document.documentElement.classList.contains("window-blurred");
+    let hasFocus: MockInstance<() => boolean>;
+
+    beforeEach(() => {
+      hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    });
+
+    afterEach(() => hasFocus.mockRestore());
+
+    it("marks the page blurred while the window is not focused and clears it when focus returns", async () => {
+      render(<App />);
+      await screen.findByRole("heading", { name: "New connection" });
+      expect(blurred()).toBe(false);
+
+      hasFocus.mockReturnValue(false);
+      act(() => void window.dispatchEvent(new Event("blur")));
+      expect(blurred()).toBe(true);
+
+      hasFocus.mockReturnValue(true);
+      act(() => void window.dispatchEvent(new Event("focus")));
+      expect(blurred()).toBe(false);
     });
   });
 

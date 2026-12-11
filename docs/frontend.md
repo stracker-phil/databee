@@ -445,7 +445,8 @@ useSettingsPagesVersion()    // re-renders the caller when a page registers
   main page `settings_shown` (true or false), kept as `settingsWindow` for the Stage hook.
 - Search is Burrow's: typing in the field above the page list (⌘F) replaces it with the ranked pages and rows
   (two-line row hits); ↩ opens the first hit, a first Esc clears it; "No Results" when none matches. Burrow's
-  `trackWindowFocus` grays the current page while the window is in the background (`window-blurred`).
+  `trackWindowFocus` grays the current page while the window is in the background (`window-blurred`), as
+  `App.tsx` does for the main window: `theme.css` turns `--accent` graphite.
 - Automation anchors: each page's nav button carries `data-page="<id>"` and each row `data-anchor` (Burrow's).
   The Stage hook lists `settingsPages()` as the settings window's sections and the `settings:open:<page>`
   choices, so a registered page is reachable from Stage without further code. Stage opens and closes the

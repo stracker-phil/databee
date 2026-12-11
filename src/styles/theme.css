@@ -85,3 +85,6 @@
 [data-accent="indigo"] { --accent: var(--accent-hue-indigo); }
 [data-accent="teal"] { --accent: var(--accent-hue-teal); }
 [data-accent="graphite"] { --accent: var(--accent-hue-graphite); }
+
+/* An inactive window loses its accent, as in macOS (trackWindowFocus). */
+:root.window-blurred { --accent: var(--accent-hue-graphite); }
