@@ -39,6 +39,7 @@ function ConnectionText({ session }: { session: Session }) {
         mono
         className="menu-text o2"
         aria-label="Database"
+        search="Search databases"
         data-stage="toolbar:database"
         value={session.database ?? ""}
         options={databaseOptions(session.database, databases.map((d) => d.name))}

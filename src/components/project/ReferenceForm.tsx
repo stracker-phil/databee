@@ -51,6 +51,7 @@ function WhenField({ ctx, form, update }: { ctx: ProjectContext; form: Form; upd
         className="input"
         mono
         aria-label="When column"
+        search="Search columns"
         data-stage="project:form:when-column"
         value={when.column}
         options={[{ value: "", label: "always" }, ...withCurrent(when.column, columns).map((c) => ({ value: c, label: c }))]}

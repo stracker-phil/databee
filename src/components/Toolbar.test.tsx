@@ -1,3 +1,4 @@
+import { MenuHost } from "@burrow/ui";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -42,6 +43,17 @@ describe("Toolbar", () => {
     render(<Toolbar />);
     await userEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(mocked.openSettings).toHaveBeenCalledWith(undefined);
+  });
+
+  it("opens the database pop-up with a search field", async () => {
+    render(
+      <>
+        <Toolbar />
+        <MenuHost />
+      </>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Database" }));
+    expect(await screen.findByRole("textbox", { name: "Search databases" })).toBeInTheDocument();
   });
 
   it("shows the palette shortcut as a key cap", () => {

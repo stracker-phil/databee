@@ -26,6 +26,8 @@ interface Props<T extends string> {
   /** Reads as plain text (the toolbar): no chevron, as wide as the current label. */
   plain?: boolean;
   disabled?: boolean;
+  /** A search field's placeholder, for a long list of choices from the data (tables, columns, databases). */
+  search?: string;
   "data-stage"?: string;
   "data-stage-label"?: string;
 }
@@ -36,7 +38,7 @@ const isGroup = <T extends string>(o: PopUpOption<T> | PopUpGroup<T>): o is PopU
  *  opening the choices in Burrow's menu with a check on the current one. Own rather than Burrow's `PopUpButton`
  *  for `plain` (Burrow gap U3). */
 export function PopUpButton<T extends string>(props: Props<T>) {
-  const { value, options, onChange, id, className, mono, plain, disabled } = props;
+  const { value, options, onChange, id, className, mono, plain, disabled, search } = props;
   const [button, setButton] = useState<HTMLButtonElement | null>(null);
   const open = useMenuOpenOn(button);
   const flat = options.flatMap((o) => (isGroup(o) ? o.options : [o]));
@@ -46,7 +48,7 @@ export function PopUpButton<T extends string>(props: Props<T>) {
     if (!button) return;
     const entry = (o: PopUpOption<T>): MenuEntry => ({ text: o.label, checked: o.value === value, run: () => o.value !== value && onChange(o.value) });
     const entries = options.flatMap((o): MenuEntry[] => (isGroup(o) ? [{ caption: o.caption }, ...o.options.map(entry)] : [entry(o)]));
-    openMenu(entries, button, props["aria-label"] ?? button.labels?.[0]?.textContent ?? undefined, { mono });
+    openMenu(entries, button, props["aria-label"] ?? button.labels?.[0]?.textContent ?? undefined, { mono, search });
   };
   const classes = ["popup-button", plain ? "popup-button--plain" : "", mono ? "popup-button--mono" : "", className ?? ""].filter(Boolean).join(" ");
 

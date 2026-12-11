@@ -33,7 +33,7 @@ except where DataBee's job differs. Each variation and where it is recorded:
 | `--motion-highlight` 1600ms and DataBee's Reduce motion values; the spinner slows instead of stopping | Burrow's motion tokens | [Motion](#motion) |
 
 Where DataBee does not yet do what the family describes (popover exit fades, height animation, the removed-row
-gray in its own lists, menu search and submenus, the skeleton, an empty state's clear button), the section says
+gray in its own lists, the skeleton, an empty state's clear button), the section says
 so; those are gaps, not variations.
 
 ## Stable controls
@@ -405,9 +405,11 @@ Home and End; a letter jumps to the next item starting with it; Enter or Space c
 the focus to the opener. A press outside, a scroll, leaving the window or resizing it closes them too. While a
 menu is open the window's own keys rest, so a bare letter jumps in the menu instead of running a command. Rows
 carry ARIA `menuitem`, or `menuitemradio` / `menuitemcheckbox` for a choice (a pop-up button's options);
-the menu is `menu`. Burrow's menus also open submenus with → and close them with ←, and take a search field for
-long lists (`openMenu`'s `search`); DataBee uses neither yet: no menu has a submenu, and the long pickers (tables,
-columns, databases) list every choice without a search field.
+the menu is `menu`. Pickers whose choices come from the data open their menu with a search field on top
+(`PopUpButton`'s `search`, passed to `openMenu`): the table and column pickers of the project forms ("Search
+tables", "Search columns") and the toolbar's database pop-up ("Search databases"). Typing narrows the rows, ↑↓ and
+↩ still choose, and a query that leaves nothing says `No match for “…”`. Burrow's menus also open submenus with →
+and close them with ←; no DataBee menu needs one: every menu is short, and the catalog names none.
 
 **Toasts** (Burrow's `Toasts`, one stack per window, bottom right, newest on top) dismiss themselves: success
 after 2.5 s, info 4 s, error 8 s, one with an action 10 s. The same message while it shows counts up (×3) and

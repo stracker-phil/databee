@@ -50,6 +50,7 @@ export function ColumnPicker({ label, anchor, sessionId, database, tables, value
         className="input"
         mono
         aria-label={`${label} table`}
+        search="Search tables"
         data-stage={`${anchor}-table`}
         value={value.table}
         options={[{ value: "", label: "table…" }, ...withCurrent(value.table, tables.map((t) => t.table)).map((t) => ({ value: t, label: t }))]}
@@ -59,6 +60,7 @@ export function ColumnPicker({ label, anchor, sessionId, database, tables, value
         className="input"
         mono
         aria-label={`${label} column`}
+        search="Search columns"
         data-stage={`${anchor}-column`}
         value={value.column}
         options={[{ value: "", label: "column…" }, ...withCurrent(value.column, columns).map((c) => ({ value: c, label: primaryKey.length === 1 && primaryKey[0] === c ? `${c} (primary key)` : c }))]}

@@ -211,6 +211,32 @@ describe("PopUpButton", () => {
     });
   });
 
+  describe("search", () => {
+    it("opens with a search field that narrows the choices as you type", async () => {
+      render(<Harness search="Search fruit" />);
+      await open();
+      await userEvent.type(screen.getByRole("textbox", { name: "Search fruit" }), "av");
+      expect(screen.getByRole("menuitemradio", { name: "Avocado" })).toBeInTheDocument();
+      expect(screen.queryByRole("menuitemradio", { name: "Apple" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("menuitemradio", { name: "Banana" })).not.toBeInTheDocument();
+    });
+
+    it("calls onChange with a narrowed choice", async () => {
+      const onChange = vi.fn();
+      render(<Harness search="Search fruit" onChange={onChange} />);
+      await open();
+      await userEvent.type(screen.getByRole("textbox", { name: "Search fruit" }), "ban");
+      await userEvent.click(item("Banana"));
+      expect(onChange).toHaveBeenCalledWith("banana");
+    });
+
+    it("has no search field without the search prop", async () => {
+      render(<Harness />);
+      await open();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    });
+  });
+
   describe("closing", () => {
     it("closes on a mouse press outside the menu", async () => {
       render(<Harness />);
