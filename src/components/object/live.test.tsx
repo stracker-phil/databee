@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -301,13 +301,32 @@ describe("live mode and change marks", () => {
       expect(screen.queryByRole("region", { name: "Changes" })).not.toBeInTheDocument();
     });
 
-    it("deletes a snapshot from the dialog", async () => {
+    it("keeps a deleted snapshot in place, gone, until the pointer leaves the list", async () => {
       mocked.snapshotList.mockResolvedValue([snapshot()]);
       await focusStatus();
       act(() => void runCommand("object.sinceSnapshot"));
       await userEvent.click(await screen.findByRole("button", { name: "Delete snapshot before deploy" }));
       expect(mocked.snapshotDelete).toHaveBeenCalledWith("snap-1");
+      const item = (await screen.findByRole("button", { name: /^before deploy/ })).closest("li");
+      expect(item).toHaveAttribute("data-gone");
+      expect(item).toHaveAttribute("inert");
+      expect(screen.queryByText("No snapshots left.")).not.toBeInTheDocument();
+
+      fireEvent.mouseLeave(screen.getByRole("list"));
       expect(await screen.findByText("No snapshots left.")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^before deploy/ })).not.toBeInTheDocument();
+    });
+
+    it("leaves the snapshot normal when deleting it fails", async () => {
+      mocked.snapshotList.mockResolvedValue([snapshot()]);
+      mocked.snapshotDelete.mockRejectedValueOnce({ kind: "io", message: "disk full", code: null });
+      await focusStatus();
+      act(() => void runCommand("object.sinceSnapshot"));
+      await userEvent.click(await screen.findByRole("button", { name: "Delete snapshot before deploy" }));
+      await waitFor(() => expect(mocked.snapshotDelete).toHaveBeenCalled());
+      const item = screen.getByRole("button", { name: /^before deploy/ }).closest("li");
+      expect(item).not.toHaveAttribute("data-gone");
+      expect(screen.queryByText("No snapshots left.")).not.toBeInTheDocument();
     });
   });
 

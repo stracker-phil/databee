@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -106,10 +106,15 @@ describe("ConnectScreen", () => {
 
     beforeEach(() => mocked.listRecents.mockResolvedValue([recent]));
 
-    it("drops it from the list after the backend forgot it", async () => {
+    it("keeps it in place, gone, until the pointer leaves the list", async () => {
       render(<ConnectScreen />);
       await userEvent.click(await screen.findByRole("button", { name: `Remove ${session.identity}` }));
       expect(mocked.removeRecent).toHaveBeenCalledWith(session.identity);
+      const row = (await screen.findByRole("button", { name: "Connect to Shop" })).closest(".recent");
+      expect(row).toHaveAttribute("data-gone");
+      expect(row).toHaveAttribute("inert");
+
+      fireEvent.mouseLeave(screen.getByRole("complementary"));
       expect(screen.queryByRole("button", { name: "Connect to Shop" })).not.toBeInTheDocument();
     });
 
@@ -139,6 +144,9 @@ describe("ConnectScreen", () => {
       await userEvent.click(within(sheet).getByRole("button", { name: "Remove" }));
 
       expect(mocked.removeRecent).toHaveBeenCalledWith(session.identity);
+      expect(screen.getByRole("button", { name: "Connect to Shop" }).closest(".recent")).toHaveAttribute("data-gone");
+
+      fireEvent.mouseLeave(screen.getByRole("complementary"));
       expect(screen.queryByRole("button", { name: "Connect to Shop" })).not.toBeInTheDocument();
     });
 

@@ -751,13 +751,30 @@ describe("Readout", () => {
     });
 
     describe("removing", () => {
-      it("stops watching and shows the readout without the line", async () => {
+      const rowOfLine = () => section().getByRole("button", { name: "wp_options.option_value" }).closest(".row");
+      const list = () => rowOfLine()!.closest(".readout-watched")!;
+
+      it("keeps the line in place, gone, until the pointer leaves the list", async () => {
         await shown(withWatched(watchedLine()));
         mocked.readout.mockResolvedValue(readoutOf());
         await userEvent.click(section().getByRole("button", { name: "Stop watching wp_options.option_value" }));
         expect(mocked.readoutUnwatch).toHaveBeenCalledWith("s1", "db", "w1");
+        await vi.waitFor(() => expect(mocked.readout.mock.calls.length).toBeGreaterThan(1));
+        expect(rowOfLine()).toHaveAttribute("data-gone");
+        expect(rowOfLine()).toHaveAttribute("inert");
+        expect(screen.queryByText("no watched values")).not.toBeInTheDocument();
+
+        fireEvent.mouseLeave(list());
         expect(await screen.findByText("no watched values")).toBeInTheDocument();
         expect(screen.queryByText("live")).not.toBeInTheDocument();
+      });
+
+      it("restores the line when removing it fails", async () => {
+        await shown(withWatched(watchedLine()));
+        mocked.readoutUnwatch.mockRejectedValueOnce({ kind: "io", message: "disk full", code: null });
+        await userEvent.click(section().getByRole("button", { name: "Stop watching wp_options.option_value" }));
+        await vi.waitFor(() => expect(rowOfLine()).not.toHaveAttribute("data-gone"));
+        expect(section().getByText("live")).toBeInTheDocument();
       });
     });
   });

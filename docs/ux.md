@@ -33,7 +33,7 @@ except where DataBee's job differs. Each variation and where it is recorded:
 | `--motion-highlight` 1600ms and DataBee's Reduce motion values; the spinner slows instead of stopping | Burrow's motion tokens | [Motion](#motion) |
 
 Where DataBee does not yet do what the family describes (the exit fade of Burrow's menus and sheets, height
-animation, the removed-row gray in its own lists), the section says
+animation), the section says
 so; those are gaps, not variations.
 
 ## Stable controls
@@ -52,8 +52,10 @@ Adopted from Taskboard (2026-11-03), for every control, list and popover (`.clau
   name that shows whole on hover (the sidebar) is an overlay above the row, not a wider row.
 - **A removed row keeps its place, grayed.** Where DataBee shows database rows, a row that went away stays where
   it was in `--text-muted`, struck through: in live mode until `x`, in a table tab's live check until Refresh,
-  and a row pending deletion until the plan is applied or discarded. Not yet in DataBee's own lists: removing a
-  watched value, a snapshot or a recent connection takes its row out at once.
+  and a row pending deletion until the plan is applied or discarded. DataBee's own lists do the same: a watched
+  value, a snapshot or a recent connection that was removed stays in its place, `--text-muted`, struck through
+  and `inert` (`data-gone`; its buttons keep their slot, hidden), until the pointer leaves the list
+  (`lib/useGoneRows.ts`). A failed removal brings the row back at once.
 - **Nothing jumps; things move.** See Motion. A window resize may move things at once.
 - **Folding into "…" follows the window width only**, never the content of the moment.
 - **Stable in time.** A view of one thing is keyed by it: each tab's panel by its tab id (`Tabs.tsx`), a table

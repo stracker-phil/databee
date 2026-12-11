@@ -4,6 +4,7 @@ import { Pencil, X } from "lucide-react";
 import type { Part, WatchedLine } from "../../api";
 import { watchValue } from "../../commands/values";
 import { plural } from "../../lib/format";
+import { useGoneRows } from "../../lib/useGoneRows";
 import { sourceText } from "../../lib/provenance";
 import { useStore, type ReadoutTab } from "../../state/store";
 import { ValueTree } from "../ValueTree";
@@ -70,11 +71,21 @@ function CurrentValue({ line, onOpen }: { line: WatchedLine; onOpen: OpenValue }
   return <Value value={line.value} density={line.value.kind.kind === "serialized" ? "full" : "grid"} onOpen={onOpen} />;
 }
 
-function WatchedRow({ line, sessionId, database, onOpen }: { line: WatchedLine; sessionId: string; database: string; onOpen: OpenValue }) {
+interface RowProps {
+  line: WatchedLine;
+  sessionId: string;
+  database: string;
+  onOpen: OpenValue;
+  /** Removed: grayed and inert until the pointer leaves the list. */
+  gone: boolean;
+  onRemove: () => void;
+}
+
+function WatchedRow({ line, sessionId, database, onOpen, gone, onRemove }: RowProps) {
   const [renaming, setRenaming] = useState(false);
   const source = watchedSource(line);
   return (
-    <div className="row" data-row-table={line.source.table}>
+    <div className="row" data-row-table={line.source.table} data-gone={gone || undefined} inert={gone}>
       <span>
         <WatchedLabel line={line} renaming={renaming} onRename={(label) => void useStore.getState().labelWatched(sessionId, database, line.id, label)} onDone={() => setRenaming(false)} />
       </span>
@@ -88,7 +99,7 @@ function WatchedRow({ line, sessionId, database, onOpen }: { line: WatchedLine; 
         <button className="icon-btn" aria-label={`Rename ${line.label}`} data-stage={`readout:watched-rename:${line.id}`} data-stage-label={`Rename ${line.label}`} onClick={() => setRenaming(true)}>
           <Pencil size="0.923rem" />
         </button>
-        <button className="icon-btn" aria-label={`Stop watching ${line.label}`} data-stage={`readout:watched-remove:${line.id}`} data-stage-label={`Stop watching ${line.label}`} onClick={() => void useStore.getState().unwatchValue(sessionId, database, line.id)}>
+        <button className="icon-btn" aria-label={`Stop watching ${line.label}`} data-stage={`readout:watched-remove:${line.id}`} data-stage-label={`Stop watching ${line.label}`} onClick={onRemove}>
           <X size="0.923rem" />
         </button>
       </span>
@@ -96,15 +107,22 @@ function WatchedRow({ line, sessionId, database, onOpen }: { line: WatchedLine; 
   );
 }
 
+const lineId = (line: WatchedLine) => line.id;
+
 export function WatchedSection({ part, tab, collapse, onOpen }: { part: Part<WatchedLine>; tab: ReadoutTab; collapse: Collapse; onOpen: OpenValue }) {
+  const { rows, markGone, restore, listProps } = useGoneRows(part.items, lineId);
+  const remove = async (line: WatchedLine) => {
+    markGone(line);
+    if (!(await useStore.getState().unwatchValue(tab.sessionId, tab.database, line.id))) restore(line);
+  };
   return (
     <Section id="watched" label="Watched values" name="watched" hint="right-click a value or a key of a decoded value: Watch on readout" count={plural(part.items.length, "value", "values")} collapse={collapse}>
       <LineError error={part.error} row />
-      {part.items.length === 0 && !part.error && <div className="row readout-empty">no watched values</div>}
-      {part.items.length > 0 && (
-        <div className="readout-table readout-watched">
-          {part.items.map((line) => (
-            <WatchedRow key={line.id} line={line} sessionId={tab.sessionId} database={tab.database} onOpen={onOpen} />
+      {rows.length === 0 && !part.error && <div className="row readout-empty">no watched values</div>}
+      {rows.length > 0 && (
+        <div className="readout-table readout-watched" {...listProps}>
+          {rows.map(({ item: line, gone }) => (
+            <WatchedRow key={line.id} line={line} sessionId={tab.sessionId} database={tab.database} onOpen={onOpen} gone={gone} onRemove={() => void remove(line)} />
           ))}
         </div>
       )}

@@ -156,7 +156,10 @@ Conventions:
 - Store actions wrap API errors in `fail(e, context)`, which shows an error toast and writes the message to
   the Rust log; a `connection_lost` error becomes a short `info` toast (`<context>: connection lost`)
   instead. Components that call `api` directly use the exported `fail` too, and update the UI only
-  after the call succeeded (removing a recent connection, clearing history).
+  after the call succeeded (removing a recent connection, clearing history). A list whose rows the page removes
+  (watched values, snapshots, recent connections) shows them through `useGoneRows(items, keyOf)`
+  (`lib/useGoneRows.ts`): `markGone` keeps a removed row in its place with `gone` until the list's `listProps`
+  see the pointer leave, `restore` brings back one whose removal failed.
 - Data loading: a component that reads from `api` outside the store uses
   `useApiResult(key, fetcher, { onError, keepData, delayMs })` (`lib/useApiResult.ts`: Burrow's hook with
   `toAppError`, so `error` is an `AppError`), never a hand-written

@@ -24,7 +24,8 @@ export interface ReadoutSlice {
   openReadout: (opts?: { sessionId?: string; database?: string; activate?: boolean }) => void;
   /** Watches the cell `source` (`path` empty) or the node at `path` in its decoded value on the readout of `database`. */
   watchValue: (sessionId: string, database: string, source: Provenance, path: string[]) => Promise<void>;
-  unwatchValue: (sessionId: string, database: string, id: string) => Promise<void>;
+  /** False when the watch could not be removed (a toast says why). */
+  unwatchValue: (sessionId: string, database: string, id: string) => Promise<boolean>;
   /** `null` or a blank label goes back to the default one. */
   labelWatched: (sessionId: string, database: string, id: string, label: string | null) => Promise<void>;
 }
@@ -91,8 +92,8 @@ export const readoutSlice: Slice<ReadoutSlice> = {
       if (watched) get().toast("success", `Watching ${source.table}.${source.column} on the readout`);
     },
 
-    async unwatchValue(sessionId, database, id) {
-      await changeWatched(get, sessionId, database, () => api.readoutUnwatch(sessionId, database, id), "Could not remove the watched value");
+    unwatchValue(sessionId, database, id) {
+      return changeWatched(get, sessionId, database, () => api.readoutUnwatch(sessionId, database, id), "Could not remove the watched value");
     },
 
     async labelWatched(sessionId, database, id, label) {

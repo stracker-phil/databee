@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Database, Trash2 } from "lucide-react";
 import { api, type AppError, type ConnectionFootprint, type ConnectionSpec, type RecentConnection } from "../api";
 import { askConfirm } from "../lib/questions";
+import { useGoneRows } from "../lib/useGoneRows";
 import { relativeTime } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";
 import { fail, useStore } from "../state/store";
@@ -63,6 +64,7 @@ function recentSubtitle(recent: RecentConnection) {
 }
 
 const NO_RECENTS: RecentConnection[] = [];
+const recentIdentity = (recent: RecentConnection) => recent.identity;
 
 const counted = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
@@ -86,7 +88,10 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
   const [busy, setBusy] = useState(false);
   const listed = useApiResult("recents", api.listRecents, { onError: (e) => fail(e, "Could not list recent connections") });
   const [removed, setRemoved] = useState<string[]>([]);
-  const recents = (listed.data ?? NO_RECENTS).filter((r) => !removed.includes(r.identity));
+  const { rows, markGone, listProps } = useGoneRows(
+    (listed.data ?? NO_RECENTS).filter((r) => !removed.includes(r.identity)),
+    recentIdentity,
+  );
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -107,10 +112,11 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
     void submit(result, form.password, form.savePassword);
   };
 
-  const removeRecent = async (identity: string) => {
+  const removeRecent = async (recent: RecentConnection) => {
     try {
-      await api.removeRecent(identity);
-      setRemoved((ids) => [...ids, identity]);
+      await api.removeRecent(recent.identity);
+      setRemoved((ids) => [...ids, recent.identity]);
+      markGone(recent);
     } catch (e) {
       fail(e, "Could not remove the recent connection");
     }
@@ -121,7 +127,7 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
     try {
       const message = footprintText(await api.connectionFootprint(recent.identity));
       const confirmed = !message || (await askConfirm({ title: `Remove ${recentTitle(recent.spec)}?`, text: message, action: "Remove", defaultButton: "action" }));
-      if (confirmed) await removeRecent(recent.identity);
+      if (confirmed) await removeRecent(recent);
     } catch (e) {
       fail(e, "Could not remove the recent connection");
     }
@@ -191,11 +197,11 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
           {busy ? "Connecting…" : "Connect"}
         </button>
       </form>
-      <aside className="recents scroller" data-stage="connect:recents" data-stage-label="Recent connections">
+      <aside className="recents scroller" data-stage="connect:recents" data-stage-label="Recent connections" {...listProps}>
         <h2>Recent</h2>
-        {recents.length === 0 && <div className="sidebar-empty">Connections you open appear here.</div>}
-        {recents.map((r) => (
-          <div key={r.identity} className="recent">
+        {rows.length === 0 && <div className="sidebar-empty">Connections you open appear here.</div>}
+        {rows.map(({ item: r, gone }) => (
+          <div key={r.identity} className="recent" data-gone={gone || undefined} inert={gone}>
             <button
               type="button"
               className="recent-main"
@@ -219,7 +225,7 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
             </button>
           </div>
         ))}
-        {recents.length > 0 && <div className="hint" style={{ padding: "8px" }}>Click to edit, double-click to connect.</div>}
+        {rows.length > 0 && <div className="hint" style={{ padding: "8px" }}>Click to edit, double-click to connect.</div>}
       </aside>
     </div>
   );
