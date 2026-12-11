@@ -120,6 +120,7 @@ describe("ConnectScreen", () => {
 
       const sheet = await screen.findByRole("alertdialog");
       expect(sheet).toHaveTextContent("Its project rules, 3 snapshots and 1 recent object go too.");
+      expect(sheet).toHaveTextContent("The saved password, the query history and the database itself stay.");
       expect(mocked.removeRecent).not.toHaveBeenCalled();
 
       await userEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));

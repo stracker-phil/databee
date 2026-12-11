@@ -66,7 +66,7 @@ const NO_RECENTS: RecentConnection[] = [];
 
 const counted = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
-/** What goes along with a removed connection, as a sentence; `null` when it owns nothing. */
+/** What goes along with a removed connection and what stays, as sentences; `null` when it owns nothing. */
 function footprintText({ projects, snapshots, recentObjects }: ConnectionFootprint): string | null {
   const parts = [
     projects > 0 && (projects === 1 ? "its project rules" : `its project rules for ${projects} databases`),
@@ -75,7 +75,7 @@ function footprintText({ projects, snapshots, recentObjects }: ConnectionFootpri
   ].filter((part): part is string => !!part);
   if (parts.length === 0) return null;
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
-  return `${list[0].toUpperCase()}${list.slice(1)} go too.`;
+  return `${list[0].toUpperCase()}${list.slice(1)} go too. The saved password, the query history and the database itself stay.`;
 }
 
 export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; error?: AppError }) {

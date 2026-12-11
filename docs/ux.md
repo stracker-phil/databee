@@ -420,8 +420,9 @@ the scrim cancels a sheet, as Cancel and Esc do; no DataBee sheet holds out for 
 (`dismissOnScrim={false}`). A question that loses something says what goes in its text: removing a recent
 connection that owns project rules, snapshots or recent objects lists them ("Its project rules and 2 snapshots
 go too."; one that owns nothing goes without asking), reassigning a shortcut names the command that loses its
-key, and a destructive statement shows Rust's reason. What stays is left to Cancel, which keeps everything; no
-question names it.
+key, and a destructive statement shows Rust's reason. A question that loses the owner's setup also says what
+stays: removing a recent connection adds "The saved password, the query history and the database itself stay.",
+and deleting a saved query says the tab keeps its SQL.
 
 **Loading** never blanks a view that has content: a table tab keeps its page while the next one loads (the
 Reload button spins), the palette keeps its row hits, the Status page draws its groups before the values
