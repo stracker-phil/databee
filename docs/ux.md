@@ -774,7 +774,7 @@ title | value | source table in `--text-muted`). Then a collapsible section band
   value, in the order they were added: its label (mono; opens the row once it is found) | the value as stored now, by its
   kind (an array or object as a tree, serialized data expandable) | where it is read, in `--text-muted`
   (`wp_options.option_value · option_name woocommerce-ppcp-data-common › merchant_country`) | a rename and a
-  remove icon on hover. Renaming (`LabelField`, Burrow's `InlineText`): ↩ or blur saves, an empty label restores the default, ⎋ cancels; leaving the app keeps the field open. A value whose row, column or key is gone says `missing` in italic `--text-muted` and why;
+  remove icon on hover. Renaming (`LabelField`, Burrow's `InlineText`): ↩ or blur saves, an empty label restores the default, ⎋ cancels; leaving the app keeps the field open. The field covers the label exactly, its padding and border reaching past it, so the row, the label column and the value keep their place. A value whose row, column or key is gone says `missing` in italic `--text-muted` and why;
   it never disappears. "Watch on readout" is in the context menu of every sourced grid cell, Document value
   and value tree node, and the `value.watch` / `object.watch` commands (no default key);
 - **recently created**: one timeline of the newest rows across every entity with a `created` column, newest

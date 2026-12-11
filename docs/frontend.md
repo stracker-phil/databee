@@ -1123,7 +1123,8 @@ The tab uses its full width; tables align their columns with CSS subgrid (`.read
 - **watched** (region "Watched values"), always (an empty line when nothing is watched; the band's hint says how
   to watch), between needs attention and recently created: one `WatchedRow` per
   `readout.watched` line: the label (`WatchedLabel`: opens the row when it was found; while renaming a
-  `LabelField`, Burrow's `InlineText` held open: ↩ or leaving saves once, a blank label resets it, ⎋ cancels) | the value (`CurrentValue`:
+  `LabelField`, Burrow's `InlineText` held open: ↩ or leaving saves once, a blank label resets it, ⎋ cancels; it
+  lies over the label, kept hidden and `inert` in `.watched-rename`, so the row and its columns keep their size) | the value (`CurrentValue`:
   `Value` in grid density, serialized data in full density so it expands in place; a `tree` as `ValueTree`, whose
   nodes watch `line.path` plus their keys; `missing` in italic `--text-muted` with its reason; an error in red) | the
   source (`sourceText` of `line.source` and the path, `--text-muted`) | rename and remove buttons, shown on row hover or

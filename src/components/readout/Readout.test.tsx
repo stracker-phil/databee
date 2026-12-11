@@ -711,6 +711,28 @@ describe("Readout", () => {
         expect(mocked.readoutWatchLabel).not.toHaveBeenCalled();
       });
 
+      it("opens a focused, empty field with the default label as placeholder when the line is not labelled", async () => {
+        await shown(withWatched(watchedLine()));
+        await rename();
+        expect(labelField()).toHaveFocus();
+        expect(labelField()).toHaveValue("");
+        expect(labelField()).toHaveAttribute("placeholder", "wp_options.option_value");
+      });
+
+      it("shows exactly one textbox while renaming", async () => {
+        await shown(withWatched(watchedLine()));
+        await rename();
+        expect(section().getAllByRole("textbox")).toHaveLength(1);
+      });
+
+      it("shows the label again after Escape", async () => {
+        await shown(withWatched(watchedLine()));
+        await rename();
+        await userEvent.keyboard("{Escape}");
+        expect(section().getByRole("button", { name: "wp_options.option_value" })).toBeInTheDocument();
+        expect(section().queryByRole("textbox")).not.toBeInTheDocument();
+      });
+
       it("starts the field with the stored custom label", async () => {
         await shown(withWatched(watchedLine({ label: "Gateway mode", labelled: true })));
         await userEvent.click(section().getByRole("button", { name: "Rename Gateway mode" }));

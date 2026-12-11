@@ -31,8 +31,20 @@ function LabelField({ line, onRename, onDone }: { line: WatchedLine; onRename: (
   );
 }
 
+/** While renaming, the hidden label keeps the cell's size and the field lies over it, so nothing beside it moves. */
 function WatchedLabel({ line, renaming, onRename, onDone }: { line: WatchedLine; renaming: boolean; onRename: (label: string | null) => void; onDone: () => void }) {
-  if (renaming) return <LabelField line={line} onRename={onRename} onDone={onDone} />;
+  if (!renaming) return <LabelText line={line} />;
+  return (
+    <span className="watched-rename">
+      <span className="watched-rename-size" inert>
+        <LabelText line={line} />
+      </span>
+      <LabelField line={line} onRename={onRename} onDone={onDone} />
+    </span>
+  );
+}
+
+function LabelText({ line }: { line: WatchedLine }) {
   const address = line.address;
   if (!address) return <span>{line.label}</span>;
   return (

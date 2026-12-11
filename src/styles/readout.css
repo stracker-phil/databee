@@ -59,3 +59,10 @@
 .readout-watched .watched-actions { display: flex; gap: 2px; opacity: 0; }
 .readout-watched .row:hover .watched-actions, .readout-watched .watched-actions:focus-within { opacity: 1; }
 .readout-watched .icon-btn { height: 20px; width: 20px; }
+/* The rename field covers the label exactly: its padding and border reach past the label instead of growing the row. */
+.readout-watched .watched-rename { position: relative; display: block; }
+.readout-watched .watched-rename-size { visibility: hidden; }
+.readout-watched .watched-rename > .inline-text--editing {
+  position: absolute; top: calc(-2 * var(--px) - 1px); left: calc(-1 * var(--space-1) - 1px); margin: 0; box-sizing: border-box;
+  width: calc(100% + 2 * var(--space-1) + 2px); min-width: 0; max-width: none; height: calc(100% + 4 * var(--px) + 2px);
+}
