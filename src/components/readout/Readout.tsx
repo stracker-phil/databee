@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useHeightGlide } from "@burrow/ui";
+import { useFoldGlide } from "../../lib/useFoldGlide";
 import type { ReadoutTab } from "../../state/store";
 import { ErrorPanel } from "../ErrorPanel";
 import { useCollapsedGroups } from "../object/useCollapsedGroups";
@@ -18,7 +18,7 @@ export function Readout({ tab }: { tab: ReadoutTab }) {
   const { openValue } = useOpenValue(null);
   const collapse = useCollapsedGroups(tab.address);
   const ref = useRef<HTMLDivElement>(null);
-  useHeightGlide(ref, collapse.keys);
+  useFoldGlide(ref, collapse.keys);
   const readout = entry?.readout;
   if (entry?.error && !readout) return <ErrorPanel message={entry.error.message} code={entry.error.code} />;
   if (!readout) return <Loading lines={6} />;

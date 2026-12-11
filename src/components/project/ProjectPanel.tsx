@@ -12,7 +12,8 @@ import { ReferenceForm } from "./ReferenceForm";
 import { groupName, TableSection } from "./TableSection";
 import type { ProjectContext } from "./context";
 import { useAutoCoverage } from "./coverage";
-import { SegmentedControl, useHeightGlide } from "@burrow/ui";
+import { SegmentedControl } from "@burrow/ui";
+import { useFoldGlide } from "../../lib/useFoldGlide";
 import { ClearButton } from "../ClearButton";
 import { Loading } from "../Loading";
 
@@ -44,7 +45,7 @@ function Tables({ ctx }: { ctx: ProjectContext }) {
   const coverage = useAutoCoverage(tab.sessionId, tab.database, activeReferenceRows(rules).map((r) => r.reference!));
   const collapse = useCollapsedGroups(tab.address);
   const sectionsRef = useRef<HTMLDivElement>(null);
-  useHeightGlide(sectionsRef, collapse.keys);
+  useFoldGlide(sectionsRef, collapse.keys);
   const needle = filter.trim().toLowerCase();
   const refresh = () => useStore.getState().refreshCoverage(projectKey(tab.sessionId, tab.database));
   const shown = needle ? rules.groups.filter((g) => groupName(g).toLowerCase().includes(needle)) : rules.groups;

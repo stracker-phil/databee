@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useHeightGlide } from "@burrow/ui";
+import { useFoldGlide } from "../../lib/useFoldGlide";
 import {
   api,
   type Address,
@@ -139,7 +139,7 @@ export function RowsView({ document, owner, focus, scrollTo }: Props) {
   const anchors = groupAnchors(document.groups);
   const groups = document.groups.filter((g) => g.table && !isEmpty(g));
   const collapse = useCollapsedGroups(owner);
-  useHeightGlide(ref, collapse.keys);
+  useFoldGlide(ref, collapse.keys);
   useEffect(() => {
     if (!scrollTo) return;
     const sections = ref.current?.querySelectorAll<HTMLElement>("[data-group]") ?? [];

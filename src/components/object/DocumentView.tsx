@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useHeightGlide } from "@burrow/ui";
+import { useFoldGlide } from "../../lib/useFoldGlide";
 import type { Address, Document, Group, Provenance, Value as StoredValue } from "../../api";
 import { EDIT_VALUE_EVENT, runCommand } from "../../commands";
 import { copyText } from "../../lib/clipboard";
@@ -91,7 +91,7 @@ export function DocumentView({ document, owner, focus, onFocus, onMore, editable
   const ref = useRevealFocus(focus);
   const { openValue } = useOpenValue(owner);
   const collapse = useCollapsedGroups(owner);
-  useHeightGlide(ref, collapse.keys);
+  useFoldGlide(ref, collapse.keys);
   useEditCommand(editable, focus, setEditing);
 
   const groups = useMemo(() => withRemovedRows(document.groups, diff?.removedRows ?? []), [document.groups, diff]);

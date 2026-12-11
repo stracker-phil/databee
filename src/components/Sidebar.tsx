@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, t
 import { ChevronDown, ChevronRight, Filter, History, RefreshCw, Table2, Trash2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { api, type HistoryEntry, type TableInfo } from "../api";
-import { SegmentedControl, useHeightGlide } from "@burrow/ui";
+import { SegmentedControl } from "@burrow/ui";
+import { useFoldGlide } from "../lib/useFoldGlide";
 import { useBinding } from "../commands/useBinding";
 import { EVENTS } from "../commands";
 import { copyText } from "../lib/clipboard";
@@ -143,7 +144,7 @@ function TablesPanel() {
   const reveal = useOverflowReveal(".si", ".label");
   const filterRef = useRef<HTMLInputElement>(null);
   const treeRef = useRef<HTMLDivElement>(null);
-  useHeightGlide(treeRef, expanded);
+  useFoldGlide(treeRef, expanded);
   const filterBinding = useBinding("sidebar.focusFilter");
 
   useEffect(() => {
