@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
@@ -94,6 +94,49 @@ describe("collapsible object sections", () => {
       expect(screen.queryByText("Coupons · order_id → this row")).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "Expand wp_wc_order_items" }));
       expect(screen.getByRole("button", { name: "+28 rows" })).toBeInTheDocument();
+    });
+  });
+
+  describe("Document view height glide", () => {
+    const animate = vi.fn();
+    let rect: { mockRestore: () => void };
+
+    beforeEach(() => {
+      animate.mockClear();
+      Object.assign(Element.prototype, { animate, getAnimations: () => [] });
+      rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        const height = this.classList.contains("document-group") ? 40 + (this.textContent?.length ?? 0) : 0;
+        return { height } as DOMRect;
+      });
+    });
+
+    afterEach(() => {
+      rect.mockRestore();
+      Reflect.deleteProperty(Element.prototype, "animate");
+      Reflect.deleteProperty(Element.prototype, "getAnimations");
+      document.documentElement.style.removeProperty("--motion-slow");
+    });
+
+    const groupOf = (button: HTMLElement) => button.closest<HTMLElement>(".document-group")!;
+
+    it("glides only the collapsed group from its old to its new height", async () => {
+      document.documentElement.style.setProperty("--motion-slow", "200ms");
+      await openObject();
+      const group = groupOf(collapseMeta());
+      const before = group.getBoundingClientRect().height;
+      await userEvent.click(collapseMeta());
+      const after = group.getBoundingClientRect().height;
+      expect(after).toBeLessThan(before);
+      expect(animate.mock.contexts).toEqual([group]);
+      expect(animate).toHaveBeenCalledWith([{ height: `${before}px` }, { height: `${after}px` }], expect.objectContaining({ duration: 200 }));
+    });
+
+    it("starts no animation without a motion duration and still hides the rows", async () => {
+      await openObject();
+      await userEvent.click(collapseMeta());
+      expect(animate).not.toHaveBeenCalled();
+      expect(screen.queryByText("bacs")).not.toBeInTheDocument();
+      expect(expandMeta()).toHaveAttribute("aria-expanded", "false");
     });
   });
 

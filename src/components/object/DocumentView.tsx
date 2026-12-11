@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useHeightGlide } from "@burrow/ui";
 import type { Address, Document, Group, Provenance, Value as StoredValue } from "../../api";
 import { EDIT_VALUE_EVENT, runCommand } from "../../commands";
 import { copyText } from "../../lib/clipboard";
@@ -90,6 +91,7 @@ export function DocumentView({ document, owner, focus, onFocus, onMore, editable
   const ref = useRevealFocus(focus);
   const { openValue } = useOpenValue(owner);
   const collapse = useCollapsedGroups(owner);
+  useHeightGlide(ref, collapse.keys);
   useEditCommand(editable, focus, setEditing);
 
   const groups = useMemo(() => withRemovedRows(document.groups, diff?.removedRows ?? []), [document.groups, diff]);
@@ -136,11 +138,11 @@ export function DocumentView({ document, owner, focus, onFocus, onMore, editable
         {shown.map((group) => {
           const collapsed = collapse.isCollapsed(group.id);
           return (
-            <Fragment key={group.id}>
+            <div key={group.id} className="document-group">
               <GroupHeader group={group} database={owner.database} anchor={anchors.get(group.id)} collapsed={collapsed} onToggle={collapse.toggle} />
               {!collapsed && <GroupBody group={group} marks={marks} />}
               {!collapsed && <MoreRows group={group} onMore={onMore} />}
-            </Fragment>
+            </div>
           );
         })}
       </div>

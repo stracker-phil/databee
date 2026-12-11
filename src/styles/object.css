@@ -99,7 +99,7 @@
 .object-title .view-label { color: var(--text-muted); white-space: nowrap; }
 .object-summary { display: flex; flex-wrap: wrap; gap: 0.462rem 1.846rem; font-family: var(--font-mono); font-size: var(--data-font-size); }
 .object-alternatives { color: var(--text-muted); font-size: var(--fs-small); }
-.document { display: flex; flex-direction: column; }
+.document, .document-group { display: flex; flex-direction: column; }
 :is(.object, .project, .readout) .sh {
   display: flex; align-items: baseline; gap: 0.923rem; margin-top: 28px; padding: 6px 12px;
   background: var(--band); border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); cursor: default;

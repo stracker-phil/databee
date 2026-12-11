@@ -114,4 +114,4 @@ input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
 [data-gone] .icon-btn, [data-gone] .watched-actions { visibility: hidden; }
 
 /* Collapsible groups glide to their new height (useHeightGlide); while one grows, its content stays inside it. */
-.readout-section, .rows-view > section, .project-table, .sidebar-body > [role="none"] { overflow-y: clip; }
+.readout-section, .rows-view > section, .document-group, .project-table, .sidebar-body > [role="none"] { overflow-y: clip; }
