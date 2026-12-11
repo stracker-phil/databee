@@ -15,7 +15,7 @@ import { InsetField } from "./Field";
 import { ResultsGrid } from "./ResultsGrid";
 import { StructureView } from "./structure/StructureView";
 import { TableChangesBar, TableCheckHint, useTableCheck } from "./TableCheck";
-import { ValueCounts, type ValueCountsTarget } from "./ValueCounts";
+import { ValueCountsPopover, type ValueCountsTarget } from "./ValueCounts";
 import { ClearButton } from "./ClearButton";
 import { Loading } from "./Loading";
 
@@ -331,7 +331,7 @@ function DataView({ tab }: { tab: TableTabState }) {
       ) : (
         <Loading lines={6} />
       )}
-      {counts && <ValueCounts target={counts} onPick={(value) => filterRows(tab.id, { column: counts.column, value })} onClose={() => setCounts(null)} />}
+      <ValueCountsPopover target={counts} onPick={(target, value) => filterRows(tab.id, { column: target.column, value })} onClose={() => setCounts(null)} />
     </>
   );
 }

@@ -5,6 +5,7 @@ import { isTopOverlay, useOverlay } from "@burrow/ui";
 import { api, type Cell, type ColumnEquals } from "../api";
 import { formatCount } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";
+import { useLeaving } from "../lib/useLeaving";
 import { Value } from "./value/Value";
 
 /** What Rust counts (`value_counts`), capped there too. */
@@ -28,6 +29,8 @@ interface Props {
   /** Why a click cannot filter, shown on every row; picking is off while set. */
   pickRefusal?: string | null;
   onClose: () => void;
+  /** Fading out after closing: inert, and no longer the top overlay. */
+  leaving?: boolean;
 }
 
 const EDGE = 4;
@@ -45,9 +48,9 @@ function useCounts({ sessionId, database, table, column, equals }: ValueCountsTa
   return { counts, error };
 }
 
-export function ValueCounts({ target, onPick, pickRefusal, onClose }: Props) {
+export function ValueCounts({ target, onPick, pickRefusal, onClose, leaving = false }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  useOverlay("popover", ref);
+  useOverlay("popover", ref, !leaving);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const [pos, setPos] = useState({ left: target.x, top: target.y });
@@ -78,7 +81,7 @@ export function ValueCounts({ target, onPick, pickRefusal, onClose }: Props) {
 
   const label = `Value counts of ${target.table}.${target.column}`;
   return (
-    <div className="value-counts" role="dialog" aria-label={label} ref={ref} style={pos} data-stage="grid:value-counts" data-stage-label={label}>
+    <div className="value-counts" role="dialog" aria-label={label} ref={ref} style={pos} inert={leaving} data-leaving={leaving || undefined} data-stage="grid:value-counts" data-stage-label={label}>
       <div className="value-counts-head mono">
         <span className="tn">{target.table}</span>.{target.column}
         {counts && counts.length >= VALUE_COUNTS_LIMIT && <span className="o3"> · top {VALUE_COUNTS_LIMIT}</span>}
@@ -123,4 +126,17 @@ export function ValueCounts({ target, onPick, pickRefusal, onClose }: Props) {
       )}
     </div>
   );
+}
+
+interface PopoverProps extends Omit<Props, "target" | "onPick" | "leaving"> {
+  /** `null` closes it; it fades out. */
+  target: ValueCountsTarget | null;
+  onPick: (target: ValueCountsTarget, value: string | null) => void;
+}
+
+/** The value counts of `target`, fading out once it turns null. */
+export function ValueCountsPopover({ target, onPick, ...props }: PopoverProps) {
+  const { shown, leaving } = useLeaving(target);
+  if (!shown) return null;
+  return <ValueCounts {...props} target={shown} leaving={leaving} onPick={(value) => onPick(shown, value)} />;
 }

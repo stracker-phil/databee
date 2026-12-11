@@ -409,7 +409,9 @@ counts. Each value renders with `Value`; a click (or Enter) on its row filters:
   reason as its tooltip, when the column is not read from a table or when the SQL is not a single plain
   single-table `SELECT` (`narrow_refusal`).
 
-Binary and long text values show but cannot filter.
+Binary and long text values show but cannot filter. Both tabs mount `ValueCountsPopover` with the open target or `null`; closing it keeps
+the last target for `--motion-base` (`lib/useLeaving.ts`, over Burrow's `usePresence`) while it fades out,
+`inert` and no longer registered as an overlay.
 
 ### Settings pages
 

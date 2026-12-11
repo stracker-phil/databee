@@ -18,7 +18,7 @@ import { currentStatement, QueryEditor } from "./QueryEditor";
 import { ResultsGrid } from "./ResultsGrid";
 import { useStoredPaneSize } from "./useStoredPaneSize";
 import { useWindowSize } from "./useWindowSize";
-import { ValueCounts, type ValueCountsTarget } from "./ValueCounts";
+import { ValueCountsPopover, type ValueCountsTarget } from "./ValueCounts";
 
 const NO_SCHEMA: Record<string, string[]> = {};
 
@@ -81,7 +81,7 @@ function useValueCounts(tab: QueryTabState, result: ResultSet | undefined) {
     }
   };
 
-  const popover = counts && <ValueCounts target={counts} onPick={(value) => void narrow(counts.column, value)} onClose={() => setCounts(null)} />;
+  const popover = <ValueCountsPopover target={counts} onPick={(target, value) => void narrow(target.column, value)} onClose={() => setCounts(null)} />;
   return { columnMenu, popover };
 }
 

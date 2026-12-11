@@ -32,8 +32,8 @@ except where DataBee's job differs. Each variation and where it is recorded:
 | The page formats a database value's relative time, UTC and local text itself | the platform formats dates | [ADR 0056](adr/0056-the-page-formats-database-times-itself.md) |
 | `--motion-highlight` 1600ms and DataBee's Reduce motion values; the spinner slows instead of stopping | Burrow's motion tokens | [Motion](#motion) |
 
-Where DataBee does not yet do what the family describes (popover exit fades, height animation, the removed-row
-gray in its own lists), the section says
+Where DataBee does not yet do what the family describes (the exit fade of Burrow's menus and sheets, height
+animation, the removed-row gray in its own lists), the section says
 so; those are gaps, not variations.
 
 ## Stable controls
@@ -87,10 +87,13 @@ becomes instant, fades shorten to 80ms and the spinner slows down. A container w
 state at once where a glide would mislead. A view switch is instant.
 
 The family's popovers rise in and fade out (`usePresence`, inert while leaving), and expand and collapse
-animate height (`useHeightGlide`) while what is below glides. DataBee does neither yet: menus, popovers, the
-palette and sheets fade or rise in, but close at once, and a collapsed section band or a tree node folds at
-once. When a change adds an exit or a height animation, it takes the helper from `@burrow/ui` (`usePresence`,
-`useGlide`, `useHeightGlide`, `useListGlide`); none is ported.
+animate height (`useHeightGlide`) while what is below glides. DataBee's own popover, the value counts, fades
+out over `--motion-base` (`ValueCountsPopover` through `lib/useLeaving.ts`, Burrow's `usePresence` keeping the
+last target): while it leaves it is `inert`, carries `data-leaving` and is no longer the top overlay, so Esc and
+the keys already belong to what is under it. Menus, sheets and the palette are Burrow's (`MenuHost`, `Modal`) and
+still close at once: Burrow has no exit for them yet (`docs/plan/review.md` U27), and DataBee doesn't fork them.
+A collapsed section band or a tree node folds at once. When a change adds an exit or a height animation, it
+takes the helper from `@burrow/ui` (`usePresence`, `useGlide`, `useHeightGlide`, `useListGlide`); none is ported.
 
 Burrow's `@burrow/ui` styles declare the same tokens in `@layer burrow`; DataBee's `motion.css` is unlayered,
 so its values win. They differ from Burrow's in three places: `--motion-highlight` is 1600ms (Burrow 1200ms,
