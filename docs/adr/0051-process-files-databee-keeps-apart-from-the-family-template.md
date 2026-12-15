@@ -5,6 +5,8 @@
 Accepted (2026-12-15). Proposed 2026-12-09 for the Burrow adoption (step 07). The owner set Burrow as the
 newer rule set: each entry whose difference follows from DataBee's job stays; the entries with no recorded
 reason took the template's version (`.gitignore`, the spelling in `clean-up-code`, `scripts/install.sh`).
+Changed (2026-12-15, Burrow 0.12.0): `clean-up-code` moved into the `burrow` plugin; DataBee uses
+`burrow:clean-up-code` and keeps no copy.
 
 ## Context
 
@@ -37,8 +39,6 @@ DataBee keeps these files apart from the template:
   full strings. Why: DataBee's data layer is a database client, not a store on temp folders.
 - **`.claude/agents/write-ts-unit-test.md`**: DataBee's fixtures (`fixtures.ts`, `connectedStore`, the area
   fixture files), the Stage API mock, database examples. Why: names DataBee's test helpers.
-- **`.claude/skills/clean-up-code/SKILL.md`**: the 400-line rule excludes inline `mod tests` blocks
-  explicitly. Why: Rust modules keep their tests inline.
 - **`scripts/stop-app.sh`**: matches the template, plus a `running` helper and a comment that `databee mcp` and
   other CLI processes keep running. Why: the MCP server is a long-lived CLI process.
 - **`scripts/release.sh`**: matches the template apart from the comment wording, which names

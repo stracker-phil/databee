@@ -4,7 +4,7 @@
   finished part as soon as it is green.
 - Never push. Only commit locally.
 - Unit tests and lint are green (through the `ci` agent) before every commit.
-- Run the `clean-up-code` skill on the uncommitted changes before every commit.
+- Run the `burrow:clean-up-code` skill on the uncommitted changes before every commit.
 - First line: concise, imperative, sentence case, max 60 chars, no prefix, no trailing period. Two related
   changes may share it, joined by a comma or a semicolon.
 - No body by default; add one only when the "why" isn't obvious.
