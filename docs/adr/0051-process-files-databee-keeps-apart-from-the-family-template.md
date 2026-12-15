@@ -2,8 +2,9 @@
 
 ## Status
 
-Proposed (2026-12-09). Lists the "Confirm" files of the Burrow adoption (step 07): the owner accepts or rejects
-each entry; a rejected entry becomes a step that takes the template's version.
+Accepted (2026-12-15). Proposed 2026-12-09 for the Burrow adoption (step 07). The owner set Burrow as the
+newer rule set: each entry whose difference follows from DataBee's job stays; the entries with no recorded
+reason took the template's version (`.gitignore`, the spelling in `clean-up-code`, `scripts/install.sh`).
 
 ## Context
 
@@ -20,8 +21,6 @@ DataBee keeps these files apart from the template:
   prerequisite, `bun run test:db` and the fixtures in Verify, what `bun run release` and `install.sh` do, and
   porting starters (Linux, Windows, presets). Why: DataBee's tests need database servers and its port notes
   name the Keychain, socket and presets.
-- **`.gitignore`**: the same entries; `docs/plan/` sits in a later block with another comment. No reason
-  recorded; candidate to take the template.
 - **`.claude/rules/demo-data.md`**: sites and orders instead of projects and tasks; the debug build starts with
   connections to the Docker fixtures (not a seed); the owner's databases are read-only and writes go to
   `wp_write` and `databee_test`; screenshots come from `scripts/dev/screenshot.sh`. Why: DataBee's demo data
@@ -38,11 +37,8 @@ DataBee keeps these files apart from the template:
   full strings. Why: DataBee's data layer is a database client, not a store on temp folders.
 - **`.claude/agents/write-ts-unit-test.md`**: DataBee's fixtures (`fixtures.ts`, `connectedStore`, the area
   fixture files), the Stage API mock, database examples. Why: names DataBee's test helpers.
-- **`.claude/skills/clean-up-code/SKILL.md`**: "dialogue" for "dialog", and the 400-line rule excludes inline
-  `mod tests` blocks explicitly. Why: Rust modules keep their tests inline; the spelling has no reason
-  recorded, candidate to take the template.
-- **`scripts/install.sh`**: the same steps, written with `$1` instead of `REPLACE_CLI` and one combined
-  "installed" message. No reason recorded; candidate to take the template.
+- **`.claude/skills/clean-up-code/SKILL.md`**: the 400-line rule excludes inline `mod tests` blocks
+  explicitly. Why: Rust modules keep their tests inline.
 - **`scripts/stop-app.sh`**: matches the template, plus a `running` helper and a comment that `databee mcp` and
   other CLI processes keep running. Why: the MCP server is a long-lived CLI process.
 - **`scripts/release.sh`**: matches the template apart from the comment wording, which names
@@ -68,9 +64,9 @@ DataBee keeps these files apart from the template:
   template's sections.
 
 - Rejected: taking every template file as is (DataBee's tests, fixtures and Stage would lose their
-  instructions); one ADR per file (sixteen records for small differences).
+  instructions); one ADR per file (fourteen records for small differences).
 
 ## Consequences
 
 - A Burrow upgrade compares these files with the template and keeps the entries listed here.
-- Entries marked "candidate to take the template" are taken once the owner says so.
+- `docs/testing.md` takes the template's Demo data and Signing sections when it next changes.

@@ -1,23 +1,26 @@
 #!/bin/zsh
-# Installs the release build as the one DataBee of this machine: ~/Applications/DataBee.app links to it and
-# the `databee` command links through that app. A running release app restarts on it, its window shown or hidden
-# as before; a debug app keeps running.
-# scripts/release.sh runs this before it commits and tags the version; debug builds are never installed
-# (scripts/dev/launch.sh runs them by path).
-# Usage: scripts/install.sh [--replace-cli]   (--replace-cli replaces a `databee` command that is not this link)
+# Installs the release build as the one DataBee of this machine: ~/Applications/DataBee.app links to
+# it and the `databee` command links through that app. A running release app restarts on it, its window
+# shown or hidden as before; a running debug app is left alone.
+# `bun run release` ends here; debug builds are never installed (scripts/dev/launch.sh runs them by path).
+# A ~/.local/bin/databee that isn't this script's link stays unless
+# `scripts/install.sh --replace-cli`.
 set -e
+REPLACE_CLI=
+[[ "$1" == --replace-cli ]] && REPLACE_CLI=1
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 APP="$ROOT/src-tauri/target/release/bundle/macos/DataBee.app"
-[[ -d "$APP" ]] || { echo "Not found: $APP (run 'bun run release patch')"; exit 1; }
+[[ -d "$APP" ]] || { echo "Not found: $APP (run 'bun run release')"; exit 1; }
 LINK="$HOME/Applications/DataBee.app"
+BIN="$LINK/Contents/MacOS/databee"
+CLI="$HOME/.local/bin/databee"
 
 source "$ROOT/scripts/app-pids.sh"
 running() { app_pids "$APP/Contents/MacOS/databee" >/dev/null; }
 # Re-signing a running app's files can get it killed, so it quits first; a hidden window stays hidden.
-WAS_RUNNING=
-OPEN_ARGS=()
 if running; then
   WAS_RUNNING=1
+  OPEN_ARGS=()
   "$APP/Contents/MacOS/databee" status --json 2>/dev/null | grep -q '"windowVisible": *false' \
     && OPEN_ARGS=(--args --hidden)
   "$ROOT/scripts/stop-app.sh" "$APP/Contents/MacOS/databee"
@@ -26,14 +29,12 @@ fi
 
 mkdir -p "$HOME/Applications" "$HOME/.local/bin"
 ln -sfn "$APP" "$LINK"
-CLI="$HOME/.local/bin/databee"
-TARGET="$LINK/Contents/MacOS/databee"
-if [[ ! -e "$CLI" && ! -L "$CLI" ]] || [[ "$(readlink "$CLI")" == "$TARGET" ]] || [[ "$1" == "--replace-cli" ]]; then
-  ln -sfn "$TARGET" "$CLI"
-  echo "Installed the release build as ~/Applications/DataBee.app and ~/.local/bin/databee"
+echo "Installed the release build as ~/Applications/DataBee.app"
+if [[ ! -e "$CLI" && ! -L "$CLI" ]] || [[ "$(readlink "$CLI")" == "$BIN" ]] || [[ -n "$REPLACE_CLI" ]]; then
+  ln -sfn "$BIN" "$CLI"
+  echo "Linked ~/.local/bin/databee"
 else
-  echo "Installed the release build as ~/Applications/DataBee.app"
-  echo "Left ~/.local/bin/databee alone: it is not this script's link (run with --replace-cli to replace it)"
+  echo "Left ~/.local/bin/databee alone (not this script's link); replace it with: scripts/install.sh --replace-cli"
 fi
 
 [[ -n "$WAS_RUNNING" ]] || exit 0

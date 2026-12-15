@@ -8,11 +8,11 @@ dist-ssr/
 src-tauri/gen/schemas/
 .project-launcher.json
 
+# The step plan is a working document, not part of the repo
+docs/plan/
+
 # Track project Claude tooling (overrides global ignore), but not local settings
 !.claude/
 .claude/settings.local.json
-
-# Step plans, agent worktrees and scheduler state stay local
-docs/plan/
 .claude/worktrees/
 .claude/scheduled_tasks.lock

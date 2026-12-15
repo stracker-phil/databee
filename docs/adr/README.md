@@ -63,7 +63,7 @@ Daybook, TimeTracker, Launcher) names the app and its record. The numbers in thi
 | [0048](0048-only-the-app-bundle.md) | Only the app bundle is built | Accepted (2026-11-12) |
 | [0049](0049-outside-callers-never-write-on-their-own.md) | Outside callers never write on their own | Accepted (2026-11-27) |
 | [0050](0050-the-cli-runs-read-only-sql-on-its-own.md) | The CLI runs read-only SQL in its own process | Accepted (2026-12-04) |
-| [0051](0051-process-files-databee-keeps-apart-from-the-family-template.md) | Process files DataBee keeps apart from the family template | Proposed (2026-12-09) |
+| [0051](0051-process-files-databee-keeps-apart-from-the-family-template.md) | Process files DataBee keeps apart from the family template | Accepted (2026-12-15) |
 | [0052](0052-the-shortcuts-page-filters-removes-and-refuses.md) | The Shortcuts page filters, removes and refuses | Accepted (2026-12-09) |
 | [0053](0053-databee-imports-burrow-ui-directly.md) | DataBee imports `@burrow/ui` directly | Accepted (2026-12-09) |
 | [0054](0054-appearance-keeps-a-scheme-pop-up-and-no-system-accent.md) | Appearance keeps a scheme pop-up and no System accent | Accepted (2026-12-09) |

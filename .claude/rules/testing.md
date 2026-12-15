@@ -3,13 +3,15 @@
 - Every feature or change ships with unit tests for its observable behavior. Tests run green before every
   commit.
 - Tests pin behavior, not internals. Test through public interfaces: Tauri command results, CLI parsing
-  results, stored files, rendered UI (Testing Library queries by role/text).
+  results, stored rows and files, rendered UI (Testing Library queries by role/text).
 - Never test internals, private helpers, or irrelevant side effects (log output, call counts). No log
   assertions.
 - Rust: `#[cfg(test)] mod tests` next to the code; tests that need a database server are `#[ignore]`
   integration tests against the Docker fixtures (`dev/`), in `src-tauri/tests/` or in the module
   (its `server_tests.rs` or inline tests). Tests never touch the real config dir or the owner's databases;
   files go to a temp folder (`tempfile`), writes to the fixtures (`wp_write`, `databee_test`).
+- A fix for a race, a lock order or a permission gets a test where a seam exists (a file's mode, a second
+  writer, a late answer); where none exists, the report says the fix is untested.
 - UI: `*.test.tsx` next to the component; mock the `src/api` module with `createApiMock()` (`src/test/apiMock.ts`),
   never components or the store.
 - Test data is made up ([demo-data.md](demo-data.md)).

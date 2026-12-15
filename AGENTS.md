@@ -32,7 +32,7 @@ cd databee
 bun install
 bun run build:app        # debug bundle: src-tauri/target/debug/bundle/macos/DataBee (Debug).app
 scripts/create-signing-cert.sh   # once per Mac without an Apple Development certificate (ADR 0029)
-bun run release patch    # next version (major|minor|patch|X.Y.Z, ADR 0038 and 0039); release bundle, installed for the user (below)
+bun run release patch    # next version (major|minor|patch|X.Y.Z, ADR 0039); release bundle, installed for the user (below)
 ```
 
 The first Rust build takes several minutes. `bun run release` needs a clean working tree and runs `scripts/install.sh`

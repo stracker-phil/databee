@@ -17,8 +17,8 @@ attached.
   transparent window (`macos-private-api`), the database client, the Keychain and the MCP server need none.
 - The CSP adds `script-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`
   to `default-src 'self'`.
-- A navigation guard plugin (`window/navigation.rs`, `on_navigation`) keeps the webview on the app's own
-  pages (`tauri://localhost`, `tauri.localhost`, in debug builds the Vite dev server); web links open in the
+- A navigation guard plugin (Burrow's `burrow_tauri::navigation::guard`, registered in `lib.rs`) keeps the
+  webview on the app's own pages (`tauri://localhost`, `tauri.localhost`, in debug builds the Vite dev server); web links open in the
   browser (`commands::open_url`).
 
 Rejected: `style-src-elem 'self'`. CodeMirror (`style-mod`) and `TableFocus` insert `<style>` elements at
