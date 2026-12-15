@@ -60,7 +60,7 @@ export function createApiMock() {
     openLogFolder: async () => undefined,
     appStatus: async () => ({
       groups: [
-        { title: "Build", rows: [{ label: "Version", value: "1.2.0", tone: "info" }, { label: "Kind", value: "Debug", tone: "info" }] },
+        { title: "Build", rows: [{ label: "Version", value: "1.2.0", tone: "info", anchor: "status-version" }, { label: "Kind", value: "Debug", tone: "info", anchor: "status-kind" }] },
         { title: "Open connections", rows: [] },
       ],
       version: "1.2.0",

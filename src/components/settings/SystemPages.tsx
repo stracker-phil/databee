@@ -1,7 +1,7 @@
 /** Settings → Status (the build, the log level in effect, the open connections) and About (version, folders, license). */
-import { AboutPage as BurrowAboutPage, DataFolderRow, DiagnosticsGroups, Group, LogFolderRow, Row, type DiagnosticGroup, type SettingsRow, PopUpButton } from "@burrow/ui";
+import { AboutPage as BurrowAboutPage, DataFolderRow, DiagnosticsGroups, Group, LogFolderRow, Row, type DiagnosticGroup, type SettingsRow, type StatusGroup, PopUpButton } from "@burrow/ui";
 import { useId } from "react";
-import { api, LOG_LEVELS, type AppStatus, type LogLevel, type StatusGroup } from "../../api";
+import { api, LOG_LEVELS, type AppStatus, type LogLevel } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
 import { capitalize, useSettingsForm, type SettingsForm } from "./form";
 
@@ -28,25 +28,38 @@ function useStatus() {
   return useApiResult("app-status", api.appStatus);
 }
 
-/** Rust's group and row titles, mapped to the anchors the Settings search reveals. */
-const STATUS_ANCHORS: Record<string, string> = {
+/** Rust's group titles, mapped to the anchors the Settings search reveals; Rust anchors the rows itself. */
+const GROUP_ANCHORS: Record<string, string> = {
   Build: "status-build",
-  Version: "status-version",
-  Kind: "status-kind",
   "Open connections": "status-connections",
 };
 
 /** Until the status loads: Rust's groups without values, so nothing moves when they arrive. */
 const LOADING_GROUPS: StatusGroup[] = [
-  { title: "Build", rows: [{ label: "Version", value: "", tone: "info" }, { label: "Kind", value: "", tone: "info" }] },
+  {
+    title: "Build",
+    rows: [
+      { label: "Version", value: "", tone: "info", anchor: "status-version" },
+      { label: "Kind", value: "", tone: "info", anchor: "status-kind" },
+    ],
+  },
   { title: "Open connections", rows: [] },
 ];
 
-const diagnosticGroup = (group: StatusGroup): DiagnosticGroup => ({
-  title: group.title,
-  anchor: STATUS_ANCHORS[group.title],
-  rows: group.rows.map((row) => ({ ...row, anchor: STATUS_ANCHORS[row.label] })),
-});
+/** The connections group says so when none is open, and refreshes their health. */
+const diagnosticGroup = (group: StatusGroup, reload: () => void): DiagnosticGroup =>
+  group.title === "Open connections"
+    ? {
+        ...group,
+        anchor: GROUP_ANCHORS[group.title],
+        empty: "No open connections.",
+        action: (
+          <Row label="Health" description="Reads their health again.">
+            <button type="button" className="btn" onClick={reload}>Refresh</button>
+          </Row>
+        ),
+      }
+    : { ...group, anchor: GROUP_ANCHORS[group.title] };
 
 function LogLevelRow({ s, set, status }: Pick<SettingsForm, "s" | "set"> & { status: AppStatus | null }) {
   const id = useId();
@@ -65,15 +78,6 @@ function LogLevelRow({ s, set, status }: Pick<SettingsForm, "s" | "set"> & { sta
   );
 }
 
-/** A group Rust sends without rows (no open connection) says so instead of showing an empty card. */
-function EmptyGroup({ group }: { group: StatusGroup }) {
-  return (
-    <Group title={group.title} anchor={STATUS_ANCHORS[group.title]} list>
-      <Row label={`No ${group.title.toLowerCase()}.`} />
-    </Group>
-  );
-}
-
 export function StatusPage() {
   const { s, set } = useSettingsForm();
   const { data: status, reload } = useStatus();
@@ -83,14 +87,7 @@ export function StatusPage() {
       <Group title="Log" anchor="status-log">
         <LogLevelRow s={s} set={set} status={status} />
       </Group>
-      {groups.map((group) =>
-        group.rows.length === 0 ? <EmptyGroup key={group.title} group={group} /> : <DiagnosticsGroups key={group.title} groups={[diagnosticGroup(group)]} />,
-      )}
-      <Group>
-        <Row label="Open connections" description="Reads their health again.">
-          <button type="button" className="btn" onClick={reload}>Refresh</button>
-        </Row>
-      </Group>
+      <DiagnosticsGroups groups={groups.map((group) => diagnosticGroup(group, reload))} />
     </>
   );
 }
@@ -100,7 +97,7 @@ export function AboutPage() {
   return (
     <BurrowAboutPage name="DataBee" version={status?.version ?? ""}>
       <DataFolderRow anchor="about-data-folder" description={status?.dataFolder} onShow={() => void api.runCommand("help.showDataFolder")} />
-      <LogFolderRow anchor="about-log-folder" appName="DataBee" onOpen={() => void api.runCommand("help.openLogFolder")} />
+      <LogFolderRow anchor="about-log-folder" appName="DataBee" description={status?.logFolder} onOpen={() => void api.runCommand("help.openLogFolder")} />
       <Row label="License" anchor="about-license">
         <span className="settings-value">MIT</span>
       </Row>

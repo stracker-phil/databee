@@ -3,9 +3,10 @@
 
 use std::path::Path;
 
-use burrow_core::paths::tilde;
+use burrow_core::paths::{tilde, tilde_in};
 use burrow_core::status::{StatusGroup, StatusRow, StatusTone};
 use serde::Serialize;
+use ts_rs::TS;
 use tauri::{AppHandle, Manager, State};
 
 use crate::error::{AppError, AppResult};
@@ -14,9 +15,9 @@ use crate::session::Session;
 use crate::state::AppState;
 use crate::store::settings::LogLevel;
 
-/// What `app_status` sends; the page's twin is `AppStatus` in `src/api/types.ts`, since ts-rs can't export
-/// Burrow's `StatusGroup`.
-#[derive(Serialize, Debug, Clone, PartialEq)]
+/// What `app_status` sends.
+#[derive(Serialize, Debug, Clone, PartialEq, TS)]
+#[ts(export, export_to = "src/api/types.gen.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct AppStatus {
     /// Settings → Status: the build and the open connections.
@@ -36,17 +37,19 @@ fn build_group() -> StatusGroup {
             .describing("The separate debug app, on demo data.")
     } else {
         StatusRow::new("Kind", "Release", StatusTone::Info)
-    };
+    }
+    .anchored("status-kind");
     StatusGroup::new(
         "Build",
         vec![
-            StatusRow::new("Version", env!("CARGO_PKG_VERSION"), StatusTone::Info),
+            StatusRow::new("Version", env!("CARGO_PKG_VERSION"), StatusTone::Info)
+                .anchored("status-version"),
             kind,
         ],
     )
 }
 
-fn connection_row(session: &Session) -> StatusRow {
+fn connection_row(session: &Session, home: Option<&Path>) -> StatusRow {
     let info = session.info();
     let label = match &info.database {
         Some(database) => format!("{} · {database}", info.slug),
@@ -54,14 +57,15 @@ fn connection_row(session: &Session) -> StatusRow {
     };
     let (value, tone) = match session.health.get() {
         Health::Ok => ("Connected".to_string(), StatusTone::Ok),
-        Health::Down { error, .. } => (format!("Down: {error}"), StatusTone::Error),
+        // A socket path in the server's message shows from `~`.
+        Health::Down { error, .. } => (tilde_in(&format!("Down: {error}"), home), StatusTone::Error),
         Health::Reconnecting { .. } => ("Reconnecting…".to_string(), StatusTone::Warning),
     };
     StatusRow::new(label, value, tone)
         .describing(format!("{} · {}", info.account, info.server_version))
 }
 
-fn connections_group(state: &AppState) -> StatusGroup {
+fn connections_group(state: &AppState, home: Option<&Path>) -> StatusGroup {
     let mut sessions = state.sessions.all();
     sessions.sort_by_key(|session| {
         let info = session.info();
@@ -71,14 +75,14 @@ fn connections_group(state: &AppState) -> StatusGroup {
         "Open connections",
         sessions
             .iter()
-            .map(|session| connection_row(session))
+            .map(|session| connection_row(session, home))
             .collect(),
     )
 }
 
 fn status(state: &AppState, log_folder: &Path, home: Option<&Path>) -> AppStatus {
     AppStatus {
-        groups: vec![build_group(), connections_group(state)],
+        groups: vec![build_group(), connections_group(state, home)],
         version: env!("CARGO_PKG_VERSION").into(),
         data_folder: tilde(&state.config_dir, home),
         log_folder: tilde(log_folder, home),
@@ -130,9 +134,11 @@ mod tests {
                     StatusGroup::new(
                         "Build",
                         vec![
-                            StatusRow::new("Version", env!("CARGO_PKG_VERSION"), StatusTone::Info),
+                            StatusRow::new("Version", env!("CARGO_PKG_VERSION"), StatusTone::Info)
+                                .anchored("status-version"),
                             StatusRow::new("Kind", "Debug", StatusTone::Info)
-                                .describing("The separate debug app, on demo data."),
+                                .describing("The separate debug app, on demo data.")
+                                .anchored("status-kind"),
                         ]
                     ),
                     StatusGroup::new("Open connections", vec![]),
@@ -180,6 +186,29 @@ mod tests {
 
         assert_eq!(report.log_level, LogLevel::Trace);
         assert!(report.log_level_from_cli);
+    }
+
+    #[tokio::test]
+    async fn a_down_connection_shows_its_error_with_the_home_folder_as_tilde() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        let db = Arc::new(crate::db::FakeDatabase::new());
+        db.set_unreachable(Some(crate::error::AppError::Connection(format!(
+            "no socket at {}/mysql.sock",
+            home.display()
+        ))));
+        let session = Session::new(
+            "a".into(),
+            crate::session::testing::local_spec(),
+            "local".into(),
+            Box::new(db.clone()),
+        );
+        crate::health::check(db.as_ref(), &session.health).await;
+
+        let row = connection_row(&session, Some(home));
+
+        assert_eq!(row.value, "Down: Could not connect: no socket at ~/mysql.sock");
+        assert_eq!(row.tone, StatusTone::Error);
     }
 
     #[test]

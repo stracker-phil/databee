@@ -1,11 +1,11 @@
-import { Toasts } from "@burrow/ui";
+import { Toasts, type StatusRow } from "@burrow/ui";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
-import { api, LOG_LEVELS, type AppStatus, type StatusRow } from "../../api";
+import { api, LOG_LEVELS, type AppStatus } from "../../api";
 import { resetStore } from "../../state/store";
 import { renderWithHosts as render } from "../../test/render";
 import { settings } from "../../test/settings";
@@ -15,8 +15,10 @@ import { SettingsWindow } from "./SettingsWindow";
 const mocked = vi.mocked(api, true);
 
 const buildRows = (kind: "Debug" | "Release"): StatusRow[] => [
-  { label: "Version", value: "1.2.0", tone: "info" },
-  kind === "Debug" ? { label: "Kind", value: "Debug", tone: "info", description: "The separate debug app, on demo data." } : { label: "Kind", value: "Release", tone: "info" },
+  { label: "Version", value: "1.2.0", tone: "info", anchor: "status-version" },
+  kind === "Debug"
+    ? { label: "Kind", value: "Debug", tone: "info", anchor: "status-kind", description: "The separate debug app, on demo data." }
+    : { label: "Kind", value: "Release", tone: "info", anchor: "status-kind" },
 ];
 
 const status = ({ kind = "Debug", connections = [], ...patch }: Partial<AppStatus> & { kind?: "Debug" | "Release"; connections?: StatusRow[] } = {}): AppStatus => ({
@@ -37,6 +39,7 @@ const connection = (patch: Partial<StatusRow> = {}): StatusRow => ({
   description: "root@db.example.com · 11.4.2-MariaDB",
   value: "Connected",
   tone: "ok",
+  anchor: "status-connections",
   ...patch,
 });
 
@@ -123,7 +126,9 @@ describe("Status page", () => {
       renderPage("status");
       await screen.findByText("No open connections.");
       mocked.appStatus.mockResolvedValue(status({ connections: [connection()] }));
-      await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
+      const group = within(screen.getByRole("region", { name: "Open connections" }));
+      expect(group.getByText("Reads their health again.")).toBeInTheDocument();
+      await userEvent.click(group.getByRole("button", { name: "Refresh" }));
       expect(await screen.findByText("Connected")).toBeInTheDocument();
       expect(screen.queryByText("No open connections.")).not.toBeInTheDocument();
     });
@@ -194,11 +199,10 @@ describe("About page", () => {
     expect(screen.getByText("MIT")).toBeInTheDocument();
   });
 
-  it("offers the log folder without showing its path", async () => {
+  it("shows the log folder's path", async () => {
     renderPage("about");
-    await screen.findByText("1.2.0");
+    expect(await screen.findByText("~/Library/Logs/com.example.databee")).toBeInTheDocument();
     expect(screen.getByText("Logs")).toBeInTheDocument();
-    expect(screen.queryByText("~/Library/Logs/com.example.databee")).not.toBeInTheDocument();
   });
 
   it.each([

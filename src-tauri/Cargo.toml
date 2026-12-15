@@ -40,7 +40,7 @@ getrandom = "0.4.3"
 regex = "1.13.1"
 tauri-plugin-dialog = "2.8.3"
 tauri-plugin-deep-link = "2.6.1"
-burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "v0.12.0" }
+burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "v0.12.0", features = ["ts"] }
 burrow-tauri = { git = "https://github.com/stracker-phil/burrow", tag = "v0.12.0" }
 rmcp = { version = "3.5.0", features = ["server", "transport-io", "macros", "schemars"] }
 

@@ -33,7 +33,7 @@ every caller uses it:
 | `components/useStoredPaneSize.ts` | `usePaneSize` | the size stored per connection in the UI state |
 | `components/settings/SettingsWindow.tsx` | `SettingsWindow` | the registered pages, reveal per request, waits for loaded settings |
 | `components/settings/ShortcutsPage.tsx` | `ShortcutsPage` | the catalog's commands, the store's keybindings, Rust's refusal ([0052](0052-the-shortcuts-page-filters-removes-and-refuses.md)) |
-| `components/settings/SystemPages.tsx` | `DiagnosticsGroups`, `AboutPage`, `DataFolderRow`, `LogFolderRow` | Rust's status, search anchors, an empty group's text (gap U21) |
+| `components/settings/SystemPages.tsx` | `DiagnosticsGroups`, `AboutPage`, `DataFolderRow`, `LogFolderRow` | Rust's status, the group anchors, the connections group's empty text and Refresh |
 | `lib/theme.ts` | `applyAppearance`, `applyTextSize`, `resolveScheme` | the free UI and data sizes, the open database's accent |
 
 DataBee keeps its own component where Burrow's cannot do the job yet, each with its gap in the adoption review:

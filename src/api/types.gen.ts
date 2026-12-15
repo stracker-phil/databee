@@ -122,6 +122,23 @@ field?: AppErrorField, };
 export type AppErrorField = { path: string, message: string, };
 
 /**
+ * What `app_status` sends.
+ */
+export type AppStatus = { 
+/**
+ * Settings → Status: the build and the open connections.
+ */
+groups: Array<import("@burrow/ui").StatusGroup>, version: string, 
+/**
+ * With the home folder as `~`.
+ */
+dataFolder: string, logFolder: string, logLevel: LogLevel, 
+/**
+ * The level comes from `--log-level` for this run, not from Settings.
+ */
+logLevelFromCli: boolean, };
+
+/**
  * What the page learns about an applied batch.
  */
 export type AppliedBatch = { batchId: number, affected: number, canUndo: boolean, };
