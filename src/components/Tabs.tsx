@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef } from "react";
 import { Plus, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
-import { useBindingLabel } from "@burrow/ui";
+import { useBindingLabel, revealIn } from "@burrow/ui";
 import { useStore, type Tab } from "../state/store";
 import { isPreviewTab } from "../state/slices/tabs";
 import { tabView } from "./tabViews";
@@ -52,18 +52,6 @@ function focusTab(container: HTMLElement, index: number) {
   container.querySelectorAll<HTMLElement>('[role="tab"]')[index]?.focus();
 }
 
-/**
- * Scrolls only the bar itself, by as little as shows the whole tab; `scrollIntoView` would scroll its ancestors too.
- * A clicked tab stays under the pointer. Instant: WebKit drops a smooth scroll while the window is in the background.
- */
-function revealTab(bar: HTMLElement, tab: HTMLElement) {
-  if (tab.matches(":hover")) return;
-  const box = bar.getBoundingClientRect();
-  const { left, right } = tab.getBoundingClientRect();
-  const overflow = left < box.left ? left - box.left : right > box.right ? Math.min(right - box.right, left - box.left) : 0;
-  if (overflow) bar.scrollLeft += overflow;
-}
-
 export function TabBar() {
   const sessionId = useStore((s) => s.activeSessionId);
   const tabs = useStore(useShallow((s) => s.tabs.filter((t) => t.sessionId === s.activeSessionId)));
@@ -71,7 +59,7 @@ export function TabBar() {
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const tab = bar.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-    if (bar.current && tab) revealTab(bar.current, tab);
+    if (bar.current && tab && !tab.matches(":hover")) revealIn(bar.current, tab);
   }, [activeTabId, sessionId]);
   if (!sessionId) return null;
 

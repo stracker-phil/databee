@@ -9,8 +9,10 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::json_file::{JsonFile, file_name};
-use super::json_store::JsonStore;
+use burrow_core::json_file::JsonFile;
+use burrow_core::json_store::JsonStore;
+
+use super::file_name;
 use crate::address::Address;
 use crate::document::diff::FlatDocument;
 use crate::error::{AppError, AppResult};
@@ -105,7 +107,7 @@ impl SnapshotStore {
             values: count_values(&document),
         };
         let path = self.cells_path(&info.id)?;
-        blocking(move || JsonFile::new(path).save(&document)).await?;
+        blocking(move || JsonFile::new(path).save(&document).map_err(AppError::from)).await?;
         let entry = info.clone();
         let indexed = self
             .index
@@ -119,7 +121,7 @@ impl SnapshotStore {
             Ok(evicted) => self.remove_files(evicted).await,
             Err(e) => {
                 self.remove_files(vec![info.id]).await;
-                return Err(e);
+                return Err(e.into());
             }
         }
         Ok(info)
@@ -182,6 +184,7 @@ impl SnapshotStore {
                 }
             })
             .await
+            .map_err(AppError::from)
     }
 
     /// Ids name files, so only uuid characters are accepted.

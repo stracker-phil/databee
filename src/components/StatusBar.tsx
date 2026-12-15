@@ -1,7 +1,7 @@
+import { copyWithToast } from "@burrow/ui";
 import { useEffect } from "react";
 import { PanelLeft } from "lucide-react";
 import { formatAddress } from "../lib/address";
-import { copyText } from "../lib/clipboard";
 import { provenanceText } from "../lib/provenance";
 import { projectKey } from "../state/slices/project";
 import { selectActiveLive, selectActivePending, selectActiveSession, selectActiveTab, selectFocusedValue, selectSidebarHidden, useStore, type Tab } from "../state/store";
@@ -13,7 +13,7 @@ function AddressText({ tab }: { tab: Tab }) {
   const text = formatAddress(tab.address);
   return (
     <>
-      <button data-stage="statusbar:address" className="status-text address mono" data-tooltip="Copy address" onClick={() => void copyText(text, "address")}>
+      <button data-stage="statusbar:address" className="status-text address mono" data-tooltip="Copy address" onClick={() => void copyWithToast(text, "Copied address")}>
         {text}
       </button>
       {tabView(tab).addressHint?.(tab)}

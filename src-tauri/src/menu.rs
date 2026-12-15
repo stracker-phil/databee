@@ -164,12 +164,7 @@ fn menus() -> Vec<MenuSpec> {
 }
 
 fn plan(overrides: &KeyOverrides, keys_paused: bool) -> Plan {
-    plan_with(
-        &menus(),
-        &Catalog,
-        overrides,
-        PlanOptions { keys_paused },
-    )
+    plan_with(&menus(), &Catalog, overrides, PlanOptions { keys_paused })
 }
 
 fn show(app: &AppHandle, bar: &MenuBar) {

@@ -5,9 +5,9 @@ use burrow_core::lenient::lenient;
 use serde::{Deserialize, Deserializer, Serialize};
 use ts_rs::TS;
 
-use super::json_store::JsonStore;
 use crate::db::CellLimit;
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
+use burrow_core::json_store::JsonStore;
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default, TS)]
 #[ts(export, export_to = "src/api/types.gen.ts")]
@@ -254,15 +254,15 @@ pub struct SettingsStore {
 }
 
 impl SettingsStore {
+    #[cfg(test)]
     pub fn open(dir: &Path) -> Self {
-        Self {
-            store: JsonStore::open_with(dir.join(FILE_NAME), Settings::sanitized),
-        }
+        Self::open_reported(dir).0
     }
 
-    /// The backup's file name once, if `settings.json` could not be read and was moved aside.
-    pub fn take_moved_aside(&self) -> Option<String> {
-        self.store.take_moved_aside()
+    /// `open`, with the backup's file name if `settings.json` could not be read and was moved aside.
+    pub fn open_reported(dir: &Path) -> (Self, Option<String>) {
+        let (store, loaded) = JsonStore::open_reported(dir.join(FILE_NAME), Settings::sanitized);
+        (Self { store }, super::moved_aside(loaded))
     }
 
     pub fn get(&self) -> Settings {
@@ -287,6 +287,7 @@ impl SettingsStore {
                 (previous, current.clone())
             })
             .await
+            .map_err(AppError::from)
     }
 }
 

@@ -5,8 +5,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::error::AppResult;
-use crate::store::json_store::JsonStore;
+use crate::error::{AppError, AppResult};
+use burrow_core::json_store::JsonStore;
 
 /// One fixed port per presentable app: 27180–27183 belong to other apps; Stage itself listens on 27190.
 /// The debug build takes the next port, so both builds can run side by side.
@@ -87,7 +87,12 @@ impl StageStore {
             None
         };
         let initial = legacy.unwrap_or_else(|| store.get());
-        if migrate && let Err(e) = store.update(initial) {
+        // Saved even when unchanged, so the first launch writes the generated token.
+        if migrate
+            && let Err(e) = store
+                .update(initial)
+                .and_then(|_| Ok(store.store.save()?))
+        {
             log::warn!("Cannot save the Stage settings: {e}");
         }
         store
@@ -99,18 +104,20 @@ impl StageStore {
 
     /// Returns `(previous, saved)`, both read under the same lock.
     pub fn update(&self, next: StageSettings) -> AppResult<(StageSettings, StageSettings)> {
-        self.store.update(|current| {
+        Ok(self.store.update(|current| {
             let previous = std::mem::replace(current, next.sanitized());
             (previous, current.clone())
-        })
+        })?)
     }
 
     /// Replaces the token in one update, so a concurrent settings save cannot undo it.
     pub fn rotate_token(&self) -> AppResult<StageSettings> {
-        self.store.update(|current| {
-            current.token = new_token();
-            current.clone()
-        })
+        self.store
+            .update(|current| {
+                current.token = new_token();
+                current.clone()
+            })
+            .map_err(AppError::from)
     }
 }
 

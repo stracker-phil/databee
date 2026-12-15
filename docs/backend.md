@@ -71,8 +71,8 @@ layer and the Stage hook each have their own page.
      (`window::apply_window_theme`) and log level.
    - In debug builds `dev::apply_window_frame` applies `DATABEE_WINDOW_FRAME` (`dev.rs`, over
      `burrow_tauri::dev::{window_frame, place}` with the prefix `DATABEE`; see [testing](testing.md#driving-the-app)).
-   - Without `--hidden` it shows the main window (`window::show_main`; with `DATABEE_BACKGROUND=1` it shows
-     it without focus).
+   - Without `--hidden` it shows the main window (`window::show_main` over Burrow's `MainWindow`; with `DATABEE_BACKGROUND=1`
+     it shows it without focus).
    - `start_ipc` serves the IPC socket in a task; every message goes to `launch::on_ipc_message`. `start_app`
      binds it (`ipc::bind`, which needs the `InstanceLock`) before the app is built, so a client connecting
      meanwhile waits instead of finding no instance. A bind error is logged here and the app runs without
@@ -458,29 +458,24 @@ socket `<file stem>-<database>`), `unique(base, taken)` (`-2`, `-3`, …) and `v
 
 Everything lives in the config dir, `~/Library/Application Support/com.philippstracker.databee/` (debug builds:
 `com.philippstracker.databee.debug/`, which starts with the demo connections, `seed_demo`). Most JSON
-stores wrap a `JsonStore<T>` (`store/json_store.rs`; DataBee keeps its own `JsonStore` and `JsonFile` instead of
-`burrow_core::json_store` / `json_file`, because Burrow's `JsonFile` doesn't report the backup's name, which
-`take_lost_files` needs): the parsed value behind an `RwLock`, with `read(|t| ..)`
-and `update_async(|t| ..) -> AppResult<R>`. `update_async` runs on a blocking thread (`spawn_blocking`), so
-async commands never wait on the disk: under a write gate it applies the closure to a clone, saves the clone
-and only then swaps it in, so a failed save leaves memory unchanged instead of showing a change that vanishes
-on restart. Readers take the lock only for the clone and the swap, never during the save. The synchronous
-`update` does the same on the calling thread, for startup code and work already on a blocking thread (Stage
-settings, which its async commands run in `spawn_blocking`; the favorites migration). Store methods that write are `async` and the commands calling them are async commands.
-`JsonStore::open_with` normalizes the loaded value (settings use it for `Settings::sanitized`). The file
-itself is `JsonFile` (`store/json_file.rs`), which:
+stores wrap Burrow's `burrow_core::json_store::JsonStore<T>` over its `JsonFile`, their `SaveError` mapped into
+`AppError`: the parsed value behind an `RwLock`, with `read(|t| ..)` and `update_async(|t| ..)`.
+`update_async` runs on the blocking pool, so async commands never wait on the disk: under a write gate it
+applies the closure to a clone, saves the clone and only then swaps it in, so a failed save leaves memory
+unchanged. The synchronous `update` does the same on the calling thread, for startup code and work already on
+a blocking thread (Stage settings; the favorites migration). Store methods that write are `async` and the
+commands calling them are async commands. `JsonStore::open_with` normalizes the loaded value (settings use it
+for `Settings::sanitized`). `JsonFile`:
 
-- writes pretty-printed JSON through `burrow_core::fs::write_atomic` (a new temp file with a random name
-  beside the target, `create_new`, mode 0600, synced, renamed over the target, then the folder synced; on error
-  the temp file is removed). The parent dir is created 0700 with `burrow_core::fs::create_private_dir`;
+- writes pretty-printed JSON atomically (random temp name, `create_new`, 0600, synced, renamed; the folder
+  created 0700);
 - loads defaults when a file is missing;
-- moves any other file it cannot read or parse (permission denied, invalid UTF-8, invalid JSON) aside to
-  `<name>.<UTC yyyymmddTHHMMSS>.corrupt` (with a `-<n>` counter when taken, so earlier backups survive) and
-  logs a warning, so a bad edit never blocks startup; the backup's name is kept for `take_moved_aside`
-  (`JsonStore::take_moved_aside`), which the recents store reports to the page. If that rename fails it logs an error and marks
-  the file poisoned: `save` then refuses with `AppError::Io` instead of overwriting the user's file.
-- opened with `JsonFile::read_only` (`JsonStore::open_read_only`, used by `databee mcp`), never moves a file
-  aside and refuses every `save`.
+- moves any other file it cannot read or parse aside to `<name>.<UTC yyyymmddTHHMMSS>.corrupt` and logs a
+  warning, so a bad edit never blocks startup. The connections, projects and settings stores open with
+  `open_reported`, which names the backup (`store::moved_aside`); `AppState` keeps it for `take_lost_files`.
+  If that rename fails the file is poisoned: `save` refuses instead of overwriting the user's file;
+- opened read-only (`JsonStore::open_read_only`, used by `databee mcp` and the CLI reader), never moves a
+  file aside and refuses every `save`.
 
 | File | Contents |
 |---|---|
@@ -508,7 +503,7 @@ queries.
 Logs go to Tauri's `app_log_dir`, which is `~/Library/Logs/com.philippstracker.databee/` (debug builds:
 `com.philippstracker.databee.debug/`, since the log dir follows the bundle id). `burrow_tauri::log::private_log_dir`,
 the first plugin in `start_app`, makes it 0700 before the log plugin opens its file. Lines at Info and above name
-a file by its name (`store::json_file::file_name`), never its folder, and an error by its kind and position;
+a file by its name (`store::file_name`), never its folder, and an error by its kind and position;
 no connection slug, account, setting value or serde text. Details such as identities and table names stay at
 Debug and Trace.
 

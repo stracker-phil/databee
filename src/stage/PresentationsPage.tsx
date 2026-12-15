@@ -1,8 +1,7 @@
-import { Group, NumberField, Row, Switch, useDocumentVisible } from "@burrow/ui";
+import { Group, NumberField, Row, Switch, useDocumentVisible, copyWithToast } from "@burrow/ui";
 import { useEffect, useState } from "react";
 import { Copy, RefreshCw } from "lucide-react";
 import { toAppError } from "../api";
-import { copyText } from "../lib/clipboard";
 import { relativeTime } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";
 import { fail, useStore } from "../state/store";
@@ -72,7 +71,7 @@ export function PresentationsPage() {
         <button type="button" className="btn mono" data-tooltip={revealed ? "Hide" : "Show the token"} onClick={() => setRevealed((r) => !r)}>
           {revealed ? s.token : "••••••••••••"}
         </button>
-        <button type="button" className="icon-btn" aria-label="Copy token" data-tooltip="Copy token" onClick={() => void copyText(s.token, "token")}>
+        <button type="button" className="icon-btn" aria-label="Copy token" data-tooltip="Copy token" onClick={() => void copyWithToast(s.token, "Copied token")}>
           <Copy size="1rem" />
         </button>
         <button type="button" className="btn" onClick={() => void newToken()}>
@@ -81,7 +80,7 @@ export function PresentationsPage() {
       </Row>
       {status && (
         <Row label="Register with Stage" anchor="presentations-register" description={<code className="mono small selectable">{status.registerCommand}</code>}>
-          <button type="button" className="btn" onClick={() => void copyText(status.registerCommand, "the register command")}>
+          <button type="button" className="btn" onClick={() => void copyWithToast(status.registerCommand, "Copied the register command")}>
             <Copy size="1rem" /> Copy
           </button>
         </Row>

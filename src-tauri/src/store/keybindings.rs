@@ -2,14 +2,13 @@
 //! The webview resolves most shortcuts; the native menu reads the same overrides for its accelerators so the
 //! two never disagree.
 
-use burrow_core::json_file::Loaded;
 use burrow_core::keybindings::{self, KeyDefaults, KeyEdit};
 use std::path::Path;
 use std::sync::LazyLock;
 
 use crate::bus;
 use crate::error::AppResult;
-use crate::store::json_file::file_name;
+use crate::store::moved_aside;
 
 pub use burrow_core::keybindings::KeyOverrides as Keybindings;
 
@@ -36,11 +35,7 @@ impl KeybindingsStore {
     pub fn open(dir: &Path) -> (Self, Option<String>) {
         let (store, loaded) =
             keybindings::KeybindingsStore::open_reported(dir.join("keybindings.json"), &[], known);
-        let backup = match loaded {
-            Loaded::MovedAside { to } => Some(file_name(&to).into_owned()),
-            _ => None,
-        };
-        (Self { store }, backup)
+        (Self { store }, moved_aside(loaded))
     }
 
     pub fn get(&self) -> Keybindings {

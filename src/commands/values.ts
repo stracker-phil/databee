@@ -1,10 +1,10 @@
+import { copyWithToast } from "@burrow/ui";
 /**
  * Value commands (`y`, `Y`, `e`, `f`, `r`, "Kind…", "Style…", "Watch on readout") on the focused value: the selected grid cell of the active tab, or the
  * focused value of an object's document (docs/ux.md, Keys). The table and object scopes each have a set.
  */
 import { api, type Provenance, type Value } from "../api";
 import { fullCellText } from "../lib/cells";
-import { copyText } from "../lib/clipboard";
 import { cellText } from "../lib/format";
 import { kindFormFor, referenceFormFor, styleFormFor } from "../lib/ruleForms";
 import { fail, selectActiveTab, selectFocusedValue, useStore, type Tab } from "../state/store";
@@ -56,7 +56,9 @@ async function attempt(context: string, action: () => Promise<void>) {
 async function copyRaw() {
   const found = focused();
   if (!found) return;
-  await attempt("Could not load the value", async () => copyText((await found.raw()) ?? "", "value"));
+  await attempt("Could not load the value", async () => {
+    await copyWithToast((await found.raw()) ?? "", "Copied value");
+  });
 }
 
 async function copyCondition() {
@@ -64,7 +66,7 @@ async function copyCondition() {
   if (!found) return;
   await attempt("Could not build the condition", async () => {
     const sql = await api.valueCondition(found.tab.sessionId, found.database, found.source, await found.raw());
-    await copyText(sql, "condition");
+    await copyWithToast(sql, "Copied condition");
   });
 }
 

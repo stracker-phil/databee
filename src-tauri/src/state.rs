@@ -73,27 +73,27 @@ impl AppState {
             log::warn!("Favorites were not moved to saved queries: {e}");
         }
         let presets = PresetCatalog::open(config_dir);
-        let projects = ProjectsStore::open(config_dir);
+        let (projects, lost_projects) = ProjectsStore::open_reported(config_dir);
         if let Err(e) = projects.migrate_styles(&presets.presets()) {
             log::warn!("Value styles were not given ids: {e}");
         }
-        let settings = SettingsStore::open(config_dir);
+        let (settings, lost_settings) = SettingsStore::open_reported(config_dir);
         let (keybindings, lost_keybindings) = KeybindingsStore::open(config_dir);
-        let recents = RecentsStore::open(config_dir);
+        let (recents, lost_recents) = RecentsStore::open_reported(config_dir);
         let lost_files = [
             (
                 "connections.json",
-                recents.take_lost_index(),
+                lost_recents,
                 "the saved connections start empty",
             ),
             (
                 "projects.json",
-                projects.take_moved_aside(),
+                lost_projects,
                 "the project rules start empty",
             ),
             (
                 "settings.json",
-                settings.take_moved_aside(),
+                lost_settings,
                 "the settings are back to their defaults",
             ),
             (

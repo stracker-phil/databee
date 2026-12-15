@@ -1,7 +1,7 @@
+import { copyWithToast } from "@burrow/ui";
 import { useEffect, useState, type ReactNode } from "react";
 import { Copy, MoreHorizontal } from "lucide-react";
 import { api, type ColumnProfile, type MetaKeyRules, type ProjectChange, type ReferenceRow, type ResolvedReference, type TableProfile } from "../../api";
-import { copyText } from "../../lib/clipboard";
 import type { ProjectForm } from "../../lib/ruleForms";
 import { scopeText } from "../../lib/ruleForms";
 import { useApiResult } from "../../lib/useApiResult";
@@ -175,7 +175,7 @@ function Ddl({ ddl }: { ddl: string }) {
     <div>
       <h3 style={{ display: "flex", alignItems: "center", gap: 6 }}>
         DDL
-        <button className="icon-btn" aria-label="Copy DDL" onClick={() => void copyText(ddl, "DDL")}>
+        <button className="icon-btn" aria-label="Copy DDL" onClick={() => void copyWithToast(ddl, "Copied DDL")}>
           <Copy size="0.923rem" />
         </button>
       </h3>

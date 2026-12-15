@@ -1,6 +1,7 @@
 pub mod settings;
 
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+use burrow_tauri::window::MainWindow;
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::store::settings::Theme;
 
@@ -41,20 +42,17 @@ pub fn hide_instead_of_close(app: &AppHandle, label: &str) -> bool {
     true
 }
 
+/// Burrow's main window; `DATABEE_BACKGROUND=1` keeps a debug build from taking focus (scripts/dev).
+const MAIN_WINDOW: MainWindow = MainWindow::new("DATABEE");
+
 pub fn hide_main(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(MAIN)
-        && let Err(e) = window.hide()
-    {
-        log::warn!("Couldn't hide the window: {e}");
-    }
+    MAIN_WINDOW.hide(app);
 }
 
 pub fn main_visible(app: &AppHandle) -> bool {
-    app.get_webview_window(MAIN)
-        .is_some_and(|window| window.is_visible().unwrap_or(false))
+    MAIN_WINDOW.visible(app)
 }
 
-/// Visible and not minimized: what the page's own visibility calls shown.
 pub fn main_shown(app: &AppHandle) -> bool {
     app.get_webview_window(MAIN).is_some_and(|window| {
         window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false)
@@ -63,31 +61,9 @@ pub fn main_shown(app: &AppHandle) -> bool {
 
 /// The main window is declared hidden, so `--hidden` never flashes it; a normal launch shows it here.
 pub fn show_main(app: &AppHandle) {
-    let Some(window) = app.get_webview_window(MAIN) else {
-        return;
-    };
-    #[cfg(debug_assertions)]
-    if crate::dev::background() {
-        let _ = window.show();
-        return;
-    }
-    focus(&window);
+    MAIN_WINDOW.show(app);
 }
 
 pub fn bring_to_front(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(MAIN) {
-        focus(&window);
-    }
-}
-
-/// Skipped with `DATABEE_BACKGROUND=1` in debug builds so scripts/dev never steal focus.
-fn focus(window: &WebviewWindow) {
-    #[cfg(debug_assertions)]
-    if crate::dev::background() {
-        return;
-    }
-    // Failing only means the window is gone; there is nothing left to bring forward.
-    let _ = window.show();
-    let _ = window.unminimize();
-    let _ = window.set_focus();
+    MAIN_WINDOW.show(app);
 }

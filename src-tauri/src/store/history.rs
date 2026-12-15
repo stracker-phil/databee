@@ -11,8 +11,8 @@ use sha2::{Digest, Sha256};
 use tokio::sync::Notify;
 use ts_rs::TS;
 
-use super::json_file::JsonFile;
 use crate::error::{AppError, AppResult};
+use burrow_core::json_file::JsonFile;
 
 /// Across all accounts, not per account.
 const MAX_ENTRIES: usize = 500;
@@ -139,7 +139,7 @@ impl Shared {
         if saved.is_err() {
             self.dirty.store(true, Ordering::SeqCst);
         }
-        saved
+        saved.map_err(AppError::from)
     }
 }
 

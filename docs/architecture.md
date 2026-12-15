@@ -68,7 +68,6 @@ it directly; a wrapper exists only where DataBee adds its log, its store, its er
 
 | DataBee's | Why |
 |---|---|
-| `store/json_file.rs`, `store/json_store.rs` | Burrow's `JsonFile` does not report the name of a file it moved aside, which the page shows (R10) |
 | `launch.rs` one-shot passwords | Burrow's `LaunchQueue` holds no secrets and has no pull mode (R7) |
 | `ipc.rs` `serialize_password` | `serialize_exposed` takes no `Option<Secret>` (R11) |
 | `CommandPalette` | it fades out on close; Burrow's `Palette` takes no `leaving` |
@@ -191,7 +190,7 @@ src-tauri/                 Rust crate `databee` (lib `databee_lib`)
   src/db/                  MySQL driver, SQL lexer, classify, safety, cell decoding
   src/decode/              PHP serialize and JSON value trees, leaf edits
   src/readout/             the readout: the home page of a database (status, anomalies, recently created, watched, pinned, recent)
-  src/store/               JSON stores in the config dir (own JsonFile/JsonStore; keybindings over Burrow's store)
+  src/store/               JSON stores in the config dir (over Burrow's JsonStore)
   src/diagnostics.rs       Settings → Status: burrow_core::status groups
   src/stage/               Stage plugin: HTTP API, request hub, commands
   src/test_support.rs      fixture-server helpers for tests (`test-util`)

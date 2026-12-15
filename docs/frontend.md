@@ -173,8 +173,8 @@ Conventions:
   Stage settings). Only a best-effort enhancement logs instead (`api.logError`: the SQL editor's completion
   schema). No failure is swallowed. `value/useDecoded.ts` is the one decoder hook of `Value` and the value
   column.
-- Clipboard: `copyText(text, what)` (`lib/clipboard.ts`) is the only clipboard writer. It toasts
-  "Copied {what}" or that the clipboard is not available.
+- Clipboard: Burrow's `copyWithToast(text, "Copied {what}")` is the only clipboard writer; it toasts the
+  copy or that it failed.
 - Formatting (`lib/format.ts`): `formatCount` for every count shown in full (`12,345`), `compactCount`
   for tight spots (`1.2k`, `3.4M`), `relativeTime(isoOrUnixSeconds)` for past and future times
   ("2 h ago", "in 3 d").
@@ -487,7 +487,7 @@ status bar and `PeekOverlay`). In `Workspace`, `main` (`TabBar`,
 `selectSidebarHidden`) leaves an empty slot and sets `data-sidebar-hidden`, so CodeMirror history and table pages
 survive. The sidebar width is the `--sidebar-width` token in `theme.css`. There are no inset panels: chrome
 (`--window-bg`) and content (`--panel-bg`) meet at `--hairline` hairlines. Values open as columns, never in a docked pane.
-`TabBar` scrolls itself (`revealTab`) by as little as shows the active tab whole whenever another tab becomes
+`TabBar` scrolls itself (Burrow's `revealIn`) by as little as shows the active tab whole whenever another tab becomes
 active, except a tab under the pointer (a click never moves what was clicked); nothing else scrolls. The scroll
 is instant: WebKit drops a smooth scroll while the window is in the background, where the CLI opens tabs.
 
@@ -1052,7 +1052,6 @@ anchors for the [Stage hook](stage.md). Keep them stable when you change compone
 | `provenance.ts` | `provenanceText(value)` and `sourceText(provenance)`: the status bar text of a value |
 | `cells.ts` | `CellSource` and `fullCellText`: a cell's full text, fetched for `longText`; `fetchStoredValue` (a value read again by its provenance row, [Column stack](#column-stack)); `columnIndex` (case-insensitive, as MySQL column names are); `singleKey` (a `RowKey` as the `keyColumn` and `key` of a row change; table tabs and Rows view edit by `BrowsePage.keys` from Rust); `DEFAULT_ROW_LIMIT` (the page size before settings load) |
 | `useApiResult.ts` | `useApiResult`, Burrow's data loading hook with DataBee's `AppError` (see [Store](#store), Data loading) |
-| `clipboard.ts` | `copyText` with a success or error toast |
 | `address.ts` | `parseAddress` / `formatAddress`, `sameAddress`, `address`, `SCHEME`, `AddressError`: the port of Rust's `address` module |
 | `sql.ts` | statement ranges and the statement at the cursor |
 | `theme.ts` | over Burrow's theme helpers: `schemeChoice` (the `theme`, `lightScheme` and `darkScheme` settings as Burrow's `SchemePerMode`, an unknown scheme falling back to the first of its side), `useSettingsLook` (Burrow's `useAppearance` with the accent in effect, then `applyMetrics` and `syncRowHeight`), `applyMetrics` (`--pad`, sizes through `applyTextSize`, font families), `useResolvedScheme` (id and dark flag for CodeMirror), `useRowHeight` (`--row-h` measured once per settings change), `syncRowHeight`, `applyInitialScheme` (first paint) |

@@ -4,7 +4,7 @@
 use std::sync::LazyLock;
 
 use burrow_tauri::settings_window::SettingsWindow;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, WebviewWindow};
 
 pub const LABEL: &str = "settings";
 /// Sent to an open Settings window with the page or section to show.
@@ -35,7 +35,7 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
     let Some(window) = WINDOW.open(app, page) else {
         return;
     };
-    super::focus(&window);
+    focus(&window);
     announce_shown(app, true);
 }
 
@@ -46,6 +46,17 @@ pub fn hide(app: &AppHandle) {
 }
 
 pub fn is_focused(app: &AppHandle) -> bool {
-    app.get_webview_window(LABEL)
-        .is_some_and(|window| window.is_focused().unwrap_or(false))
+    burrow_tauri::window::focused_label(app).as_deref() == Some(LABEL)
+}
+
+/// Skipped with `DATABEE_BACKGROUND=1` in debug builds so scripts/dev never steal focus.
+fn focus(window: &WebviewWindow) {
+    #[cfg(debug_assertions)]
+    if crate::dev::background() {
+        return;
+    }
+    // Failing only means the window is gone; there is nothing left to bring forward.
+    let _ = window.show();
+    let _ = window.unminimize();
+    let _ = window.set_focus();
 }

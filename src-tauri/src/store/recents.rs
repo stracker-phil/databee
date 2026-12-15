@@ -4,10 +4,10 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::json_store::JsonStore;
 use super::slug;
 use crate::connection::ConnectionSpec;
 use crate::error::{AppError, AppResult};
+use burrow_core::json_store::JsonStore;
 
 const MAX_RECENTS: usize = 20;
 
@@ -87,10 +87,14 @@ pub struct RecentsStore {
 
 impl RecentsStore {
     pub fn open(dir: &Path) -> Self {
-        Self {
-            // The filled slugs are saved with the next change; until then they are derived the same way.
-            store: JsonStore::open_with(dir.join("connections.json"), fill_slugs),
-        }
+        Self::open_reported(dir).0
+    }
+
+    /// `open`, with the backup's file name if `connections.json` could not be read and was moved aside.
+    pub fn open_reported(dir: &Path) -> (Self, Option<String>) {
+        // The filled slugs are saved with the next change; until then they are derived the same way.
+        let (store, loaded) = JsonStore::open_reported(dir.join("connections.json"), fill_slugs);
+        (Self { store }, super::moved_aside(loaded))
     }
 
     pub fn open_read_only(dir: &Path) -> Self {
@@ -106,11 +110,6 @@ impl RecentsStore {
             recent.account = recent.spec.account();
         }
         recents
-    }
-
-    /// The backup's file name once, if `connections.json` could not be read and was moved aside.
-    pub fn take_lost_index(&self) -> Option<String> {
-        self.store.take_moved_aside()
     }
 
     /// Moves the connection to the top, replacing its entries on other ports or sockets; returns its
@@ -136,6 +135,7 @@ impl RecentsStore {
                 slug
             })
             .await
+            .map_err(AppError::from)
     }
 
     /// Validates `slug` and stores it for the connection `identity`; returns the old slug.
@@ -175,6 +175,7 @@ impl RecentsStore {
         self.store
             .update_async(move |items| items.retain(|r| r.identity != identity))
             .await
+            .map_err(AppError::from)
     }
 }
 
@@ -297,16 +298,15 @@ mod tests {
     }
 
     #[test]
-    fn a_broken_index_is_reported_once_with_its_backup() {
+    fn a_broken_index_is_reported_with_its_backup() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("connections.json"), "[ not json").unwrap();
 
-        let store = RecentsStore::open(dir.path());
+        let (store, backup) = RecentsStore::open_reported(dir.path());
 
-        let backup = store.take_lost_index().unwrap();
+        let backup = backup.unwrap();
         assert!(backup.starts_with("connections.json."), "{backup}");
         assert!(dir.path().join(&backup).exists());
-        assert_eq!(store.take_lost_index(), None);
         assert!(store.list().is_empty());
     }
 
@@ -315,7 +315,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("connections.json"), "[]").unwrap();
 
-        assert_eq!(RecentsStore::open(dir.path()).take_lost_index(), None);
+        assert_eq!(RecentsStore::open_reported(dir.path()).1, None);
     }
 
     #[tokio::test]

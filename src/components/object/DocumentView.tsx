@@ -1,8 +1,8 @@
+import { copyWithToast } from "@burrow/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFoldGlide } from "../../lib/useFoldGlide";
 import type { Address, Document, Group, Provenance, Value as StoredValue } from "../../api";
 import { EDIT_VALUE_EVENT, runCommand } from "../../commands";
-import { copyText } from "../../lib/clipboard";
 import { cellText } from "../../lib/format";
 import { withRemovedRows, type DocumentMarks } from "../../lib/diff";
 import { groupAnchors, isEmpty, provenanceKey } from "../../lib/document";
@@ -118,8 +118,8 @@ export function DocumentView({ document, owner, focus, onFocus, onMore, editable
             ...place,
             value,
             commands: "object",
-            copy: (text, what) => void copyText(text, what),
-            copyValue: () => (source ? runCommand("object.copyRaw") : void copyText(cellText(value.raw), "value")),
+            copy: (text, what) => void copyWithToast(text, `Copied ${what}`),
+            copyValue: () => (source ? runCommand("object.copyRaw") : void copyWithToast(cellText(value.raw), "Copied value")),
             edit,
           }),
         );

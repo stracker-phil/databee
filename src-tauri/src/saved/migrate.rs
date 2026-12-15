@@ -10,8 +10,8 @@ use crate::db::Dialect;
 use crate::error::{AppError, AppResult};
 use crate::rules::ProjectsStore;
 use crate::rules::project::{ProjectQueries, SavedQuery};
-use crate::store::json_file::JsonFile;
 use crate::store::recents::{RecentConnection, RecentsStore};
+use burrow_core::json_file::JsonFile;
 
 pub const FAVORITES_FILE: &str = "favorites.json";
 pub const MIGRATED_FILE: &str = "favorites.migrated.json";

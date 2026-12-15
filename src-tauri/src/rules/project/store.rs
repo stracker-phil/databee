@@ -9,8 +9,8 @@ use serde::{Deserialize, Serialize};
 use super::{Project, SavedQuery, WatchedValue, project_key};
 use crate::error::{AppError, AppResult};
 use crate::rules::types::Preset;
-use crate::store::json_store::JsonStore;
 use crate::store::settings::is_accent;
+use burrow_core::json_store::JsonStore;
 
 fn unknown_watch(id: &str) -> AppError {
     AppError::InvalidInput(format!("No watched value `{id}` in this project"))
@@ -37,14 +37,13 @@ pub struct ProjectsStore {
 
 impl ProjectsStore {
     pub fn open(dir: &Path) -> Self {
-        Self {
-            store: JsonStore::open(dir.join("projects.json")),
-        }
+        Self::open_reported(dir).0
     }
 
-    /// The backup's file name once, if `projects.json` could not be read and was moved aside.
-    pub fn take_moved_aside(&self) -> Option<String> {
-        self.store.take_moved_aside()
+    /// `open`, with the backup's file name if `projects.json` could not be read and was moved aside.
+    pub fn open_reported(dir: &Path) -> (Self, Option<String>) {
+        let (store, loaded) = JsonStore::open_reported(dir.join("projects.json"), |file| file);
+        (Self { store }, crate::store::moved_aside(loaded))
     }
 
     pub fn open_read_only(dir: &Path) -> Self {
@@ -223,17 +222,19 @@ impl ProjectsStore {
         projects: Vec<ProjectQueries>,
         global: Vec<SavedQuery>,
     ) -> AppResult<()> {
-        self.store.update(move |file| {
-            for entry in projects {
-                let key = project_key(&entry.connection, &entry.database);
-                file.projects
-                    .entry(key)
-                    .or_insert_with(|| Project::new(&entry.connection, &entry.database))
-                    .saved
-                    .extend(entry.queries);
-            }
-            file.global.extend(global);
-        })
+        self.store
+            .update(move |file| {
+                for entry in projects {
+                    let key = project_key(&entry.connection, &entry.database);
+                    file.projects
+                        .entry(key)
+                        .or_insert_with(|| Project::new(&entry.connection, &entry.database))
+                        .saved
+                        .extend(entry.queries);
+                }
+                file.global.extend(global);
+            })
+            .map_err(AppError::from)
     }
 
     /// Runs `Project::migrate_styles` on every stored project; saves only when one changed.
@@ -246,11 +247,13 @@ impl ProjectsStore {
         if !pending {
             return Ok(());
         }
-        self.store.update(|file| {
-            for project in file.projects.values_mut() {
-                project.migrate_styles(presets);
-            }
-        })
+        self.store
+            .update(|file| {
+                for project in file.projects.values_mut() {
+                    project.migrate_styles(presets);
+                }
+            })
+            .map_err(AppError::from)
     }
 
     /// Projects of the connection `slug`, one per database.
@@ -269,6 +272,7 @@ impl ProjectsStore {
         self.store
             .update_async(move |file| file.projects.retain(|_, p| p.connection != slug))
             .await
+            .map_err(AppError::from)
     }
 
     /// Moves every project of the connection `old` to `new` after a slug rename. A project
@@ -299,6 +303,7 @@ impl ProjectsStore {
                 }
             })
             .await
+            .map_err(AppError::from)
     }
 }
 

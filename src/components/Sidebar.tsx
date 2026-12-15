@@ -2,10 +2,9 @@ import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, t
 import { ChevronDown, ChevronRight, Filter, History, RefreshCw, Table2, Trash2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { api, type HistoryEntry, type TableInfo } from "../api";
-import { SegmentedControl, Sidebar as BurrowSidebar, useBinding } from "@burrow/ui";
+import { SegmentedControl, Sidebar as BurrowSidebar, useBinding, copyWithToast } from "@burrow/ui";
 import { useFoldGlide } from "../lib/useFoldGlide";
 import { EVENTS } from "../commands";
-import { copyText } from "../lib/clipboard";
 import { compactCount, formatBytes, formatCount, relativeTime } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";
 import { fail, selectActiveSession, selectActiveTab, selectVisibleDatabases, useStore, type Tab } from "../state/store";
@@ -196,7 +195,7 @@ function TablesPanel() {
       { label: "Show structure", action: () => openTableTab(db, t.name, "structure") },
       { label: "New query: SELECT …", action: () => void openSelectQuery(db, t.name) },
       "separator",
-      { label: "Copy name", action: () => void copyText(t.name, "name") },
+      { label: "Copy name", action: () => void copyWithToast(t.name, "Copied name") },
     ]);
   };
 

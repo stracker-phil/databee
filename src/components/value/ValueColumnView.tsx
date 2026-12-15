@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Copy, X } from "lucide-react";
 import { api, type ChangeRequest, type NewValue, type Provenance } from "../../api";
 import type { ValueColumn } from "../../lib/columns";
-import { copyText } from "../../lib/clipboard";
 import { formatCount } from "../../lib/format";
 import { sourceText } from "../../lib/provenance";
 import { watchValue } from "../../commands/values";
@@ -10,7 +9,7 @@ import { fail, useStore } from "../../state/store";
 import { ValueTree } from "../ValueTree";
 import { PaneMaximize } from "../object/PaneMaximize";
 import { useDecoded } from "./useDecoded";
-import { SegmentedControl } from "@burrow/ui";
+import { SegmentedControl, copyWithToast } from "@burrow/ui";
 
 const SHOW_AS = ["tree", "raw"] as const;
 
@@ -94,7 +93,7 @@ export function ValueColumnView({ column, place, onClose }: Props) {
             optionAttributes={{ tree: { "data-stage": "value-column:tree" }, raw: { "data-stage": "value-column:raw" } }}
           />
         )}
-        <button className="icon-btn" aria-label="Copy value" data-stage="value-column:copy" disabled={!!gone} onClick={() => void copyText(column.text, "value")}>
+        <button className="icon-btn" aria-label="Copy value" data-stage="value-column:copy" disabled={!!gone} onClick={() => void copyWithToast(column.text, "Copied value")}>
           <Copy size="1rem" />
         </button>
         <PaneMaximize />

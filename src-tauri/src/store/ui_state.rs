@@ -8,8 +8,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::json_store::JsonStore;
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
+use burrow_core::json_store::JsonStore;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default, TS)]
 #[ts(export, export_to = "src/api/types.gen.ts")]
@@ -57,6 +57,7 @@ impl UiStateStore {
                 state
             })
             .await
+            .map_err(AppError::from)
     }
 
     pub async fn forget(&self, identity: &str) -> AppResult<()> {
@@ -66,6 +67,7 @@ impl UiStateStore {
                 items.remove(&identity);
             })
             .await
+            .map_err(AppError::from)
     }
 }
 
@@ -136,7 +138,11 @@ mod tests {
         let state = store.get("a@b:1/db");
         assert_eq!(state.value_column_width, Some(480));
 
-        store.set("a@b:1/db", state).await.unwrap();
+        let changed = UiState {
+            sidebar_hidden: true,
+            ..state
+        };
+        store.set("a@b:1/db", changed).await.unwrap();
         let saved: serde_json::Value = serde_json::from_str(
             &std::fs::read_to_string(dir.path().join("ui_state.json")).unwrap(),
         )

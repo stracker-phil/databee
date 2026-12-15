@@ -1,6 +1,6 @@
+import { copyWithToast } from "@burrow/ui";
 import type { MouseEvent } from "react";
 import type { Cell, Value as StoredValue } from "../../api";
-import { copyText } from "../../lib/clipboard";
 import { showContextMenu, type MenuEntry } from "../ContextMenu";
 import type { CellPos } from "../gridHooks";
 import { cellMenu } from "./cellMenu";
@@ -30,7 +30,7 @@ export function useGridMenus({ rows, names, rowValues, select, copyCell, startEd
         rows,
         names,
         value: rowValues(row)[col],
-        copy: (text, what) => void copyText(text, what),
+        copy: (text, what) => void copyWithToast(text, `Copied ${what}`),
         copyValue: () => copyCell({ row, col }),
         edit: onEditCell && { start: () => startEdit({ row, col }), setNull: () => onEditCell(row, col, null) },
         rowActions: rowActions?.(row),

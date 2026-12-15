@@ -6,9 +6,9 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use super::json_store::JsonStore;
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 use crate::rules::project::project_key;
+use burrow_core::json_store::JsonStore;
 
 pub const RECENT_CAP: usize = 20;
 
@@ -54,6 +54,7 @@ impl RecentObjectsStore {
                 recent.truncate(RECENT_CAP);
             })
             .await
+            .map_err(AppError::from)
     }
 
     /// Rows remembered for any database of the connection `slug`.
@@ -74,6 +75,7 @@ impl RecentObjectsStore {
         self.store
             .update_async(move |items| items.retain(|key, _| !key.starts_with(&prefix)))
             .await
+            .map_err(AppError::from)
     }
 
     /// Moves every `<old>/…` entry to the new slug after a slug rename.
@@ -98,6 +100,7 @@ impl RecentObjectsStore {
                 }
             })
             .await
+            .map_err(AppError::from)
     }
 }
 

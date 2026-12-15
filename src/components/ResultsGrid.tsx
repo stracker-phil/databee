@@ -1,10 +1,10 @@
+import { copyWithToast } from "@burrow/ui";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { Address, Cell, ColumnMeta, Value as StoredValue } from "../api";
 import { useGridRows } from "../commands/gridRows";
 import type { CellSource } from "../lib/cells";
-import { copyText } from "../lib/clipboard";
 import type { RowMark } from "../lib/pendingMarks";
 import type { RowChange } from "../lib/tableCheck";
 import { useRowHeight } from "../lib/theme";
@@ -164,7 +164,7 @@ export function ResultsGrid({ columns, rows, source, valueAt, sort, onSort, rowA
 
   const { openValue, openRow, place } = useOpenValue(owner ?? null);
 
-  const copyCell = (at: CellPos) => withFullText(at, (text) => void copyText(text, "value"));
+  const copyCell = (at: CellPos) => withFullText(at, (text) => void copyWithToast(text, "Copied value"));
 
   const reveal = (row: number, col: number) => {
     revealRow(scrollRef.current, headRef.current, row, rowHeight);

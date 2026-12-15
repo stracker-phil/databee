@@ -6,8 +6,8 @@ use std::path::Path;
 use burrow_core::paths::{tilde, tilde_in};
 use burrow_core::status::{StatusGroup, StatusRow, StatusTone};
 use serde::Serialize;
-use ts_rs::TS;
 use tauri::{AppHandle, Manager, State};
+use ts_rs::TS;
 
 use crate::error::{AppError, AppResult};
 use crate::health::Health;
@@ -58,7 +58,9 @@ fn connection_row(session: &Session, home: Option<&Path>) -> StatusRow {
     let (value, tone) = match session.health.get() {
         Health::Ok => ("Connected".to_string(), StatusTone::Ok),
         // A socket path in the server's message shows from `~`.
-        Health::Down { error, .. } => (tilde_in(&format!("Down: {error}"), home), StatusTone::Error),
+        Health::Down { error, .. } => {
+            (tilde_in(&format!("Down: {error}"), home), StatusTone::Error)
+        }
         Health::Reconnecting { .. } => ("Reconnecting…".to_string(), StatusTone::Warning),
     };
     StatusRow::new(label, value, tone)
@@ -207,7 +209,10 @@ mod tests {
 
         let row = connection_row(&session, Some(home));
 
-        assert_eq!(row.value, "Down: Could not connect: no socket at ~/mysql.sock");
+        assert_eq!(
+            row.value,
+            "Down: Could not connect: no socket at ~/mysql.sock"
+        );
         assert_eq!(row.tone, StatusTone::Error);
     }
 

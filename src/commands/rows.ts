@@ -1,7 +1,7 @@
+import { copyWithToast } from "@burrow/ui";
 /** Row commands read the store's selection, not the focus, so the palette and the context menu can run them. */
 import { singleKey } from "../lib/cells";
 import { address } from "../lib/address";
-import { copyText } from "../lib/clipboard";
 import { rowsToJson, rowsToTsv } from "../lib/format";
 import { selectActiveTab, useStore } from "../state/store";
 import { gridRowsOf } from "./gridRows";
@@ -95,7 +95,7 @@ function copyRows(format: "tsv" | "json", which: "row" | "all") {
   const rows = which === "row" ? [grid.rows[grid.row]] : grid.rows;
   const text = format === "tsv" ? rowsToTsv(grid.names, rows) : rowsToJson(grid.names, rows);
   const what = which === "row" ? "row" : `${rows.length} rows`;
-  void copyText(text, format === "tsv" ? what : `${what} as JSON`);
+  void copyWithToast(text, `Copied ${format === "tsv" ? what : `${what} as JSON`}`);
 }
 
 const hasRow = () => rowTarget() !== null;
