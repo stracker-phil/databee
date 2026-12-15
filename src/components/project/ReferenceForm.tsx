@@ -1,8 +1,8 @@
+import { PopUpButton } from "@burrow/ui";
 import { useState } from "react";
 import { api, type Coverage, type Reference } from "../../api";
 import { fieldError, referenceComplete, referenceRule, type FieldError, type ReferenceForm as Form } from "../../lib/ruleForms";
 import { useApiResult } from "../../lib/useApiResult";
-import { PopUpButton } from "../PopUpButton";
 import { useTableColumns, ColumnPicker, FieldMessage, FormFrame, Labeled, withCurrent } from "./formParts";
 import type { ProjectTab } from "../../state/store";
 import type { ProjectContext } from "./context";
@@ -52,10 +52,10 @@ function WhenField({ ctx, form, update }: { ctx: ProjectContext; form: Form; upd
         mono
         aria-label="When column"
         search="Search columns"
-        data-stage="project:form:when-column"
         value={when.column}
         options={[{ value: "", label: "always" }, ...withCurrent(when.column, columns).map((c) => ({ value: c, label: c }))]}
         onChange={(column) => update({ when: column ? { ...when, column } : null })}
+        attributes={{ "data-stage": "project:form:when-column" }}
       />
       {when.column && (
         <>

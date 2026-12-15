@@ -1,7 +1,6 @@
 /** "Value counts" of a grid column: each stored value of the column with how often it occurs; a click filters by it.
- *  Own rather than Burrow's `Popover`, which places itself only once and not again when the counts arrive (U16). */
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { isTopOverlay, useOverlay, usePresentValue } from "@burrow/ui";
+ *  Burrow's `Popover` at the header's point, placed again when the counts arrive. */
+import { Popover, usePresentValue } from "@burrow/ui";
 import { api, type Cell, type ColumnEquals } from "../api";
 import { formatCount } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";
@@ -32,8 +31,6 @@ interface Props {
   leaving?: boolean;
 }
 
-const EDGE = 4;
-
 /** The stored text a filter compares with; previews (binary, long text) cannot filter. */
 function filterText(cell: Cell): { value: string | null } | null {
   if (cell.t === "null") return { value: null };
@@ -48,39 +45,17 @@ function useCounts({ sessionId, database, table, column, equals }: ValueCountsTa
 }
 
 export function ValueCounts({ target, onPick, pickRefusal, onClose, leaving = false }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
-  useOverlay("popover", ref, !leaving);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-  const [pos, setPos] = useState({ left: target.x, top: target.y });
   const { counts, error } = useCounts(target);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const { width, height } = el.getBoundingClientRect();
-    setPos({
-      left: Math.max(EDGE, Math.min(target.x, window.innerWidth - width - EDGE)),
-      top: Math.max(EDGE, Math.min(target.y, window.innerHeight - height - EDGE)),
-    });
-  }, [target.x, target.y, counts]);
-
-  useEffect(() => {
-    const closeOutside = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) onCloseRef.current();
-    };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.isComposing && isTopOverlay(ref.current) && onCloseRef.current();
-    window.addEventListener("mousedown", closeOutside);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("mousedown", closeOutside);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, []);
-
   const label = `Value counts of ${target.table}.${target.column}`;
   return (
-    <div className="value-counts" role="dialog" aria-label={label} ref={ref} style={pos} inert={leaving} data-leaving={leaving || undefined} data-stage="grid:value-counts" data-stage-label={label}>
+    <Popover
+      label={label}
+      at={{ left: target.x, top: target.y }}
+      onClose={onClose}
+      leaving={leaving}
+      className="value-counts"
+      attributes={{ "data-stage": "grid:value-counts", "data-stage-label": label }}
+    >
       <div className="value-counts-head mono">
         <span className="tn">{target.table}</span>.{target.column}
         {counts && counts.length >= VALUE_COUNTS_LIMIT && <span className="o3"> · top {VALUE_COUNTS_LIMIT}</span>}
@@ -123,7 +98,7 @@ export function ValueCounts({ target, onPick, pickRefusal, onClose, leaving = fa
           })}
         </ul>
       )}
-    </div>
+    </Popover>
   );
 }
 

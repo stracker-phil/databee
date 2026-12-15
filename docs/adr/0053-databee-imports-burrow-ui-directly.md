@@ -37,9 +37,7 @@ every caller uses it:
 | `lib/theme.ts` | `applyAppearance`, `applyTextSize`, `resolveScheme` | the free UI and data sizes, the open database's accent |
 
 DataBee keeps its own component where Burrow's cannot do the job yet, each with its gap in the adoption review:
-`PopUpButton` (plain toolbar style, U3), `ValueCounts` (a popover that re-places itself, U16), `Sidebar` (no
-drag strip, own heads, U22), `CommandPalette` (peek card, U5), `SchemeSelect` (U8,
-[0054](0054-appearance-keeps-a-scheme-pop-up-and-no-system-accent.md)), `lib/format.ts` relative times (U7,
+`Sidebar` (no drag strip, own heads, U22), `CommandPalette` (peek card, U5), `lib/format.ts` relative times (U7,
 [0056](0056-the-page-formats-database-times-itself.md)).
 
 - Rejected: a wrapper for every piece, as the guide's bilingual example has (it would only forward props; an

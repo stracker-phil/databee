@@ -36,6 +36,20 @@ describe("ValueCountsPopover", () => {
     expect(onPick).toHaveBeenCalledWith(target, "wc-failed");
   });
 
+  it("lists the counted values with their counts as options", async () => {
+    render(<ValueCountsPopover target={target} onPick={() => {}} onClose={() => {}} />);
+    const option = await screen.findByRole("option", { name: /wc-failed/ });
+    expect(option).toHaveTextContent("3");
+  });
+
+  it("asks to close on Escape", async () => {
+    const onClose = vi.fn();
+    render(<ValueCountsPopover target={target} onPick={() => {}} onClose={onClose} />);
+    await screen.findByRole("option", { name: /wc-failed/ });
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it("renders nothing without a target", () => {
     render(<ValueCountsPopover target={null} onPick={() => {}} onClose={() => {}} />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

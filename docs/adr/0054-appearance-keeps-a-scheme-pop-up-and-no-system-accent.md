@@ -18,8 +18,8 @@ carry its own accent so that the open site can be told apart at a glance.
 - Settings → Appearance picks the light and the dark scheme with a pop-up each (`SchemeSelect` in
   `settings/pages.tsx`): the schemes grouped Light and Dark, its own kind first, each with a small preview.
 - The accent is Burrow's `AccentRow` with `withSystem={false}`: nine swatches from the scheme's own hues.
-- Rejected: Burrow's scheme tiles (eight tiles twice take a page of their own, and Burrow has no grouped pop-up
-  yet, gap U8); a System accent (the macOS accent is one color for every scheme, so it would not follow a
+- Rejected: Burrow's scheme tiles (eight tiles twice take a page of their own; a grouped pop-up, Burrow's `PopUpButton`, fits
+  both on one row each); a System accent (the macOS accent is one color for every scheme, so it would not follow a
   scheme's tuned hues or keep text contrast, and it would compete with a database's own accent).
 
 ## Consequences

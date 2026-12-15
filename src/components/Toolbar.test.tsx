@@ -56,6 +56,11 @@ describe("Toolbar", () => {
     expect(await screen.findByRole("textbox", { name: "Search databases" })).toBeInTheDocument();
   });
 
+  it("carries the Stage anchor on the database pop-up button", () => {
+    render(<Toolbar />);
+    expect(screen.getByRole("button", { name: "Database" })).toHaveAttribute("data-stage", "toolbar:database");
+  });
+
   it("shows the palette shortcut as a key cap", () => {
     render(<Toolbar />);
     expect(screen.getByRole("button", { name: "Go to" })).toHaveTextContent("⌘K");

@@ -195,14 +195,11 @@ Conventions:
   and its `command` key labels: callers build `MenuEntry[]` (items `MenuItem`
   `{ label, action, disabled?, title?, detail?, command? }`, `detail` a second line, used by `actionMenu`,
   `command` the command whose key shows on the right while its scope is active; and `"separator"`) and call
-  `showContextMenu(anchor, entries)`, which maps them to Burrow's rows (`text`, `run`, `enabled`, `hint`); the
-  anchor is a pointer event (its default menu is suppressed) or a point. `PopUpButton` (`PopUpButton.tsx`)
-  replaces native `<select>` and opens its choices with `openMenu` under the button (`useMenuOpenOn` for
-  `aria-expanded`): `value`, `options` (`PopUpOption` or `PopUpGroup` with a caption), `onChange`, an accessible
-  name from `aria-label` or a `<label htmlFor={id}>`, `mono` for table and column names, `plain` for the
-  toolbar's text-only names, and `data-stage`/`data-stage-label` passed through. It stays DataBee's rather than
-  Burrow's `PopUpButton` for `plain` (Burrow gap U3). Hidden sizer spans drawing every label as generated content
-  keep its width at the widest choice.
+  `showContextMenu(anchor, entries)`, which maps them to Burrow's rows (`text`, `run`, `enabled`, `keys`); the
+  anchor is a pointer event (its default menu is suppressed) or a point. Burrow's `PopUpButton` replaces native
+  `<select>`: `mono` for table and column names, `plain` (with the class `popup-button--plain`) for the toolbar's
+  text-only names, options grouped under a caption for the scheme pop-ups, Stage's anchors in `attributes`. It
+  keeps the width of its widest choice.
 - Questions: `askConfirm` and `askPrompt` (`lib/questions.ts`) are Burrow's `confirm()` and `prompt()` (shown by the
   `ConfirmHost` and `PromptHost` in `App.tsx`; Settings has a `ConfirmHost`) with Stage's anchors: `dialog` and
   `data-stage-dialog` (`confirm` or `prompt`) on the sheet, `dialog:cancel` and `dialog:confirm` on its buttons
@@ -412,8 +409,9 @@ counts. Each value renders with `Value`; a click (or Enter) on its row filters:
   reason as its tooltip, when the column is not read from a table or when the SQL is not a single plain
   single-table `SELECT` (`narrow_refusal`).
 
-Binary and long text values show but cannot filter. Both tabs mount `ValueCountsPopover` with the open target or `null`; closing it keeps
-the last target for `--motion-base` (Burrow's `usePresentValue`) while it fades out,
+Binary and long text values show but cannot filter. Both tabs mount `ValueCountsPopover` with the open target or `null`: Burrow's `Popover` at
+the header's point, placed again when the counts arrive; closing it keeps the last target for `--motion-base`
+(Burrow's `usePresentValue`) while it fades out,
 `inert` and no longer registered as an overlay.
 
 ### Settings pages
@@ -468,8 +466,8 @@ useSettingsPagesVersion()    // re-renders the caller when a page registers
   toast; a group without rows says so; About: Burrow's `AboutPage` with `DataFolderRow`, `LogFolderRow`, the
   license and the source), `ConnectionSlugs.tsx`, `pages.tsx` (`registerCoreSettingsPages()`: Appearance,
   Shortcuts, Queries, Display, Connections, Status, About). Appearance takes Burrow's `AppearanceRow` (Automatic,
-  Light, Dark) and `AccentRow` (`withSystem={false}`, DataBee's nine hues); the scheme pop-ups (`SchemeSelect`,
-  Burrow gap U8) and the free UI and data sizes (`NumberField`, gap U10,
+  Light, Dark) and `AccentRow` (`withSystem={false}`, DataBee's nine hues); the scheme pop-ups (`SchemeSelect`, a
+  grouped `PopUpButton`) and the free UI and data sizes (`NumberField`, gap U10,
   [ADR 0044](adr/0044-text-size-stays-two-pixel-sizes.md)) stay DataBee's. Numeric bounds come from `SETTINGS_LIMITS` /
   `TEXT_SIZES`, the log levels from `LOG_LEVELS`.
 

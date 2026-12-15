@@ -1,11 +1,10 @@
 import { ChevronLeft, ChevronRight, FilePlus2, PlugZap, Search, Settings as SettingsIcon, Unplug } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
-import { KeyCaps, useBinding } from "@burrow/ui";
+import { KeyCaps, useBinding, PopUpButton } from "@burrow/ui";
 import { runCommand } from "../commands";
 import { selectActiveSession, selectActiveTab, selectCanNav, selectDatabaseAccent, selectVisibleDatabases, useStore } from "../state/store";
 import { AccentDot } from "./Accent";
 import { ConnectionHealth } from "./ConnectionHealth";
-import { PopUpButton } from "./PopUpButton";
 
 type Session = NonNullable<ReturnType<typeof selectActiveSession>>;
 
@@ -25,7 +24,7 @@ function ConnectionText({ session }: { session: Session }) {
   return (
     <div className="conn-text mono" data-stage="toolbar:connection" data-stage-label={`Connection ${session.identity}`} data-tooltip={title}>
       {sessions.length > 1 ? (
-        <PopUpButton plain mono className="menu-text" aria-label="Connection" value={session.id} options={sessions.map((s) => ({ value: s.id, label: s.displayName }))} onChange={setActiveSession} />
+        <PopUpButton plain mono className="menu-text popup-button--plain" aria-label="Connection" value={session.id} options={sessions.map((s) => ({ value: s.id, label: s.displayName }))} onChange={setActiveSession} />
       ) : (
         <span className="menu-text">
           <span>{session.displayName}</span>
@@ -36,13 +35,13 @@ function ConnectionText({ session }: { session: Session }) {
       <PopUpButton
         plain
         mono
-        className="menu-text o2"
+        className="menu-text o2 popup-button--plain"
         aria-label="Database"
         search="Search databases"
-        data-stage="toolbar:database"
         value={session.database ?? ""}
         options={databaseOptions(session.database, databases.map((d) => d.name))}
         onChange={(name) => void switchDatabase(session.id, name)}
+        attributes={{ "data-stage": "toolbar:database" }}
       />
     </div>
   );

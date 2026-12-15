@@ -1,12 +1,11 @@
 import { useId, useState } from "react";
 import { KeyRound } from "lucide-react";
-import { ShortcutsDialog, usePresentValue } from "@burrow/ui";
+import { ShortcutsDialog, usePresentValue, PopUpButton } from "@burrow/ui";
 import { type ColumnInfo, type ConnectionSpec, type Home } from "../api";
 import { DEFAULT_PIN_ROWS, pinChoice, pinOf, type PinChoice } from "../lib/pins";
 import { useStore } from "../state/store";
 import type { Dialog } from "../state/slices/ui";
 import { LeavingSheet, Modal } from "./Modal";
-import { PopUpButton } from "./PopUpButton";
 import { CONNECT_TITLE_ID, ConnectForm } from "./ConnectScreen";
 import { ActionSheet } from "./object/ActionSheet";
 import { SnapshotsDialog } from "./SnapshotsDialog";

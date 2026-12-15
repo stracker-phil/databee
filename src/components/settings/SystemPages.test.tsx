@@ -59,7 +59,7 @@ describe("Status page", () => {
     it("shows the version and the kind of build from the app status", async () => {
       renderPage("status");
       expect(await screen.findByText("1.2.0")).toBeInTheDocument();
-      expect(screen.getByText("Debug")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Debug" })).toBeInTheDocument();
       expect(screen.getByText("The separate debug app, on demo data.")).toBeInTheDocument();
     });
 

@@ -1,9 +1,8 @@
 /** Settings → Status (the build, the log level in effect, the open connections) and About (version, folders, license). */
-import { AboutPage as BurrowAboutPage, DataFolderRow, DiagnosticsGroups, Group, LogFolderRow, Row, type DiagnosticGroup, type SettingsRow } from "@burrow/ui";
+import { AboutPage as BurrowAboutPage, DataFolderRow, DiagnosticsGroups, Group, LogFolderRow, Row, type DiagnosticGroup, type SettingsRow, PopUpButton } from "@burrow/ui";
 import { useId } from "react";
 import { api, LOG_LEVELS, type AppStatus, type LogLevel, type StatusGroup } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
-import { PopUpButton } from "../PopUpButton";
 import { capitalize, useSettingsForm, type SettingsForm } from "./form";
 
 const SOURCE_URL = "https://github.com/stracker-phil/databee";

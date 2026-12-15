@@ -1,5 +1,5 @@
 /** The core settings pages. Modules register their own pages from their install function. */
-import { AccentRow, AppearanceRow, Group, NumberField, Row, SegmentedControl, SegmentedRow, Switch, TextField, type SettingsRow } from "@burrow/ui";
+import { AccentRow, AppearanceRow, Group, NumberField, Row, SegmentedControl, SegmentedRow, Switch, TextField, type SettingsRow, PopUpButton } from "@burrow/ui";
 import { Activity, Info, Keyboard, Palette, Plug, SquareTerminal, Table2 } from "lucide-react";
 import { useId, type CSSProperties } from "react";
 import { ACCENTS, BUNDLED_FONTS, SCHEMES, SETTINGS_LIMITS, TEXT_SIZES, type SchemeId } from "../../api";
@@ -7,7 +7,6 @@ import { ROW_PADDING_PX, rowPaddingPx } from "../../lib/theme";
 import { registerSettingsPage, SETTINGS_ICON_SIZE } from "../../registry/settingsPages";
 import { selectActiveSession, selectDatabaseAccent, useStore } from "../../state/store";
 import { ConnectionSlugs } from "./ConnectionSlugs";
-import { PopUpButton } from "../PopUpButton";
 import { useSettingsForm } from "./form";
 import { shortcutRows } from "../../commands/shortcuts";
 import { ShortcutsPage } from "./ShortcutsPage";

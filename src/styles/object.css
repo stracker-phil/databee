@@ -33,13 +33,8 @@
 .trail[data-tight] .trail-panes, .trail[data-tight] .trail-crumb { flex-shrink: 1; }
 
 /* ---------- value counts ---------- */
-/* Value counts of a grid column: a --control popover at the header, one row per value. */
-.value-counts {
-  position: fixed; z-index: 60; width: 23rem; max-height: 60vh; display: flex; flex-direction: column; gap: 0.308rem; padding: 0.462rem;
-  border-radius: 10px; background: var(--control); border: 1px solid var(--field-line); box-shadow: var(--shadow-popover); animation: pop var(--motion-fast) var(--ease-out);
-}
-.value-counts[data-leaving] { animation: popover-out var(--motion-base) var(--ease-out) forwards; }
-@keyframes popover-out { to { opacity: 0; } }
+/* Value counts of a grid column: Burrow's popover at the header, one row per value. */
+.value-counts { z-index: 60; width: 23rem; max-height: 60vh; gap: 0.308rem; padding: 0.462rem; }
 .value-counts-head { padding: 0.154rem 0.462rem; font-size: var(--fs-small); color: var(--text-secondary); }
 .value-counts-list { list-style: none; margin: 0; padding: 0; }
 .value-counts-list li {
