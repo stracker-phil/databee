@@ -1,7 +1,6 @@
 import { ChevronLeft, ChevronRight, FilePlus2, PlugZap, Search, Settings as SettingsIcon, Unplug } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
-import { KeyCaps } from "@burrow/ui";
-import { useBinding } from "../commands/useBinding";
+import { KeyCaps, useBinding } from "@burrow/ui";
 import { runCommand } from "../commands";
 import { selectActiveSession, selectActiveTab, selectCanNav, selectDatabaseAccent, selectVisibleDatabases, useStore } from "../state/store";
 import { AccentDot } from "./Accent";

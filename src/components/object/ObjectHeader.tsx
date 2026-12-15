@@ -1,8 +1,7 @@
 import { createContext, useContext } from "react";
 import { X } from "lucide-react";
 import type { Address, Document } from "../../api";
-import { KeyCaps, SegmentedControl } from "@burrow/ui";
-import { useBinding } from "../../commands/useBinding";
+import { KeyCaps, SegmentedControl, useBinding } from "@burrow/ui";
 import { paneMenu } from "../../commands";
 import { formatAddress } from "../../lib/address";
 import { objectTitle, type ObjectView } from "../../lib/document";

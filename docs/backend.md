@@ -657,8 +657,8 @@ Log Folder and Show Data Folder). Items take their label from the command's `Men
 known and enabled, none checked) and the owner's overrides; Burrow's `MenuBar` (managed state, put up by `menu::show_first` in `setup`) shows the plan and
 changes items in place, building the bar again only when an item's label or key changed. An item shows its
 command's binding, or that of the command it is a `fallback_for` (`query.save` shows `changes.apply`'s,
-override included): `binding_owner` picks the default and `menu_overrides` adds the override entries, because
-Burrow's plan reads a key by the item's own id (Burrow gap R1). A click runs `bus::run_from_menu`: a Rust command runs there, a page command is emitted as
+override included), through Burrow's `Item::key_of`. `Plan::check_key` refuses a key macOS keeps for its own
+items (⌘H, ⌘M …), which the Shortcuts page shows. A click runs `bus::run_from_menu`: a Rust command runs there, a page command is emitted as
 `page_command` with its id; ids the catalog doesn't know (About, Quit) are left to macOS.
 
 Burrow's plan (`burrow_tauri::menu::menu_accelerator`) turns a binding with ⌘ or ⌃, or a function key, into an accelerator

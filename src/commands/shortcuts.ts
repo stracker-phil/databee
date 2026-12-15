@@ -48,8 +48,3 @@ export function holderOf(bindings: Keybindings, id: string, binding: string): Pa
   return bindingHolders(id, binding, bindings)[0];
 }
 
-/** `bindings` with `id` set to `binding`; the default binding drops the override, so nothing is left to reset. */
-export function withBinding(bindings: Keybindings, id: string, binding: string | null): Keybindings {
-  const { [id]: _old, ...rest } = bindings;
-  return binding === defaultBinding(id) ? rest : { ...rest, [id]: binding };
-}

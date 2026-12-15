@@ -1,6 +1,6 @@
-import { bindingOf, ShortcutsPage as BurrowShortcutsPage, type ShortcutGroup, type ShortcutItem } from "@burrow/ui";
+import { bindingOf, ShortcutsPage as BurrowShortcutsPage, withBinding, type ShortcutGroup, type ShortcutItem } from "@burrow/ui";
 import { api, type Keybindings } from "../../api";
-import { commandOfAnchor, defaultBinding, groupedCommands, holderOf, shortcutGroupTitle, shortcutRowAnchor, withBinding } from "../../commands/shortcuts";
+import { commandOfAnchor, defaultBinding, groupedCommands, holderOf, shortcutGroupTitle, shortcutRowAnchor } from "../../commands/shortcuts";
 import { fail, useStore } from "../../state/store";
 
 function shortcutGroups(bindings: Keybindings): ShortcutGroup[] {
@@ -32,8 +32,7 @@ export function ShortcutsPage() {
   const bindings = useStore((s) => s.keybindings);
   const save = useStore((s) => s.saveKeybindings);
   const change = (item: ShortcutItem, binding: string | null, takenFrom: string[]) => {
-    const freed = takenFrom.reduce((next, holder) => withBinding(next, commandOfAnchor(holder), null), bindings);
-    void save(withBinding(freed, commandOfAnchor(item.id), binding));
+    void save(withBinding(bindings, commandOfAnchor(item.id), binding, takenFrom.map(commandOfAnchor)));
   };
   return (
     <BurrowShortcutsPage

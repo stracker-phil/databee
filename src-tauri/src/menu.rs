@@ -1,13 +1,13 @@
 //! The native menu bar as a table of catalog ids, put up and kept current through Burrow's `MenuBar`.
 
 use burrow_core::bus::CommandStatus;
-use burrow_core::keys::{binding_label, effective_binding, normalize};
+use burrow_core::keys::{binding_label, normalize};
 use burrow_tauri::menu::{
     Entry, Item, KeyOverrides, KeyRefusal, MenuBar, MenuSpec, Native, Plan, PlanOptions, plan_with,
 };
 use tauri::{AppHandle, Manager};
 
-use crate::bus::{self, catalog::CATALOG};
+use crate::bus;
 use crate::state::AppState;
 use crate::store::keybindings::DEFAULTS;
 
@@ -28,13 +28,6 @@ impl CommandStatus for Catalog {
     }
 }
 
-/// The command whose binding the item shows (a `fallback_for` command has none of its own).
-fn binding_owner(id: &str) -> &str {
-    bus::find(id)
-        .and_then(|command| command.fallback_for)
-        .unwrap_or(id)
-}
-
 fn item(id: &str) -> Entry {
     let label = match bus::find(id).map(|command| command.menu) {
         Some(bus::MenuSlot::Item(label)) => label,
@@ -43,11 +36,15 @@ fn item(id: &str) -> Entry {
             id
         }
     };
-    let mut item = Item::new(label, id);
-    if let Some(key) = DEFAULTS.of(binding_owner(id)) {
-        item = item.key(key);
+    let item = Item::new(label, id);
+    match bus::find(id).and_then(|command| command.fallback_for) {
+        Some(lender) => item.key_of(lender),
+        None => match DEFAULTS.of(id) {
+            Some(key) => item.key(key),
+            None => item,
+        },
     }
-    item.into()
+    .into()
 }
 
 fn items(ids: &[&str]) -> Vec<Entry> {
@@ -166,24 +163,11 @@ fn menus() -> Vec<MenuSpec> {
     vec![app, file, edit, view, data, go, window, help]
 }
 
-/// The owner's overrides, plus each `fallback_for` command on its owner's binding: Burrow's plan reads an
-/// item's key by its own command id only (gap R1).
-fn menu_overrides(overrides: &KeyOverrides) -> KeyOverrides {
-    let mut all = overrides.clone();
-    for command in CATALOG {
-        if let Some(owner) = command.fallback_for {
-            let binding = effective_binding(owner, DEFAULTS.of(owner), overrides);
-            all.insert(command.id.to_string(), binding.map(str::to_string));
-        }
-    }
-    all
-}
-
 fn plan(overrides: &KeyOverrides, keys_paused: bool) -> Plan {
     plan_with(
         &menus(),
         &Catalog,
-        &menu_overrides(overrides),
+        overrides,
         PlanOptions { keys_paused },
     )
 }

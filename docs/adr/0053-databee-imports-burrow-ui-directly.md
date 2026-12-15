@@ -17,7 +17,7 @@ anchors through which Stage drives the page ([ADR 0010](0010-inline-tauri-plugin
 ## Decision
 
 Components, hooks and helpers import from `@burrow/ui` directly (`SegmentedControl`, `Splitter`, `KeyCaps`,
-`InlineText`, `useBindingLabel`, `bindingOf`, `chordLabel`, the Settings blocks and fields, the hosts in
+`InlineText`, `useBinding`, `useBindingLabel`, `withBinding`, `bindingOf`, `chordLabel`, the Settings blocks and fields, the hosts in
 `App.tsx` and `windows/settings/SettingsApp.tsx`). A wrapper exists only where DataBee adds something, and then
 every caller uses it:
 
@@ -34,7 +34,6 @@ every caller uses it:
 | `components/settings/SettingsWindow.tsx` | `SettingsWindow` | the registered pages, reveal per request, waits for loaded settings |
 | `components/settings/ShortcutsPage.tsx` | `ShortcutsPage` | the catalog's commands, the store's keybindings, Rust's refusal ([0052](0052-the-shortcuts-page-filters-removes-and-refuses.md)) |
 | `components/settings/SystemPages.tsx` | `DiagnosticsGroups`, `AboutPage`, `DataFolderRow`, `LogFolderRow` | Rust's status, search anchors, an empty group's text (gap U21) |
-| `commands/useBinding.ts` | `bindingOf`, `usePageCommands` | a live binding for `KeyCaps` (gap U23) |
 | `lib/theme.ts` | `applyAppearance`, `applyTextSize`, `resolveScheme` | the free UI and data sizes, the open database's accent |
 
 DataBee keeps its own component where Burrow's cannot do the job yet, each with its gap in the adoption review:

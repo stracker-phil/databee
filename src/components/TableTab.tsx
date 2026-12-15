@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight, Columns3, Filter, Hash, Loader2, Plus, RefreshCw, TextSearch, X } from "lucide-react";
 import { api, type AppliedFilter, type BrowsePage, type FilterMode, type TableStructure } from "../api";
-import { SegmentedControl } from "@burrow/ui";
-import { useBinding } from "../commands/useBinding";
+import { SegmentedControl, useBinding } from "@burrow/ui";
 import { commandItem, EVENTS } from "../commands";
 import { DEFAULT_ROW_LIMIT, singleKey } from "../lib/cells";
 import { pendingRowMarks } from "../lib/pendingMarks";

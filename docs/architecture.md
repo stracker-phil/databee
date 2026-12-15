@@ -71,7 +71,6 @@ it directly; a wrapper exists only where DataBee adds its log, its store, its er
 | `store/json_file.rs`, `store/json_store.rs` | Burrow's `JsonFile` does not report the name of a file it moved aside, which the page shows (R10) |
 | `launch.rs` one-shot passwords | Burrow's `LaunchQueue` holds no secrets and has no pull mode (R7) |
 | `ipc.rs` `serialize_password` | `serialize_exposed` takes no `Option<Secret>` (R11) |
-| `menu.rs` `binding_owner` | a menu item can't show another command's key (R1) |
 | `AppStatus` in `src/api/types.ts`, by hand | ts-rs can't export Burrow's `StatusGroup` into DataBee's generated file (R12) |
 | `PopUpButton`, `ValueCounts`, `Sidebar`, `CommandPalette` | plain toolbar style (U3), a popover that re-places itself (U16), no drag strip and own heads (U22), the peek card (U5) |
 | `SchemeSelect`, the free text sizes in `lib/theme.ts` | grouped scheme pop-up (U8, ADR 0054), pixel sizes (U10, ADR 0044) |
