@@ -1,5 +1,7 @@
 /* ---------- sidebar ---------- */
-.sidebar { display: flex; flex-direction: column; min-height: 0; background: var(--window-bg); border-right: 1px solid var(--hairline); }
+.sidebar { background: var(--window-bg); border-right: 1px solid var(--hairline); }
+/* Burrow's shell; DataBee's switch and panel heads keep their own insets. */
+.sidebar > .sidebar__header, .sidebar > .sidebar__body { padding: 0; }
 .sidebar-switch { display: flex; margin: 0.769rem 0.615rem 0; }
 .sidebar-switch button { flex: 1; }
 .sidebar-head { display: flex; gap: 0.308rem; padding: 0.615rem 0.462rem 0.462rem 0.615rem; align-items: center; }

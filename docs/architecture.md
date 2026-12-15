@@ -72,7 +72,7 @@ it directly; a wrapper exists only where DataBee adds its log, its store, its er
 | `launch.rs` one-shot passwords | Burrow's `LaunchQueue` holds no secrets and has no pull mode (R7) |
 | `ipc.rs` `serialize_password` | `serialize_exposed` takes no `Option<Secret>` (R11) |
 | `AppStatus` in `src/api/types.ts`, by hand | ts-rs can't export Burrow's `StatusGroup` into DataBee's generated file (R12) |
-| `Sidebar`, `CommandPalette` | no drag strip and own heads (U22), the peek card (U5) |
+| `CommandPalette` | it fades out on close; Burrow's `Palette` takes no `leaving` |
 | the free text sizes in `lib/theme.ts` | pixel sizes (U10, ADR 0044) |
 | `lib/format.ts` relative times | future times, no dates (U7, ADR 0056) |
 

@@ -37,7 +37,8 @@ every caller uses it:
 | `lib/theme.ts` | `applyAppearance`, `applyTextSize`, `resolveScheme` | the free UI and data sizes, the open database's accent |
 
 DataBee keeps its own component where Burrow's cannot do the job yet, each with its gap in the adoption review:
-`Sidebar` (no drag strip, own heads, U22), `CommandPalette` (peek card, U5), `lib/format.ts` relative times (U7,
+`CommandPalette` (it fades out on close, which Burrow's `Palette` does not; it would take its preview card
+as `overlay`), `lib/format.ts` relative times (U7,
 [0056](0056-the-page-formats-database-times-itself.md)).
 
 - Rejected: a wrapper for every piece, as the guide's bilingual example has (it would only forward props; an

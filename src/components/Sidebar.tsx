@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, t
 import { ChevronDown, ChevronRight, Filter, History, RefreshCw, Table2, Trash2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { api, type HistoryEntry, type TableInfo } from "../api";
-import { SegmentedControl, useBinding } from "@burrow/ui";
+import { SegmentedControl, Sidebar as BurrowSidebar, useBinding } from "@burrow/ui";
 import { useFoldGlide } from "../lib/useFoldGlide";
 import { EVENTS } from "../commands";
 import { copyText } from "../lib/clipboard";
@@ -359,17 +359,24 @@ export function Sidebar() {
   const panel = useStore((s) => s.sidebarPanel);
   const setPanel = useStore((s) => s.setSidebarPanel);
   return (
-    <aside className="sidebar" data-stage="sidebar" data-stage-label="Sidebar">
-      <SegmentedControl
-        label="Sidebar panel"
-        className="sidebar-switch"
-        options={SIDEBAR_PANELS}
-        value={panel}
-        onChange={setPanel}
-        labels={SIDEBAR_PANEL_LABELS}
-        optionAttributes={{ tables: { "data-stage": "sidebar:tables" }, history: { "data-stage": "sidebar:history" } }}
-      />
+    // Under the toolbar, so no drag strip; each panel has a fixed head and scrolls its own body.
+    <BurrowSidebar
+      strip={false}
+      scroll={false}
+      attributes={{ "data-stage": "sidebar", "data-stage-label": "Sidebar" }}
+      header={
+        <SegmentedControl
+          label="Sidebar panel"
+          className="sidebar-switch"
+          options={SIDEBAR_PANELS}
+          value={panel}
+          onChange={setPanel}
+          labels={SIDEBAR_PANEL_LABELS}
+          optionAttributes={{ tables: { "data-stage": "sidebar:tables" }, history: { "data-stage": "sidebar:history" } }}
+        />
+      }
+    >
       {panel === "tables" ? <TablesPanel /> : <HistoryPanel />}
-    </aside>
+    </BurrowSidebar>
   );
 }
