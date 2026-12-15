@@ -22,7 +22,7 @@ schemes the meta text fell to 1.7:1.
 - **Text keeps its contrast in every scheme**: each scheme sets `--o2-mix` and `--o3-mix` (68% and 52% by
   default, more in Ayu Light, Catppuccin Latte, Nord and Solarized), and `src/styles/contrast.test.ts` checks
   4.5:1 for `--text` and 3:1 for `--o2`/`--o3` on `--bg`, `--chrome` and `--pop`. Solarized Light's `--text`
-  moves from base01 `#586e75` to `#566c73`, the smallest step that reaches 4.5:1 on its chrome.
+  moves from base01 `#586e75` to `#546a71`, the smallest step that reaches 4.5:1 on its chrome and on the tinted sidebar (ADR 0057).
 - Rejected: keeping literals until a glide is needed (Reduce motion stays ignored, durations drift); one mix
   for all schemes set high enough for the palest (the dark schemes lose their hierarchy); changing the editor
   schemes' own text and surface colors (they are meant to match the editors).

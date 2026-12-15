@@ -3,13 +3,16 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { contrastRatio, hexToRgb, over } from "@burrow/ui";
 import { describe, expect, it } from "vitest";
-import { hexTokens, textMixAlpha } from "./contrast";
+import { hexTokens, hueMixAlpha, mixOklch, textMixAlpha } from "./contrast";
+
+type Rgb = ReturnType<typeof hexToRgb>;
 
 const stylesDir = resolve(process.cwd(), "src", "styles");
 const schemesDir = join(stylesDir, "schemes");
 
 interface Scheme {
   id: string;
+  css: string;
   tokens: Record<string, string>;
   secondary: number;
   muted: number;
@@ -20,7 +23,7 @@ const schemes = readdirSync(schemesDir)
   .sort()
   .map((f): Scheme => {
     const css = readFileSync(join(schemesDir, f), "utf8");
-    return { id: f.replace(/\.css$/, ""), tokens: hexTokens(css), secondary: textMixAlpha(css, "--text-secondary"), muted: textMixAlpha(css, "--text-muted") };
+    return { id: f.replace(/\.css$/, ""), css, tokens: hexTokens(css), secondary: textMixAlpha(css, "--text-secondary"), muted: textMixAlpha(css, "--text-muted") };
   });
 
 const BODY = 4.5;
@@ -28,16 +31,25 @@ const META = 3;
 
 type Level = "text" | "secondary" | "muted";
 
+const TINTED = ["--sidebar-bg", "--settings-nav-bg"];
+
+function surfaceColor(scheme: Scheme, surface: string): Rgb {
+  if (!TINTED.includes(surface)) return hexToRgb(scheme.tokens[surface]);
+  const share = hueMixAlpha(scheme.css, surface);
+  if (share === null) throw new Error(`${scheme.id}: ${surface} is not a color-mix of --window-bg and --app-hue`);
+  return mixOklch(hexToRgb(scheme.tokens["--window-bg"]), hexToRgb(scheme.tokens["--app-hue"]), share);
+}
+
 function ratio(scheme: Scheme, surface: string, level: Level): number {
-  const bg = hexToRgb(scheme.tokens[surface]);
+  const bg = surfaceColor(scheme, surface);
   const alpha = level === "text" ? 1 : scheme[level];
   return contrastRatio(over(hexToRgb(scheme.tokens["--text"]), alpha, bg), bg);
 }
 
 function failures(level: Level, min: number): string[] {
   return schemes.flatMap((scheme) =>
-    ["--panel-bg", "--window-bg", "--control"]
-      .filter((surface) => scheme.tokens[surface])
+    ["--panel-bg", "--window-bg", "--control", ...TINTED]
+      .filter((surface) => scheme.tokens[surface] || TINTED.includes(surface))
       .map((surface) => ({ surface, r: ratio(scheme, surface, level) }))
       .filter(({ r }) => r < min)
       .map(({ surface, r }) => `${scheme.id}: ${level === "text" ? "--text" : `--text-${level}`} on ${surface} is ${r.toFixed(2)}:1, needs ${min}:1`),
@@ -69,6 +81,27 @@ describe("scheme contrast", () => {
       .filter(({ secondary, muted }) => secondary <= muted)
       .map(({ id, secondary, muted }) => `${id}: --text-secondary-mix ${secondary * 100}% is not above --text-muted-mix ${muted * 100}%`);
     expect(flat).toEqual([]);
+  });
+
+  it("defines --app-hue and mixes it into the sidebar and settings navigation in every scheme", () => {
+    const missing = schemes.flatMap((s) => [
+      ...(s.tokens["--app-hue"] ? [] : [`${s.id}: --app-hue is not a hex color`]),
+      ...TINTED.filter((t) => hueMixAlpha(s.css, t) === null).map((t) => `${s.id}: ${t} is not a color-mix of --window-bg and --app-hue`),
+    ]);
+    expect(missing).toEqual([]);
+  });
+
+  it("uses --app-hue only in the two tinted surfaces", () => {
+    const uses = [...readdirSync(stylesDir, { recursive: true, encoding: "utf8" })]
+      .filter((f) => f.endsWith(".css"))
+      .flatMap((f) =>
+        readFileSync(join(stylesDir, f), "utf8")
+          .replace(/\/\*[\s\S]*?\*\//g, "")
+          .split("\n")
+          .filter((line) => line.includes("var(--app-hue)") && !/^\s*--(sidebar-bg|settings-nav-bg)\s*:/.test(line))
+          .map((line) => `${f}: ${line.trim()}`),
+      );
+    expect(uses).toEqual([]);
   });
 
   it("keeps body text readable on every surface it sits on", () => {

@@ -69,3 +69,4 @@ Daybook, TimeTracker, Launcher) names the app and its record. The numbers in thi
 | [0054](0054-appearance-keeps-a-scheme-pop-up-and-no-system-accent.md) | Appearance keeps a scheme pop-up and no System accent | Accepted (2026-12-09) |
 | [0055](0055-there-is-no-privacy-and-data-page.md) | There is no Privacy & Data page | Accepted (2026-12-09) |
 | [0056](0056-the-page-formats-database-times-itself.md) | The page formats database times itself | Accepted (2026-12-09) |
+| [0057](0057-the-sidebar-is-tinted-yellow.md) | The sidebar is tinted yellow | Accepted (2026-12-15) |

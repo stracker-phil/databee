@@ -2,6 +2,11 @@
 [data-scheme="monokai"] {
   color-scheme: dark;
 
+  /* the signature hue (app-identity): only the sidebar and the Settings page list take it */
+  --app-hue: #ffd60a;
+  --sidebar-bg: color-mix(in oklch, var(--window-bg), var(--app-hue) 12%);
+  --settings-nav-bg: color-mix(in oklch, var(--window-bg), var(--app-hue) 12%);
+
   /* surfaces */
   --window-bg: #1e1f1c;
   --panel-bg: #272822;

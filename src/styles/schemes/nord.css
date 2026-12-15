@@ -5,6 +5,11 @@
 [data-scheme="nord"] {
   color-scheme: dark;
 
+  /* the signature hue (app-identity): only the sidebar and the Settings page list take it */
+  --app-hue: #ffd60a;
+  --sidebar-bg: color-mix(in oklch, var(--window-bg), var(--app-hue) 12%);
+  --settings-nav-bg: color-mix(in oklch, var(--window-bg), var(--app-hue) 12%);
+
   /* surfaces */
   --window-bg: #3b4252;
   --panel-bg: #2e3440;
@@ -16,7 +21,7 @@
   --text: #d8dee9;
   /* secondary and meta text: --text at these strengths, each at least 3:1 on every surface (contrast.test.ts) */
   --text-secondary-mix: 68%;
-  --text-muted-mix: 54%;
+  --text-muted-mix: 58%;
   --text-strong: #ffffff;
   --hairline: #434c5e;
   --border: #434c5e;

@@ -138,7 +138,8 @@ or `scrollbar-width`; `styles/scroll.test.ts` runs Burrow's `scrollRuleProblems`
 
 | Token | Used for |
 |---|---|
-| `--window-bg` | toolbar, tab bar, sidebar, status bar |
+| `--window-bg` | toolbar, tab bar, status bar |
+| `--sidebar-bg`, `--settings-nav-bg` | the sidebar and the Settings page list: `--window-bg` tinted toward `--app-hue` (yellow; 6% light, 12% dark; ADR 0057) |
 | `--panel-bg` | content: grids, documents, the active tab |
 | `--control` | overlays: palette, peek, popovers, context menus, dialogs; clearly brighter than `--panel-bg` |
 
@@ -488,7 +489,7 @@ no Save and no ✕: closing (⌘W, the red light, or Esc outside a field) hides 
 same page.
 
 - **Layout** is Burrow's `SettingsWindow` (the family's System Settings metrics, `--settings-*` tokens): a 190px
-  page list on `--window-bg`; the current page filled with the accent; page title in the drag strip, an optional
+  page list on `--settings-nav-bg`; the current page filled with the accent; page title in the drag strip, an optional
   one-line intro below it; groups 24px apart, each a semibold heading over an inset card (`--fill-subtle`, no
   border, rounded) of rows: label and description on the left, the control on the right, hairlines between them.
 - **Fields** commit on blur or ↩. A value Rust refuses stays in the field with Rust's message below it; Esc brings
@@ -622,7 +623,7 @@ value, else the current address. The Hover column is what the status bar shows.
 - **Tab bar** (`--window-bg`): tabs are cells separated by `--hairline`; the active tab takes `--panel-bg` and joins the
   content; preview tabs show italic titles. Tabs: readout (first, one per connection), query, table, object,
   project.
-- **Sidebar** (`--window-bg`): the Tables/History switch, the filter field, a `db · N tables` caption, then the
+- **Sidebar** (`--sidebar-bg`): the Tables/History switch, the filter field, a `db · N tables` caption, then the
   database tree. `view.sidebar` (⌃⌘S, the palette, or the ▤ button) hides it entirely (no rail); the state
   is persisted per connection (`sidebarHidden` in `ui_state.json`).
 - **Status bar** (`--window-bg`), left to right: ▤ sidebar toggle, the active tab's address in mono

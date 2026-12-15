@@ -4,6 +4,11 @@
 [data-scheme="ayu-light"] {
   color-scheme: light;
 
+  /* the signature hue (app-identity): only the sidebar and the Settings page list take it */
+  --app-hue: #ffcc00;
+  --sidebar-bg: color-mix(in oklch, var(--window-bg), var(--app-hue) 6%);
+  --settings-nav-bg: color-mix(in oklch, var(--window-bg), var(--app-hue) 6%);
+
   /* surfaces */
   --window-bg: #eef0f2;
   --panel-bg: #fcfcfc;
