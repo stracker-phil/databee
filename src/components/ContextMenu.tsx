@@ -1,4 +1,4 @@
-import { activePageScopes, bindingOf, chordLabel, getPageCommand, openMenu, type MenuEntry as BurrowEntry } from "@burrow/ui";
+import { activePageScopes, bindingOf, getPageCommand, openMenu, type MenuEntry as BurrowEntry } from "@burrow/ui";
 
 export interface MenuItem {
   label: string;
@@ -32,12 +32,12 @@ function toBurrow(item: MenuEntry): BurrowEntry {
     enabled: !item.disabled,
     title: item.title,
     detail: item.detail,
-    hint: item.command && !item.detail ? commandKey(item.command) : undefined,
+    keys: item.command && !item.detail ? commandKey(item.command) : undefined,
   };
 }
 
-/** The key label of a command in an active scope, "" otherwise; follows the user's rebinding. */
-function commandKey(id: string): string {
+/** The binding of a command in an active scope, none otherwise; follows the user's rebinding. */
+function commandKey(id: string): string | undefined {
   const scope = getPageCommand(id)?.scope;
-  return scope && activePageScopes().includes(scope) ? chordLabel(bindingOf(id)) : "";
+  return scope && activePageScopes().includes(scope) ? bindingOf(id) || undefined : undefined;
 }

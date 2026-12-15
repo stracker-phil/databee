@@ -83,20 +83,26 @@ describe("showContextMenu", () => {
     it("shows the key of the item's command while its scope is active", () => {
       connectedStore({ tabs: [tableTab()] });
       renderMenu(items);
-      expect(screen.getByRole("menuitem", { name: /Delete row/ })).toHaveTextContent("Delete row⌘⌫");
+      const item = screen.getByRole("menuitem", { name: "Delete row" });
+      expect(item).toHaveTextContent("⌘⌫");
+      expect(item).toHaveAttribute("aria-keyshortcuts", "Meta+Backspace");
     });
 
     it("shows the user's rebinding", () => {
       connectedStore({ tabs: [tableTab()] });
       useStore.setState({ keybindings: { "row.delete": "Mod+Shift+X" } });
       renderMenu(items);
-      expect(screen.getByRole("menuitem", { name: /Delete row/ })).toHaveTextContent("Delete row⇧⌘X");
+      const item = screen.getByRole("menuitem", { name: "Delete row" });
+      expect(item).toHaveTextContent("⇧⌘X");
+      expect(item).toHaveAttribute("aria-keyshortcuts", "Shift+Meta+X");
     });
 
     it("shows no key while the command's scope is inactive", () => {
       connectedStore({ tabs: [queryTab()] });
       renderMenu(items);
-      expect(screen.getByRole("menuitem", { name: "Delete row" })).toHaveTextContent(/^Delete row$/);
+      const item = screen.getByRole("menuitem", { name: "Delete row" });
+      expect(item).not.toHaveTextContent("⌘");
+      expect(item).not.toHaveAttribute("aria-keyshortcuts");
     });
   });
 });
