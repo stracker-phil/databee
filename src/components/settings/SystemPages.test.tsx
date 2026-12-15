@@ -127,7 +127,6 @@ describe("Status page", () => {
       await screen.findByText("No open connections.");
       mocked.appStatus.mockResolvedValue(status({ connections: [connection()] }));
       const group = within(screen.getByRole("region", { name: "Open connections" }));
-      expect(group.getByText("Reads their health again.")).toBeInTheDocument();
       await userEvent.click(group.getByRole("button", { name: "Refresh" }));
       expect(await screen.findByText("Connected")).toBeInTheDocument();
       expect(screen.queryByText("No open connections.")).not.toBeInTheDocument();

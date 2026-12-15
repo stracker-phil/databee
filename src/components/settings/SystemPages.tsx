@@ -57,9 +57,9 @@ const diagnosticGroup = (group: StatusGroup, reload: () => void): DiagnosticGrou
         anchor: GROUP_ANCHORS[group.title],
         empty: "No open connections.",
         action: (
-          <Row label="Health" description="Reads their health again.">
-            <button type="button" className="btn" onClick={reload}>Refresh</button>
-          </Row>
+          <button type="button" className="btn" onClick={reload}>
+            Refresh
+          </button>
         ),
       }
     : { ...group, anchor: GROUP_ANCHORS[group.title] };
