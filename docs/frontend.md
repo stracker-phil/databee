@@ -204,10 +204,10 @@ Conventions:
   Burrow's `PopUpButton` for `plain` (Burrow gap U3). Hidden sizer spans drawing every label as generated content
   keep its width at the widest choice.
 - Questions: `askConfirm` and `askPrompt` (`lib/questions.ts`) are Burrow's `confirm()` and `prompt()` (shown by the
-  `ConfirmHost` and `PromptHost` in `App.tsx`; Settings has a `ConfirmHost`) with Stage's attributes on the sheet:
-  `dialog`, `data-stage-dialog` (`confirm` or `prompt`, read by `openQuestion()` for Stage's `dialog` state and
-  the ⌥ peek) and `data-stage-buttons`, which names its Cancel and action buttons `dialog:cancel` and
-  `dialog:confirm`. They ask before a destructive query runs, before a recent connection that owns data goes,
+  `ConfirmHost` and `PromptHost` in `App.tsx`; Settings has a `ConfirmHost`) with Stage's anchors: `dialog` and
+  `data-stage-dialog` (`confirm` or `prompt`) on the sheet, `dialog:cancel` and `dialog:confirm` on its buttons
+  (Burrow's `cancelAttributes` and `actionAttributes`). `openQuestion()` reads the open question from Burrow's
+  `askedConfirmation()` and `askedPrompt()` for Stage's `dialog` state and the ⌥ peek. They ask before a destructive query runs, before a recent connection that owns data goes,
   and before a shortcut moves; and for a saved query's name, a snapshot's label and the key to compare with.
 - Writes: `queueChange` asks Rust to plan a row edit (`planChange`), keeps the returned plan with the table it
   writes (`target`) and resolves to its id (null when refused); `queueActionPreview(sessionId, id)` queues the plan of a rule action's preview (`queueActionPreview`); `applyChanges` sends the active session's plan ids, `undoLast` the newest batch id

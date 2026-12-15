@@ -1,17 +1,19 @@
-import { confirm, prompt, type PromptQuestion, type Question } from "@burrow/ui";
+import { askedConfirmation, askedPrompt, confirm, prompt, type PromptQuestion, type Question } from "@burrow/ui";
 
-/** Burrow's sheet takes attributes only on itself; Stage finds its buttons, Cancel first, through them. */
-const stageAttributes = (kind: "confirm" | "prompt") => ({
-  "data-stage": "dialog",
-  "data-stage-dialog": kind,
-  "data-stage-buttons": "dialog:cancel dialog:confirm",
+type Anchored = "attributes" | "cancelAttributes" | "actionAttributes";
+
+/** Stage's `dialog` anchor on the sheet and `dialog:cancel` / `dialog:confirm` on its buttons. */
+const stageAnchors = (kind: "confirm" | "prompt") => ({
+  attributes: { "data-stage": "dialog", "data-stage-dialog": kind },
+  cancelAttributes: { "data-stage": "dialog:cancel" },
+  actionAttributes: { "data-stage": "dialog:confirm" },
 });
 
-/** Burrow's `confirm()` with Stage's `dialog`, `dialog:cancel` and `dialog:confirm` anchors. */
-export const askConfirm = (question: Omit<Question, "attributes">) => confirm({ ...question, attributes: stageAttributes("confirm") });
+/** Burrow's `confirm()` with Stage's anchors. */
+export const askConfirm = (question: Omit<Question, Anchored>) => confirm({ ...question, ...stageAnchors("confirm") });
 
 /** Burrow's `prompt()` with the same anchors. */
-export const askPrompt = (question: Omit<PromptQuestion, "attributes">) => prompt({ ...question, attributes: stageAttributes("prompt") });
+export const askPrompt = (question: Omit<PromptQuestion, Anchored>) => prompt({ ...question, ...stageAnchors("prompt") });
 
 /** The kind of question open in this window, for Stage's state. */
-export const openQuestion = (): string | null => document.querySelector("[data-stage-dialog]")?.getAttribute("data-stage-dialog") ?? null;
+export const openQuestion = (): "confirm" | "prompt" | null => (askedConfirmation() ? "confirm" : askedPrompt() ? "prompt" : null);

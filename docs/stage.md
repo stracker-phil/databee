@@ -103,8 +103,8 @@ One verb, for example `act kind=click anchor=toolbar:settings`:
     with `:switch` (where it can be switched) and `:<action>` buttons
   - query tabs: `editor`, `results`, `query:run|run-all|cancel|error|results-picker`
   - dialogs: `dialog` (a plain modal or a question), `<window>:sheet` (`palette:sheet`, `rule-form:sheet`),
-    `dialog:confirm|cancel` (in Burrow's question sheets named by the sheet's `data-stage-buttons`, see
-    `src/stage/anchors.ts`)
+    `dialog:confirm|cancel` (on the buttons of Burrow's question sheets, through their `cancelAttributes` and
+    `actionAttributes`)
   - the pending changes tray: `tray`, `tray:apply|discard|undo`
   - object tabs: `object` (the panel), `object-header`, `object-actions` (the Actions button, only when the row has actions),
     `view-toggle` with `view-toggle:document` and `view-toggle:rows` (only in the active pane while several

@@ -24,7 +24,7 @@ every caller uses it:
 | Wrapper | Over Burrow's | Adds |
 |---|---|---|
 | `components/Modal.tsx` | `Modal` | Stage's `dialog` / `<window>:sheet` anchor and `data-stage-window` |
-| `lib/questions.ts` (`askConfirm`, `askPrompt`) | `confirm`, `prompt` | Stage's `dialog:cancel` / `dialog:confirm` anchors (gap U18) |
+| `lib/questions.ts` (`askConfirm`, `askPrompt`) | `confirm`, `prompt` | Stage's `dialog` anchor on the sheet and `dialog:cancel` / `dialog:confirm` on its buttons |
 | `components/ErrorBoundary.tsx` | `ErrorBoundary` | the crash written to DataBee's log, Open log folder |
 | `components/ContextMenu.tsx` (`showContextMenu`) | `openMenu` | DataBee's menu entries, a command's key only while its scope is active |
 | `state/slices/ui.ts` (`toast`) | `toast` | an error toast is also logged |
