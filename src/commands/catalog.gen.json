@@ -407,6 +407,17 @@
     "runs": "rust"
   },
   {
+    "id": "help.showUsageLog",
+    "title": "Show usage log",
+    "scope": "global",
+    "defaultBinding": null,
+    "menuLabel": "Show Usage Log",
+    "menuShares": null,
+    "fallbackFor": null,
+    "skipInText": false,
+    "runs": "rust"
+  },
+  {
     "id": "query.save",
     "title": "Save query",
     "scope": "editor",

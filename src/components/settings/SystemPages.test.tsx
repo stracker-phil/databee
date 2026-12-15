@@ -184,6 +184,37 @@ describe("Status page", () => {
   });
 });
 
+describe("Status page usage log", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetStore({ settings: settings() });
+    mocked.appStatus.mockResolvedValue(status());
+  });
+
+  it("shows the Record usage switch on when the setting is on", () => {
+    renderPage("status");
+    expect(screen.getByRole("switch", { name: "Record usage" })).toBeChecked();
+  });
+
+  it("shows the Record usage switch off when the setting is off", () => {
+    resetStore({ settings: settings({ recordUsage: false }) });
+    renderPage("status");
+    expect(screen.getByRole("switch", { name: "Record usage" })).not.toBeChecked();
+  });
+
+  it("saves recordUsage false when the switch is turned off", async () => {
+    renderPage("status");
+    await userEvent.click(screen.getByRole("switch", { name: "Record usage" }));
+    expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ recordUsage: false }));
+  });
+
+  it("runs Show Usage Log as the command help.showUsageLog", async () => {
+    renderPage("status");
+    await userEvent.click(screen.getByRole("button", { name: "Show Usage Log" }));
+    expect(mocked.runCommand).toHaveBeenCalledWith("help.showUsageLog");
+  });
+});
+
 describe("About page", () => {
   beforeEach(() => {
     vi.clearAllMocks();

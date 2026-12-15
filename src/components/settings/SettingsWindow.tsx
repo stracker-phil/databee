@@ -1,4 +1,4 @@
-import { resolveSettingsTarget, SettingsWindow as BurrowSettingsWindow, type SettingsReveal } from "@burrow/ui";
+import { resolveSettingsTarget, SettingsWindow as BurrowSettingsWindow, type SettingsReveal, useRecordedView } from "@burrow/ui";
 import { settingsPages, useSettingsPagesVersion } from "../../registry/settingsPages";
 import { useStore } from "../../state/store";
 
@@ -26,6 +26,7 @@ export function SettingsWindow({ request, onOpen }: { request: SettingsRequest; 
   const loaded = useStore((s) => s.settings !== null);
   const pages = settingsPages();
   const target = resolveSettingsTarget(pages, request.id);
+  useRecordedView(loaded && target ? `settings/${target.page.split("/")[0]}` : null);
   if (!loaded || !target) return null;
   return <BurrowSettingsWindow pages={pages} page={target.page} onPageChange={onOpen} reveal={revealOf(request, target.row)} />;
 }

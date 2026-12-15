@@ -43,7 +43,7 @@ These rules hold everywhere in the code. Keep them when you change things.
 
 ## Burrow
 
-DataBee builds on Burrow, the family's shared code, pinned by one release tag (`v0.9.1`): `@burrow/ui` in
+DataBee builds on Burrow, the family's shared code, pinned by one release tag (`v0.12.0`): `@burrow/ui` in
 `package.json` and `burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml`. Burrow's `docs/ui.md` and
 `docs/crates.md` say what each export does; moving to a newer tag is the blueprint's `upgrade` mode. The app
 keeps its domain, its `AppError`, its schemes and its texts.
@@ -51,14 +51,16 @@ keeps its domain, its `AppError`, its schemes and its texts.
 **Rust.** `burrow_core`: `lock` (poison-tolerant `MutexExt`, `RwLockExt`), `fs` (`create_private_dir`,
 `write_atomic`), `lenient` (`store/settings.rs`), `log_text`, `paths`, `pending::PendingReplies` (`remote.rs`,
 the Stage hub), `from_burrow_errors!` (`error.rs`), `instance` and `ipc` (`instance.rs`, `ipc.rs`), `keys` and
-the `bus` types (`bus/catalog.rs`, `menu.rs`), `keybindings::KeybindingsStore` (`store/keybindings.rs`),
+the `bus` types (`bus/catalog.rs`, `menu.rs`), `keybindings::KeybindingsStore` (`store/keybindings.rs`), `json_file` and `json_store` (every store in `store/`, `rules/project/store.rs`, `stage/settings.rs`), `usage` (`usage.rs`),
 `secrets` (`Secret`, `SecretStore`, `Keychain`, `MemorySecrets`; `secrets/mod.rs`, `connection.rs`), `status`
-(`diagnostics.rs`) and `no_network` (`lib.rs` tests). `burrow_tauri`: `log` (`lib.rs`), `dev` (`dev.rs`),
-`navigation` (the guard), `menu` (`menu.rs`) and `settings_window` (`window/settings.rs`).
+(`diagnostics.rs`), `lock::ClearOnDrop` (`health/`) and `no_network` (`lib.rs` tests). `burrow_tauri`: `log` (`lib.rs`),
+`dev` (`dev.rs`), `navigation` (the guard), `menu` (`menu.rs`), `window::MainWindow` and `focused_label`
+(`window/`), `usage` (`usage.rs`) and `settings_window` (`window/settings.rs`).
 
 **Page.** `@burrow/ui`: the palette token contract and the shared styles (`@burrow/ui/styles.css`, layered by `styles/layers.css`), the page command registry
 and keys (`commands/`), menus, toasts, `confirm` and `prompt`, `Modal`, `ErrorBoundary`, `TooltipHost`,
-`SegmentedControl`, `Splitter` and `usePaneSize`, `ShortcutsDialog`, `KeyCaps`, `InlineText`, the Settings window,
+`SegmentedControl`, `Splitter` and `usePaneSize`, `PopUpButton`, `Popover`, the `Sidebar` shell, `copyWithToast`,
+`revealIn`, `usePresentValue`, the usage recorder, `ShortcutsDialog`, `KeyCaps`, `InlineText`, the Settings window,
 its blocks and fields, `ShortcutsPage`, the Appearance and About rows, `DiagnosticsGroups`, the `.scroller`
 classes and `scrollRuleProblems`, `useApiResult`, `createRequestHelpers` and the theme helpers. Components import
 it directly; a wrapper exists only where DataBee adds its log, its store, its error type or Stage's anchors
@@ -145,6 +147,7 @@ view state, Stage settings, snapshots); passwords are in the Keychain (debug bui
 a `JsonStore` over a `JsonFile`: atomic writes with a random temp name, 0600 in a 0700 dir, defaults for
 missing files, unparsable files moved aside by the app's own process only; `databee mcp` and `databee query`
 open them read-only. Writes go through the store's `update_async`, which saves before it swaps the value in.
+The usage log (`<log folder>/usage/`, ADR 0058) records ids and kinds of what the owner does, never content.
 The databases the user connects to are not DataBee's data: it writes to them only through plan, review and
 apply (rule 6). Details: [backend: Persistence](backend.md#persistence).
 
@@ -166,6 +169,7 @@ src-tauri/                 Rust crate `databee` (lib `databee_lib`)
   src/session/             open sessions: Session (mod.rs), open/close and passwords (open.rs), the registry
                            (registry.rs), per-session module data (extensions.rs)
   src/folders.rs           opens the log and data folders in Finder
+  src/usage.rs             the usage log on Burrow's (ADR 0058): ids and kinds of what the owner does
   src/health/              connection health: pings, the guard that refuses calls while a server is gone,
                            retries without a password prompt, `session_health` events (database.md)
   src/schema.rs            per-session schema cache: tables, columns, keys, foreign keys, structures

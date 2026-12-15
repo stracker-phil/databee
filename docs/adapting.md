@@ -25,7 +25,7 @@ lists what such changes touch.
 
 ## Family catalog
 
-Last aligned with the catalog: 2026-12-05. The next adoption or upgrade checks each entry of the catalog's
+Last aligned with the catalog: 2026-12-15. The next adoption or upgrade checks each entry of the catalog's
 `references/log.md` (the `burrow` plugin's `app-blueprint` skill) after this date and moves the date forward
 when its plan is done.
 
@@ -120,6 +120,7 @@ can do all of this:
 | Add a Tauri command | [backend.md: Tauri commands](backend.md#tauri-commands) |
 | Change colors, schemes, accents or row padding | [frontend.md: styling](frontend.md#styling) |
 | Remove the Stage hook | [Removing Stage](#removing-stage) |
+| Remove the usage log | delete `src-tauri/src/usage.rs` and its calls (`usage::` in `lib.rs`, `bus/`, `window/`, `launch.rs`, `deep_link.rs`, `commands.rs`), `help.showUsageLog`, the Status page's Usage group and `setUsageRecorder` in `modules.ts`; without `manage` every other call is a no-op ([ADR 0058](adr/0058-a-usage-log-from-burrow.md)) |
 
 ### Add a driver
 

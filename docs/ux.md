@@ -506,14 +506,14 @@ same page.
   panes, sizes, fonts), Shortcuts; Queries, Display, Connections; Presentations (Stage), Status, About (the name, version,
   Data with Show Data Folder, Logs with Open Log Folder, license, source). There is no Privacy & Data page: DataBee keeps no data of its own beyond settings,
   saved connections, projects and the query history, all in the data folder About opens
-  ([ADR 0055](adr/0055-there-is-no-privacy-and-data-page.md)).
+  ([ADR 0055](adr/0055-there-is-no-privacy-and-data-page.md)); the usage log's two rows are on Status.
 - **Appearance** picks each mode's scheme from a pop-up grouped Light and Dark, not from tiles, and the accent
   from nine swatches without the family's System swatch ([ADR 0054](adr/0054-appearance-keeps-a-scheme-pop-up-and-no-system-accent.md)).
 - **Status** shows what Rust reports (`diagnostics.rs` `app_status`) through Burrow's `DiagnosticsGroups`: the log
-  level, Build (Version, Kind) and Open connections, one row per session with its health. Values only, in plain
+  level, Usage (Record usage, Show Usage Log; [ADR 0058](adr/0058-a-usage-log-from-burrow.md)), Build (Version, Kind) and Open connections, one row per session with its health. Values only, in plain
   words (`Connected`, `Reconnecting…`, `Down: <error>`); a tone icon only for ok, warning and error, none for
-  info. A click copies the value with a toast, and a clipboard icon shows on hover where the tone icon was. A
-  group without rows says so (`No open connections.`); Refresh reads the health again.
+  info. A click copies the value with a toast, and a clipboard icon shows on hover where the tone icon was. The
+  connections group without rows says so (`No open connections.`); Refresh reads the health again.
 - **Destructive actions** in Settings ask in an alertdialog sheet (Burrow's `confirm`); today the only one is
   reassigning a taken shortcut. Removing a connection lives on the connect screen and asks the same way.
 - **Text size** is two pixel fields (UI size and Data size, also ⌘= / ⌘- / ⌘0), not the family's

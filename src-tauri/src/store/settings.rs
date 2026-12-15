@@ -139,6 +139,8 @@ pub struct Settings {
     pub show_system_schemas: bool,
     #[serde(deserialize_with = "lenient")]
     pub log_level: LogLevel,
+    /// The usage log records what the owner does (ids and kinds only).
+    pub record_usage: bool,
 }
 
 impl Default for Settings {
@@ -165,6 +167,7 @@ impl Default for Settings {
             default_port: 3306,
             show_system_schemas: false,
             log_level: LogLevel::Info,
+            record_usage: true,
         }
     }
 }
@@ -353,6 +356,26 @@ mod tests {
 
             assert_eq!(
                 Settings::peek(dir.path()).live_interval_secs,
+                expected,
+                "{stored}"
+            );
+        }
+    }
+
+    #[test]
+    fn record_usage_is_on_unless_the_file_turns_it_off() {
+        assert!(Settings::default().record_usage);
+        for (stored, expected) in [
+            (r#"{}"#, true),
+            (r#"{"rowLimit": 42}"#, true),
+            (r#"{"recordUsage": true}"#, true),
+            (r#"{"recordUsage": false}"#, false),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::write(dir.path().join("settings.json"), stored).unwrap();
+
+            assert_eq!(
+                SettingsStore::open(dir.path()).get().record_usage,
                 expected,
                 "{stored}"
             );

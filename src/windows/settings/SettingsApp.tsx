@@ -1,4 +1,4 @@
-import { ConfirmHost, MenuHost, Toasts, TooltipHost, trackWindowFocus } from "@burrow/ui";
+import { ConfirmHost, MenuHost, Toasts, TooltipHost, trackWindowFocus, useRecordedOverlays } from "@burrow/ui";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api";
 import { SettingsWindow, type SettingsRequest } from "../../components/settings/SettingsWindow";
@@ -66,6 +66,7 @@ export function SettingsApp() {
   useWindowKeys();
   useSettingsLook(useStore((s) => s.settings));
   useEffect(trackWindowFocus, []);
+  useRecordedOverlays();
 
   return (
     <>

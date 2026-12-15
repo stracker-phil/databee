@@ -1,4 +1,4 @@
-import { createRequestHelpers } from "@burrow/ui";
+import { createRequestHelpers, recordUsage } from "@burrow/ui";
 import { toAppError } from "../api";
 import { useStore } from "./store";
 
@@ -13,6 +13,7 @@ const helpers = createRequestHelpers({
  */
 export function fail(e: unknown, context: string) {
   const err = toAppError(e);
+  recordUsage({ event: "error", kind: err.kind });
   if (err.kind === "connection_lost") useStore.getState().toast("info", `${context}: connection lost`);
   else helpers.fail(err, context);
   return err;

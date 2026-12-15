@@ -58,6 +58,7 @@ export function createApiMock() {
     getSettings: async () => settings(),
     updateSettings: async (s) => s,
     openLogFolder: async () => undefined,
+    usageRecord: async () => undefined,
     appStatus: async () => ({
       groups: [
         { title: "Build", rows: [{ label: "Version", value: "1.2.0", tone: "info", anchor: "status-version" }, { label: "Kind", value: "Debug", tone: "info", anchor: "status-kind" }] },

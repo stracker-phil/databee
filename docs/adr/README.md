@@ -70,3 +70,4 @@ Daybook, TimeTracker, Launcher) names the app and its record. The numbers in thi
 | [0055](0055-there-is-no-privacy-and-data-page.md) | There is no Privacy & Data page | Accepted (2026-12-09) |
 | [0056](0056-the-page-formats-database-times-itself.md) | The page formats database times itself | Accepted (2026-12-09) |
 | [0057](0057-the-sidebar-is-tinted-yellow.md) | The sidebar is tinted yellow | Accepted (2026-12-15) |
+| [0058](0058-a-usage-log-from-burrow.md) | A usage log from Burrow | Accepted (2026-12-15) |

@@ -461,7 +461,7 @@ useSettingsPagesVersion()    // re-renders the caller when a page registers
 - `components/settings/`: `form.ts` (`useSettingsForm`, `capitalize`), `ShortcutsPage.tsx` (Burrow's `ShortcutsPage`
   over the page commands grouped by scope; rows are anchored `shortcut:<command id>`, `shortcutRows` in
   `commands/shortcuts.ts` for the search, each also found by its group's title),
-  `SystemPages.tsx` (Status: the log level, then the groups of Burrow `StatusRow`s that `api.appStatus` reports,
+  `SystemPages.tsx` (Status: the log level, the Usage group (Record usage, Show Usage Log), then the groups of Burrow `StatusRow`s that `api.appStatus` reports,
   Rust's `diagnostics::app_status`, through Burrow's `DiagnosticsGroups`, so each value copies on a click with a
   toast; the connections group says "No open connections." (`empty`) and ends in a Refresh row (`action`); About:
   Burrow's `AboutPage` with `DataFolderRow`, `LogFolderRow` (with the log folder from `~`), the

@@ -1,5 +1,5 @@
 /** Settings → Status (the build, the log level in effect, the open connections) and About (version, folders, license). */
-import { AboutPage as BurrowAboutPage, DataFolderRow, DiagnosticsGroups, Group, LogFolderRow, Row, type DiagnosticGroup, type SettingsRow, type StatusGroup, PopUpButton } from "@burrow/ui";
+import { AboutPage as BurrowAboutPage, DataFolderRow, DiagnosticsGroups, Group, LogFolderRow, Row, type DiagnosticGroup, type SettingsRow, type StatusGroup, PopUpButton, Switch } from "@burrow/ui";
 import { useId } from "react";
 import { api, LOG_LEVELS, type AppStatus, type LogLevel } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
@@ -10,6 +10,9 @@ const SOURCE_URL = "https://github.com/stracker-phil/databee";
 export const STATUS_ROWS: SettingsRow[] = [
   { id: "status-log", title: "Log" },
   { id: "status-log-level", title: "Log level", keywords: ["logging", "trace", "debug"] },
+  { id: "status-usage", title: "Usage" },
+  { id: "status-record-usage", title: "Record usage", keywords: ["usage log", "statistics"] },
+  { id: "status-usage-log", title: "Usage log", keywords: ["statistics"] },
   { id: "status-build", title: "Build" },
   { id: "status-version", title: "Version" },
   { id: "status-kind", title: "Kind", keywords: ["debug", "release"] },
@@ -86,6 +89,20 @@ export function StatusPage() {
     <>
       <Group title="Log" anchor="status-log">
         <LogLevelRow s={s} set={set} status={status} />
+      </Group>
+      <Group title="Usage" anchor="status-usage">
+        <Switch
+          anchor="status-record-usage"
+          label="Record usage"
+          description="Which commands, views and windows you use, without SQL, values or names. Kept on this Mac for 12 months, one file a month."
+          checked={s.recordUsage}
+          onChange={(recordUsage) => set({ recordUsage })}
+        />
+        <Row label="Usage log" anchor="status-usage-log" description="One JSON line per event, in the log folder.">
+          <button type="button" className="btn" onClick={() => void api.runCommand("help.showUsageLog")}>
+            Show Usage Log
+          </button>
+        </Row>
       </Group>
       <DiagnosticsGroups groups={groups.map((group) => diagnosticGroup(group, reload))} />
     </>

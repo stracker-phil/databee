@@ -1231,7 +1231,11 @@ tableLiveCheck: boolean, confirmDestructive: boolean, nullLabel: string,
 /**
  * Longer text cells cross IPC as a preview; `fetch_cell` returns the full value.
  */
-maxCellChars: number, connectTimeoutSecs: number, defaultPort: number, showSystemSchemas: boolean, logLevel: LogLevel, };
+maxCellChars: number, connectTimeoutSecs: number, defaultPort: number, showSystemSchemas: boolean, logLevel: LogLevel, 
+/**
+ * The usage log records what the owner does (ids and kinds only).
+ */
+recordUsage: boolean, };
 
 export type ShippedIcon = { preset: string, icon: TableIcon, pattern: string, };
 

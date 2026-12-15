@@ -40,6 +40,7 @@ mod table_check;
 mod terminal;
 #[cfg(any(test, debug_assertions, feature = "test-util"))]
 pub mod test_support;
+mod usage;
 mod value;
 mod value_counts;
 mod window;
@@ -251,6 +252,9 @@ fn start_app(
         .setup(move |app| {
             log::info!("DataBee {} started", env!("CARGO_PKG_VERSION"));
             let state = app.state::<AppState>();
+            let how = usage::launch_how(&initial, hidden);
+            usage::manage(app.handle(), state.settings.get().record_usage);
+            usage::record(app.handle(), usage::UsageEvent::Launch { how });
             menu::show_first(app.handle());
             state.launches.push(initial);
             state.history.start_writer();
@@ -267,6 +271,7 @@ fn start_app(
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
+            usage::usage_record,
             commands::update_settings,
             commands::get_keybindings,
             commands::set_keybindings,
@@ -368,6 +373,8 @@ fn start_app(
                 if let Err(e) = app.state::<AppState>().history.flush() {
                     log::warn!("Could not save the query history: {e}");
                 }
+                usage::record(app, usage::UsageEvent::Quit);
+                usage::close(app);
             }
             _ => {}
         });

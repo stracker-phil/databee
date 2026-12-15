@@ -1,5 +1,6 @@
 pub mod settings;
 
+use burrow_core::usage::WindowAction;
 use burrow_tauri::window::MainWindow;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -47,6 +48,7 @@ const MAIN_WINDOW: MainWindow = MainWindow::new("DATABEE");
 
 pub fn hide_main(app: &AppHandle) {
     MAIN_WINDOW.hide(app);
+    crate::usage::record_window(app, MAIN, WindowAction::Close);
 }
 
 pub fn main_visible(app: &AppHandle) -> bool {
@@ -62,8 +64,15 @@ pub fn main_shown(app: &AppHandle) -> bool {
 /// The main window is declared hidden, so `--hidden` never flashes it; a normal launch shows it here.
 pub fn show_main(app: &AppHandle) {
     MAIN_WINDOW.show(app);
+    crate::usage::record_window(app, MAIN, WindowAction::Open);
 }
 
 pub fn bring_to_front(app: &AppHandle) {
+    let action = if MAIN_WINDOW.visible(app) {
+        WindowAction::Focus
+    } else {
+        WindowAction::Open
+    };
     MAIN_WINDOW.show(app);
+    crate::usage::record_window(app, MAIN, action);
 }

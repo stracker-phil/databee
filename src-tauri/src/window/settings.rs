@@ -37,11 +37,13 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
     };
     focus(&window);
     announce_shown(app, true);
+    crate::usage::record_window(app, LABEL, crate::usage::WindowAction::Open);
 }
 
 pub fn hide(app: &AppHandle) {
     WINDOW.hide(app);
     announce_shown(app, false);
+    crate::usage::record_window(app, LABEL, crate::usage::WindowAction::Close);
     super::bring_to_front(app);
 }
 

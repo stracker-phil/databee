@@ -148,6 +148,10 @@ pub async fn on_ipc_message(handle: AppHandle, message: IpcMessage) -> HandlerRe
         return Ok(serde_json::Value::Null);
     }
     log::info!("Received {} from another process", message.kind());
+    if !matches!(message, IpcMessage::Command { .. }) {
+        let id = format!("cli.{}", message.kind());
+        crate::usage::record_command(&handle, &id, crate::usage::Via::Cli);
+    }
     if matches!(message, IpcMessage::Quit) {
         handle.exit(0);
         return Ok(serde_json::Value::Null);

@@ -157,7 +157,11 @@ fn menus() -> Vec<MenuSpec> {
         "Help",
         &[
             &["help.shortcuts"],
-            &["help.openLogFolder", "help.showDataFolder"],
+            &[
+                "help.openLogFolder",
+                "help.showDataFolder",
+                "help.showUsageLog",
+            ],
         ],
     );
     vec![app, file, edit, view, data, go, window, help]

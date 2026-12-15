@@ -209,6 +209,9 @@ pub const CATALOG: &[CommandDef] = &[
     page("help.showDataFolder", "Show data folder", "global")
         .menu("Show Data Folder")
         .in_rust(),
+    page("help.showUsageLog", "Show usage log", "global")
+        .menu("Show Usage Log")
+        .in_rust(),
     page("query.save", "Save query", "editor")
         .fallback_for("changes.apply")
         .menu("Save Query"),

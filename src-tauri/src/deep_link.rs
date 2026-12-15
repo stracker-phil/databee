@@ -39,6 +39,7 @@ fn link_address(url: &str) -> String {
 }
 
 fn open(handle: &AppHandle, url: &str) {
+    crate::usage::record_command(handle, "link.open", crate::usage::Via::Link);
     let url = &link_address(url);
     let state = handle.state::<AppState>();
     let saved_spec = |slug: &str| {

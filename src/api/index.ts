@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { UsageEvent } from "@burrow/ui";
 import type {
   AppliedBatch,
   AppStatus,
@@ -93,6 +94,8 @@ export const api = {
   remoteReply: (id: string, result: unknown, error: string | null) => invoke<void>("remote_reply", { id, result, error }),
   /** Runs a command of the catalog that runs in Rust (`bus::run_command`). */
   runCommand: (id: string) => invoke<void>("run_command", { id }),
+  /** Hands a page event to the usage log (`usage::usage_record`), which cleans and writes it. */
+  usageRecord: (event: UsageEvent) => invoke<void>("usage_record", { event }),
   listRecents: () => invoke<RecentConnection[]>("list_recents"),
   /** Removes the saved connection with its projects, snapshots and recent objects. */
   removeRecent: (identity: string) => invoke<void>("remove_recent", { identity }),

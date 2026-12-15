@@ -28,3 +28,6 @@ page.
 - `docs/ux.md` → Settings names the exception.
 - If DataBee ever keeps something about the owner beyond the data folder (usage, telemetry, a remote
   account), this record is revisited.
+- Revisited (2026-12-15): the usage log ([0058](0058-a-usage-log-from-burrow.md)) keeps interaction ids in the
+  log folder. Its two rows (Record usage, Show Usage Log) sit on the Status page beside the log level; the
+  decision stands.

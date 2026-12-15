@@ -88,11 +88,7 @@ impl StageStore {
         };
         let initial = legacy.unwrap_or_else(|| store.get());
         // Saved even when unchanged, so the first launch writes the generated token.
-        if migrate
-            && let Err(e) = store
-                .update(initial)
-                .and_then(|_| Ok(store.store.save()?))
-        {
+        if migrate && let Err(e) = store.update(initial).and_then(|_| Ok(store.store.save()?)) {
             log::warn!("Cannot save the Stage settings: {e}");
         }
         store

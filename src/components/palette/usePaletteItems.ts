@@ -1,4 +1,4 @@
-import { bindingOf, listPageCommands, ranked, type PageCommand } from "@burrow/ui";
+import { bindingOf, getPageCommand, listPageCommands, ranked, recordCommand, runVia, type PageCommand } from "@burrow/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { PaletteHit, SavedEntry, TableInfo } from "../../api";
@@ -90,7 +90,11 @@ function commandItems(commands: PageCommand[], prefix: Prefix, needle: string): 
   return ranked(commands, needle, (c) => [c.title, c.id])
     .map((c): Item => ({ key: `cmd:${c.id}`, section: "Commands", title: c.title, binding: bindingOf(c.id) ?? undefined, go: () => {
         close();
-        void c.run();
+        runVia("palette", () => {
+          // A registered command records itself; an object action is not registered.
+          if (!getPageCommand(c.id)) recordCommand(c.id);
+          void c.run();
+        });
       },
     }));
 }

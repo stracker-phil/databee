@@ -58,6 +58,9 @@ pub fn apply_settings(app: &AppHandle, previous: Option<&Settings>, saved: &Sett
     if let Some(level) = effects.log_level {
         log::set_max_level(level);
     }
+    if previous.is_none_or(|p| p.record_usage != saved.record_usage) {
+        crate::usage::set_enabled(app, saved.record_usage);
+    }
 }
 
 #[tauri::command]

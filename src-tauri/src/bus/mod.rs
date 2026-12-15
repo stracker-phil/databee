@@ -13,6 +13,7 @@ use crate::folders;
 use crate::ipc::HandlerResult;
 use crate::remote::{Bridge, RemoteRequest};
 use crate::state::AppState;
+use crate::usage::Via;
 use crate::window;
 
 /// Sent to the page with the id of a page command whose native menu item was clicked.
@@ -24,6 +25,7 @@ enum RustAction {
     OpenSettings(Option<&'static str>),
     OpenLogFolder,
     ShowDataFolder,
+    ShowUsageLog,
     HideWindow,
     /// One text size step up or down; `None` resets.
     Zoom(Option<i8>),
@@ -41,6 +43,7 @@ fn rust_action(id: &str) -> Option<RustAction> {
         "settings.about" => Some(RustAction::OpenSettings(Some("about"))),
         "help.openLogFolder" => Some(RustAction::OpenLogFolder),
         "help.showDataFolder" => Some(RustAction::ShowDataFolder),
+        "help.showUsageLog" => Some(RustAction::ShowUsageLog),
         "window.hide" => Some(RustAction::HideWindow),
         "view.zoomIn" => Some(RustAction::Zoom(Some(1))),
         "view.zoomOut" => Some(RustAction::Zoom(Some(-1))),
@@ -65,6 +68,7 @@ async fn run_in_rust(app: &AppHandle, id: &str) -> AppResult<()> {
         Some(RustAction::OpenSettings(page)) => window::settings::open(app, page),
         Some(RustAction::OpenLogFolder) => folders::reveal_logs(app)?,
         Some(RustAction::ShowDataFolder) => folders::reveal_data(app)?,
+        Some(RustAction::ShowUsageLog) => crate::usage::show_folder(app)?,
         Some(RustAction::HideWindow) => window::hide_main(app),
         Some(RustAction::Zoom(step)) => zoom(app, step).await?,
         None => {
@@ -82,6 +86,7 @@ pub fn run_from_menu(app: &AppHandle, id: &str) {
         return;
     };
     let id = command.id;
+    crate::usage::record_command(app, id, Via::Menu);
     // The Close item (⌘W) acts on the window in front; Settings has no tabs.
     if id == "tabs.close" && window::settings::is_focused(app) {
         window::settings::hide(app);
@@ -108,6 +113,7 @@ pub fn run_from_menu(app: &AppHandle, id: &str) {
 /// Runs a command for another process (`databee command`, MCP). Page commands wait for the page's answer.
 pub async fn run(app: &AppHandle, id: &str) -> HandlerResult {
     let command = find(id).ok_or_else(|| format!("No command {id}"))?;
+    crate::usage::record_command(app, id, Via::Cli);
     match command.runs {
         Runs::Rust => run_in_rust(app, id)
             .await

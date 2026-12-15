@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { ConfirmHost, handlePageKeydown, MenuHost, PromptHost, Toasts, TooltipHost, trackWindowFocus, useWindowErrors } from "@burrow/ui";
+import { ConfirmHost, handlePageKeydown, MenuHost, PromptHost, Toasts, TooltipHost, runVia, trackWindowFocus, useRecordedOverlays, useRecordedView, useWindowErrors } from "@burrow/ui";
 import { api, toAppError } from "./api";
 import { ConnectScreen } from "./components/ConnectScreen";
 import { Dialogs } from "./components/Dialogs";
@@ -15,7 +15,7 @@ import { PendingTray } from "./components/PendingTray";
 import { PeekOverlay } from "./components/value/Peek";
 import { useValueHover } from "./components/value/useValueHover";
 import { useSettingsLook } from "./lib/theme";
-import { flushUiState, selectEffectiveAccent, selectSidebarHidden, useStore } from "./state/store";
+import { flushUiState, selectActiveTab, selectEffectiveAccent, selectSidebarHidden, useStore } from "./state/store";
 import "./styles/layers.css";
 import "./styles/fonts.css";
 import "./styles/schemes/ayu-mirage.css";
@@ -48,7 +48,7 @@ function useBackendEvents() {
     const unlisten = [
       api.onSettingsChanged(reloadSettings),
       api.onSettingsShown(useStore.getState().setSettingsShown),
-      api.onLaunch(() => void drainLaunches()), api.onPageCommand(runMenuCommand), api.onRemote((e) => void answerRemote(e)), api.onSessionHealth(setHealth)];
+      api.onLaunch(() => void drainLaunches()), api.onPageCommand((id) => void runVia(null, () => runMenuCommand(id))), api.onRemote((e) => void answerRemote(e)), api.onSessionHealth(setHealth)];
 
     // Coming back to the window, often right after starting the container again, retries once.
     const onFocus = () => retryLostSessions();
@@ -98,6 +98,8 @@ function AppShell({ children }: { children: React.ReactNode }) {
 
 function Main() {
   const hasSessions = useStore((s) => s.sessions.length > 0);
+  const tabKind = useStore((s) => selectActiveTab(s)?.kind);
+  useRecordedView(hasSessions ? (tabKind ? `tab/${tabKind}` : "workspace") : "connect");
   if (!hasSessions) return <ConnectScreen />;
   return (
     <AppShell>
@@ -107,6 +109,7 @@ function Main() {
 }
 
 export default function App() {
+  useRecordedOverlays();
   const settings = useStore((s) => s.settings);
   const accent = useStore(selectEffectiveAccent);
   useBackendEvents();
