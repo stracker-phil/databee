@@ -36,8 +36,8 @@ These rules hold everywhere in the code. Keep them when you change things.
    `async`; menu and window calls run on the main thread and never under a lock.
 8. **Logs carry no content:** kinds, ids, counts and lengths only; no SQL, values, names, paths or server
    messages.
-9. **Outside input is narrow:** links navigate and prefill (a saved query opened from outside runs unasked
-   only when it is read-only, [ADR 0049](adr/0049-outside-callers-never-write-on-their-own.md)), commands
+9. **Outside input is narrow:** links navigate and prefill (a saved query opened from outside opens in a tab and waits for ⌘↩,
+   [ADR 0049](adr/0049-outside-callers-never-write-on-their-own.md)), commands
    take the narrowest argument, files from folders the owner did not write are read with a cap and run
    nothing ([`robustness.md`](../.claude/rules/robustness.md)).
 

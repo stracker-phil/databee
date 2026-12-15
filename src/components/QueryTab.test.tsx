@@ -41,7 +41,7 @@ describe("QueryTab", () => {
     renderTab("SELECT ID, post_title FROM wp_posts");
     await userEvent.click(screen.getByRole("button", { name: /^Run$/ }));
 
-    expect(mocked.execute).toHaveBeenCalledWith("s1", "SELECT ID, post_title FROM wp_posts", false, false);
+    expect(mocked.execute).toHaveBeenCalledWith("s1", "SELECT ID, post_title FROM wp_posts", false);
     const grid = await screen.findByRole("grid");
     expect(within(grid).getByText("Hello world")).toBeInTheDocument();
     expect(within(grid).getByText("NULL")).toBeInTheDocument();
@@ -59,7 +59,7 @@ describe("QueryTab", () => {
       const content = container.querySelector(".cm-content") as HTMLElement;
       EditorView.findFromDOM(content)!.dispatch({ selection: { anchor: "SELECT 1;\nSELECT 2;".length } });
       fireEvent.keyDown(content, { key: "Enter", metaKey: true });
-      expect(mocked.execute).toHaveBeenCalledWith("s1", "SELECT 2", false, false);
+      expect(mocked.execute).toHaveBeenCalledWith("s1", "SELECT 2", false);
     } finally {
       window.removeEventListener("keydown", handlePageKeydown, true);
     }
@@ -145,7 +145,17 @@ describe("QueryTab", () => {
     const dialog = await screen.findByRole("alertdialog", { name: "Run destructive statement?" });
     expect(dialog).toHaveTextContent("TRUNCATE removes all rows of the table");
     await userEvent.click(within(dialog).getByRole("button", { name: "Run anyway" }));
-    expect(mocked.execute).toHaveBeenLastCalledWith("s1", "TRUNCATE wp_actionscheduler_logs", true, false);
+    expect(mocked.execute).toHaveBeenLastCalledWith("s1", "TRUNCATE wp_actionscheduler_logs", true);
+  });
+
+  it("does not run the statement when Return is pressed in the confirmation dialog", async () => {
+    mocked.execute.mockRejectedValueOnce({ kind: "confirmation_required", message: "TRUNCATE removes all rows of the table", code: null });
+    renderTab("TRUNCATE wp_actionscheduler_logs");
+    await userEvent.click(screen.getByRole("button", { name: /^Run$/ }));
+    await screen.findByRole("alertdialog", { name: "Run destructive statement?" });
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(mocked.execute).not.toHaveBeenCalledWith("s1", "TRUNCATE wp_actionscheduler_logs", true);
   });
 
   it("shows the server's reason in the confirmation dialog", async () => {
@@ -426,7 +436,7 @@ describe("QueryTab", () => {
       await userEvent.click(await screen.findByRole("option", { name: /wc-failed/ }));
 
       await waitFor(() => expect(mocked.narrowQuery).toHaveBeenCalledWith("s1", sql, "status", "wc-failed"));
-      await waitFor(() => expect(mocked.execute).toHaveBeenLastCalledWith("s1", "SELECT status FROM wp_wc_orders WHERE `status` = 'wc-failed'", false, false));
+      await waitFor(() => expect(mocked.execute).toHaveBeenLastCalledWith("s1", "SELECT status FROM wp_wc_orders WHERE `status` = 'wc-failed'", false));
       expect(useStore.getState().tabs[0]).toMatchObject({ sql: "SELECT status FROM wp_wc_orders WHERE `status` = 'wc-failed'" });
       expect(screen.queryByRole("dialog", { name: /Value counts/ })).not.toBeInTheDocument();
     });

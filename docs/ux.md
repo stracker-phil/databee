@@ -876,7 +876,8 @@ Page keys run on Burrow's registry (`handlePageKeydown`, `keyVerdict`), which de
 
 - **Window keys rest under an overlay.** While a sheet, popover, menu or the palette is open, only Settings, the
   shortcut overview and zoom run (`ABOVE_OVERLAYS` in `commands/index.ts`); every other key belongs to the
-  overlay. Native menu items follow the same rule (`runMenuCommand`).
+  overlay. Native menu items and `databee command` are deliberate and run under an overlay too
+  (`runMenuCommand`, `fromMenuBar`).
 - **A held key never repeats a write.** Auto-repeat runs only the commands in `REPEATABLE` (zoom, back and
   forward, next and previous tab, the column stack's moves); for any other command the repeats are swallowed.
 - **Return that confirms composed text is not a command.** A key press during IME composition is the input

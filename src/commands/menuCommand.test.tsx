@@ -55,14 +55,14 @@ describe("runMenuCommand", () => {
     expect(runMenuCommand("no.such.command")).toBe(false);
   });
 
-  it("yields to an open sheet except for the commands that stay allowed", () => {
+  it("runs a command while a sheet is open", () => {
     render(
       <Modal onClose={() => {}} label="Sheet">
         <button>Apply</button>
       </Modal>,
     );
-    expect(runMenuCommand("tabs.new")).toBe(false);
-    expect(useStore.getState().tabs).toHaveLength(1);
+    expect(runMenuCommand("tabs.new")).toBe(true);
+    expect(useStore.getState().tabs).toHaveLength(2);
     expect(runMenuCommand("view.zoomReset")).toBe(true);
   });
 });

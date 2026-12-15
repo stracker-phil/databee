@@ -3,6 +3,8 @@
 ## Status
 
 Accepted (2026-11-27), implemented. Updated 0025.
+Changed 2026-12-15: a saved query opened from outside no longer runs, read-only or not; it opens in its tab
+(family catalog: links never run stored SQL).
 
 ## Context
 
@@ -16,13 +18,13 @@ check of `query` also trusted the lexer where the server reads a script differen
 
 - The catalog marks the commands that run SQL or change rows (`CommandDef.writes` in `bus/catalog.rs`); MCP's
   `command` refuses them. The CLI and Stage keep them: the user runs those.
-- A saved query opened from outside (`openFromOutside`: links, `databee open`, MCP `open`) runs unasked only
-  when `db::classify::is_read_only` passes; otherwise `execute` answers `confirmation_required`
-  (`db_commands::confirm_writes_from_outside`) and the page asks first.
+- A saved query opened from outside (`openFromOutside`: links, `databee open`, MCP `open`) opens in its tab
+  with its SQL and does not run (`openSavedQuery` with `fromOutside`); the user runs it.
 - `is_read_only` refuses every script the server could split differently than the lexer, and pinned queries
   on the readout must pass it too (`readout/parts/pinned.rs`).
-- Rejected: never running a query opened from outside (every `databee open …/q/…` of a SELECT would need a
-  second step); a list of allowed command ids in `mcp/` (it would drift from the catalog); a lexer that
+- Rejected: running a read-only query opened from outside unasked, and asking first for the rest (used until
+  2026-12-15; the family catalog says links never run stored SQL, and the lexer check was one more gate to
+  trust); a list of allowed command ids in `mcp/` (it would drift from the catalog); a lexer that
   follows the server version and `sql_mode` (far more code than refusing the few ambiguous spellings).
 
 ## Consequences

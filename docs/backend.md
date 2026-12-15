@@ -179,9 +179,7 @@ pure and carries `identity`, `account` (the Keychain account that also scopes hi
 `default_slug`) and passes it to `Session::new`; `Sessions::rename_slug` renames open sessions in place. `session::close`
 removes the session and calls `Database::close`, which interrupts a running query and closes the editor
 connection and the pool. `db_commands::run_query` holds `execute`'s logic (confirmation gate before the
-session lookup, history entry for failed queries too). `execute(…, fromOutside)` first asks
-`confirm_writes_from_outside`: a run another process asked for returns `confirmation_required` unless the SQL
-passes `is_read_only`. `execute` and `browse_table` run through `Session::execute`
+session lookup, history entry for failed queries too). `execute` and `browse_table` run through `Session::execute`
 and `Session::browse`, which hand every result set to the session's `CellCache` (`Session.cells`); it numbers
 the set and keeps the full text of its `longText` cells.
 
@@ -366,7 +364,7 @@ starts (`lib.rs` binds the outcome first): tokio's stdin would block on it other
 - **UI tools** (`mcp/ui.rs`): `current`, `open(address, focus = false)` and `command(id)` go to the app with
   `ipc::request`. Without a listener they fail with "DataBee is not running". `command` refuses the catalog's
   `writes` commands (`CommandDef.writes`: running the editor's SQL, applying or undoing changes, deleting or
-  duplicating a row, setting NULL), and a saved query opened from outside runs unasked only when it reads
+  duplicating a row, setting NULL), and a saved query opened from outside opens without running
   ([ADR 0049](adr/0049-outside-callers-never-write-on-their-own.md)).
 - **Read-only:** no tool writes. Plans, actions and project rules are not reachable.
 - **Keychain:** `databee mcp` normally runs the app's own binary (`scripts/install.sh` links

@@ -7,7 +7,6 @@ use crate::address::Address;
 use crate::address::resolve::{self, Resolved};
 use crate::db::browse::select_all_sql;
 use crate::db::changes::{self, ChangeRequest};
-use crate::db::classify::is_read_only;
 use crate::db::narrow;
 use crate::db::plans::{AppliedBatchInfo, BatchId, PlanId, PlannedChange};
 use crate::db::safety::destructive_reason;
@@ -109,21 +108,8 @@ pub async fn execute(
     session_id: String,
     sql: String,
     confirmed: bool,
-    from_outside: Option<bool>,
 ) -> AppResult<ExecuteResponse> {
-    if from_outside == Some(true) && !confirmed {
-        confirm_writes_from_outside(&state, &session_id, &sql)?;
-    }
     run_query(&state, &session_id, sql, confirmed).await
-}
-
-/// A query another process asked to open (a link, `databee open`, MCP) runs unasked only when
-/// it reads; anything else waits for the user, so no outside caller writes on its own (ADR 0049).
-pub fn confirm_writes_from_outside(state: &AppState, session_id: &str, sql: &str) -> AppResult<()> {
-    let dialect = state.sessions.get(session_id)?.db.dialect();
-    is_read_only(sql, dialect).map_err(|reason| {
-        AppError::ConfirmationRequired(format!("It was opened from outside DataBee. {reason}"))
-    })
 }
 
 /// Runs a user query and records it in the history, failed or not. The confirmation gate
@@ -420,32 +406,6 @@ mod tests {
         let err = run_query(&state, "unknown", "SELECT 1".into(), false)
             .await
             .unwrap_err();
-
-        assert_eq!(err.kind(), ErrorKind::SessionNotFound);
-    }
-
-    #[test]
-    fn outside_queries_that_read_pass_without_confirmation() {
-        let (_dir, state) = state_with(FakeDatabase::new());
-
-        assert!(confirm_writes_from_outside(&state, "s1", "SELECT 1").is_ok());
-    }
-
-    #[test]
-    fn outside_queries_that_write_need_confirmation() {
-        let (_dir, state) = state_with(FakeDatabase::new());
-
-        let err = confirm_writes_from_outside(&state, "s1", "UPDATE t SET a = 1 WHERE id = 2")
-            .unwrap_err();
-
-        assert_eq!(err.kind(), ErrorKind::ConfirmationRequired);
-    }
-
-    #[test]
-    fn outside_query_on_an_unknown_session_is_an_error() {
-        let (_dir, state) = state_with(FakeDatabase::new());
-
-        let err = confirm_writes_from_outside(&state, "unknown", "SELECT 1").unwrap_err();
 
         assert_eq!(err.kind(), ErrorKind::SessionNotFound);
     }

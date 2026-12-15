@@ -125,7 +125,7 @@ describe("Readout", () => {
     });
     expect(screen.getByText("no row")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "siteurl" }));
-    await vi.waitFor(() => expect(mocked.execute).toHaveBeenCalledWith("s1", query.sql, false, false));
+    await vi.waitFor(() => expect(mocked.execute).toHaveBeenCalledWith("s1", query.sql, false));
     expect(selectActiveTab(useStore.getState())).toMatchObject({ kind: "query", title: "siteurl" });
   });
 

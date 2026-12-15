@@ -6,19 +6,19 @@ import { findTab } from "./tabs";
 import { askConfirm } from "../../lib/questions";
 
 export interface QuerySlice {
-  runQuery: (tabId: string, sql: string, confirmed?: boolean, fromOutside?: boolean) => Promise<void>;
+  runQuery: (tabId: string, sql: string, confirmed?: boolean) => Promise<void>;
   cancelQuery: (tabId: string) => Promise<void>;
 }
 
 export const querySlice: Slice<QuerySlice> = {
   create: (set, get) => ({
-    async runQuery(tabId, sql, confirmed = false, fromOutside = false) {
+    async runQuery(tabId, sql, confirmed = false) {
       const tab = findTab(get(), tabId, "query");
       // `running` is set synchronously below, so a second run cannot start before the first replies.
       if (!tab || tab.running || !sql.trim() || blockedWhileLost(get, tab.sessionId, "run queries")) return;
       get().updateQueryTab(tabId, { running: true, error: undefined });
       try {
-        const response = await api.execute(tab.sessionId, sql, confirmed, fromOutside);
+        const response = await api.execute(tab.sessionId, sql, confirmed);
         get().updateQueryTab(tabId, {
           running: false,
           response,
@@ -40,12 +40,11 @@ export const querySlice: Slice<QuerySlice> = {
         if (error.kind === "confirmation_required") {
           get().updateQueryTab(tabId, { running: false });
           void askConfirm({
-            title: fromOutside ? "Run this query?" : "Run destructive statement?",
+            title: "Run destructive statement?",
             text: error.reason ?? error.message,
             action: "Run anyway",
-            defaultButton: "action",
           }).then((confirmed) => {
-            if (confirmed) void get().runQuery(tabId, sql, true, fromOutside);
+            if (confirmed) void get().runQuery(tabId, sql, true);
           });
         } else {
           get().updateQueryTab(tabId, { running: false, error });

@@ -117,9 +117,7 @@ export const api = {
     invoke<Record<string, string[]>>("completion_schema", { sessionId, database }),
   useDatabase: (sessionId: string, database: string) =>
     invoke<void>("use_database", { sessionId, database }),
-  /** `fromOutside`: another process asked for the run, so SQL that is not read-only asks for confirmation first. */
-  execute: (sessionId: string, sql: string, confirmed = false, fromOutside = false) =>
-    invoke<ExecuteResponse>("execute", { sessionId, sql, confirmed, fromOutside }),
+  execute: (sessionId: string, sql: string, confirmed = false) => invoke<ExecuteResponse>("execute", { sessionId, sql, confirmed }),
   cancelQuery: (sessionId: string) => invoke<void>("cancel_query", { sessionId }),
   /** The full text of a `longText` cell of the result set `resultId`. */
   fetchCell: (sessionId: string, resultId: number, row: number, col: number) =>

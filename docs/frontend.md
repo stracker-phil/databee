@@ -45,9 +45,8 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
 
 Launch and remote "open" requests (`handleLaunchEvents`, `handle` in `commands/remote.ts`) go through
 `openFromOutside` (`state/outside.ts`): an address, or an entity shorthand resolved with `api.document`, kept
-with `keepDocument` and opened with `openObject`. It opens addresses with `fromOutside`, which
-`openSavedQuery` and `runQuery` pass to `api.execute`: a saved query that is not read-only then asks
-("Run this query?") before it runs.
+with `keepDocument` and opened with `openObject`. It opens addresses with `fromOutside`, so
+`openSavedQuery` opens a saved query in its tab without running it: a link never runs stored SQL.
 
 Layout:
 - Without a session, the window shows `ConnectScreen`.
@@ -277,7 +276,8 @@ bindings are listed in [ux.md](ux.md#keys).
   commands' ⌘⌫, ⌘D, ⇧⌘⌫ edit text there). While a dialog, the palette or any registered sheet or popover
   is open (`overlayTakesKeys`), only the commands in `ABOVE_OVERLAYS` (Settings, the shortcut overview, zoom;
   registered `aboveOverlays`) run; other keys reach the overlay. Native menu items
-  go through `runMenuCommand`, which applies the same rule. Auto-repeated keydowns are swallowed unless the
+  and `databee command` go through `runMenuCommand`, which passes `fromMenuBar`: both are deliberate, so they
+  run under an overlay too. Auto-repeated keydowns are swallowed unless the
   command is in `REPEATABLE` (`repeatable`: zoom, back/forward, next/previous tab, the focus moves of the column stack). Keys inside a `[data-recording]`
   element (the Settings → Shortcuts recorder) are left alone, so already-bound combos can be recorded.
   A keydown during IME composition (`isComposing`) is the input method's, never a command.

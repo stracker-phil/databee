@@ -407,7 +407,7 @@ describe("CommandPalette", () => {
       await userEvent.keyboard("{Enter}");
       expect(selectActiveTab(useStore.getState())).toMatchObject({ kind: "query", title: "Failed orders", sql: failed.sql });
       expect(useStore.getState().paletteOpen).toBe(false);
-      await vi.waitFor(() => expect(mocked.execute).toHaveBeenCalledWith("s1", failed.sql, false, false));
+      await vi.waitFor(() => expect(mocked.execute).toHaveBeenCalledWith("s1", failed.sql, false));
     });
 
     it("opens a preset query as an unsaved copy", async () => {
