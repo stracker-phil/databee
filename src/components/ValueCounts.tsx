@@ -1,11 +1,10 @@
 /** "Value counts" of a grid column: each stored value of the column with how often it occurs; a click filters by it.
  *  Own rather than Burrow's `Popover`, which places itself only once and not again when the counts arrive (U16). */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { isTopOverlay, useOverlay } from "@burrow/ui";
+import { isTopOverlay, useOverlay, usePresentValue } from "@burrow/ui";
 import { api, type Cell, type ColumnEquals } from "../api";
 import { formatCount } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";
-import { useLeaving } from "../lib/useLeaving";
 import { Value } from "./value/Value";
 
 /** What Rust counts (`value_counts`), capped there too. */
@@ -136,7 +135,7 @@ interface PopoverProps extends Omit<Props, "target" | "onPick" | "leaving"> {
 
 /** The value counts of `target`, fading out once it turns null. */
 export function ValueCountsPopover({ target, onPick, ...props }: PopoverProps) {
-  const { shown, leaving } = useLeaving(target);
+  const { value: shown, leaving } = usePresentValue(target);
   if (!shown) return null;
   return <ValueCounts {...props} target={shown} leaving={leaving} onPick={(value) => onPick(shown, value)} />;
 }

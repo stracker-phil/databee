@@ -1,5 +1,5 @@
 import { shownToasts } from "@burrow/ui";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -170,6 +170,13 @@ describe("PinDialog", () => {
     await save();
     expect(onSubmit).not.toHaveBeenCalled();
     expect(useStore.getState().dialog).not.toBeNull();
+  });
+
+  it("leaves the document when the store closes the dialog", async () => {
+    open(null);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    act(() => useStore.getState().closeDialog());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { hidden: true })).not.toBeInTheDocument());
   });
 
   it("does not submit when cancelled", async () => {

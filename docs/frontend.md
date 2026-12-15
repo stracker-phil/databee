@@ -413,7 +413,7 @@ counts. Each value renders with `Value`; a click (or Enter) on its row filters:
   single-table `SELECT` (`narrow_refusal`).
 
 Binary and long text values show but cannot filter. Both tabs mount `ValueCountsPopover` with the open target or `null`; closing it keeps
-the last target for `--motion-base` (`lib/useLeaving.ts`, over Burrow's `usePresence`) while it fades out,
+the last target for `--motion-base` (Burrow's `usePresentValue`) while it fades out,
 `inert` and no longer registered as an overlay.
 
 ### Settings pages

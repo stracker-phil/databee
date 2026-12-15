@@ -1,10 +1,11 @@
 import { useId, useState } from "react";
 import { KeyRound } from "lucide-react";
-import { ShortcutsDialog } from "@burrow/ui";
+import { ShortcutsDialog, usePresentValue } from "@burrow/ui";
 import { type ColumnInfo, type ConnectionSpec, type Home } from "../api";
 import { DEFAULT_PIN_ROWS, pinChoice, pinOf, type PinChoice } from "../lib/pins";
 import { useStore } from "../state/store";
-import { Modal } from "./Modal";
+import type { Dialog } from "../state/slices/ui";
+import { LeavingSheet, Modal } from "./Modal";
 import { PopUpButton } from "./PopUpButton";
 import { CONNECT_TITLE_ID, ConnectForm } from "./ConnectScreen";
 import { ActionSheet } from "./object/ActionSheet";
@@ -187,11 +188,20 @@ function InsertRowDialog({ database, table, columns }: { database: string; table
   );
 }
 
+/** The open dialog; a closed one stays mounted while its sheet fades out. */
 export function Dialogs() {
-  const dialog = useStore((s) => s.dialog);
+  const { value: dialog, leaving } = usePresentValue(useStore((s) => s.dialog));
+  if (!dialog) return null;
+  return (
+    <LeavingSheet.Provider value={leaving}>
+      <DialogSheet dialog={dialog} leaving={leaving} />
+    </LeavingSheet.Provider>
+  );
+}
+
+function DialogSheet({ dialog, leaving }: { dialog: Dialog; leaving: boolean }) {
   const hasSessions = useStore((s) => s.sessions.length > 0);
   const close = useStore((s) => s.closeDialog);
-  if (!dialog) return null;
   switch (dialog.type) {
     case "action":
       return <ActionSheet {...dialog} />;
@@ -202,7 +212,8 @@ export function Dialogs() {
     case "insertRow":
       return <InsertRowDialog {...dialog} />;
     case "shortcuts":
-      return <ShortcutsDialog scopes={dialog.scopes} onClose={close} attributes={SHORTCUTS_ANCHORS} />;
+      // Burrow's overview has no fade of its own.
+      return leaving ? null : <ShortcutsDialog scopes={dialog.scopes} onClose={close} attributes={SHORTCUTS_ANCHORS} />;
     case "snapshots":
       return <SnapshotsDialog {...dialog} />;
     case "connect":

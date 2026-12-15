@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
+import { usePresentValue } from "@burrow/ui";
 import { Search } from "lucide-react";
 import { useStore } from "../state/store";
-import { Modal } from "./Modal";
+import { LeavingSheet, Modal } from "./Modal";
 import { PaletteFooter, PaletteList } from "./palette/PaletteList";
 import type { Prefix } from "./palette/parse";
 import { usePaletteItems } from "./palette/usePaletteItems";
@@ -12,8 +13,15 @@ import { PeekCard } from "./value/Peek";
 export function CommandPalette() {
   const open = useStore((s) => s.paletteOpen);
   const seed = useStore((s) => s.paletteSeed);
-  // Mounted per opening (and per seed, so a command run from the palette can reopen it with a prefix).
-  return open ? <PaletteSheet key={seed} /> : null;
+  // Mounted per opening (and per seed, so a command run from the palette can reopen it with a prefix); a closed
+  // one stays while it fades out.
+  const { value: shown, leaving } = usePresentValue(open ? seed : null);
+  if (shown === null) return null;
+  return (
+    <LeavingSheet.Provider value={leaving}>
+      <PaletteSheet key={shown} />
+    </LeavingSheet.Provider>
+  );
 }
 
 function emptyText(prefix: Prefix, needle: string, rowSearch: boolean): string {

@@ -3,7 +3,7 @@ import { api, type Address, type AppError, type ColumnInfo, type ConnectionSpec,
 import { fail } from "../requests";
 import type { Slice, Store } from "../store";
 
-type Dialog =
+export type Dialog =
   | { type: "connect"; spec?: ConnectionSpec; error?: AppError }
   | { type: "password"; spec: ConnectionSpec; account: string | null; error?: string; savePassword: boolean }
   /** A rule action on a row, or on a table address without a filter: its params and what it writes, before it is queued. */

@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Modal } from "./Modal";
+import { LeavingSheet, Modal } from "./Modal";
 
 function Sheet({ onClose = () => {} }: { onClose?: () => void }) {
   return (
@@ -180,6 +180,38 @@ describe("Modal", () => {
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByRole("button", { name: "First" }), { key: "Escape" });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  describe("Stage anchors", () => {
+    it("marks the sheet as the dialog window", () => {
+      render(<Sheet />);
+      expect(screen.getByRole("dialog", { name: "Sheet" })).toHaveAttribute("data-stage", "dialog");
+    });
+
+    it("marks the sheet as a sheet of its own window when a stage window is given", () => {
+      render(
+        <Modal onClose={() => {}} label="Sheet" stageWindow="settings">
+          <button>First</button>
+        </Modal>,
+      );
+      const dialog = screen.getByRole("dialog", { name: "Sheet" });
+      expect(dialog).toHaveAttribute("data-stage", "settings:sheet");
+      expect(dialog).toHaveAttribute("data-stage-window", "settings");
+    });
+
+    it("drops the anchors and goes inert while it fades out", () => {
+      render(
+        <LeavingSheet.Provider value={true}>
+          <Modal onClose={() => {}} label="Sheet" stageWindow="settings">
+            <button>First</button>
+          </Modal>
+        </LeavingSheet.Provider>,
+      );
+      const dialog = screen.getByRole("dialog", { name: "Sheet", hidden: true });
+      expect(dialog).not.toHaveAttribute("data-stage");
+      expect(dialog).not.toHaveAttribute("data-stage-window");
+      expect(dialog.closest("[inert]")).not.toBeNull();
+    });
   });
 
   it("closes when the backdrop is pressed", async () => {

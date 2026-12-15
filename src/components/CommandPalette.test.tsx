@@ -52,6 +52,12 @@ describe("CommandPalette", () => {
     delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
 
+  it("leaves the document when the store closes the palette", async () => {
+    openPalette();
+    act(() => useStore.getState().setPaletteOpen(false));
+    await vi.waitFor(() => expect(screen.queryByLabelText("Search everything")).not.toBeInTheDocument());
+  });
+
   describe("without a query", () => {
     beforeEach(() =>
       useStore.setState({
