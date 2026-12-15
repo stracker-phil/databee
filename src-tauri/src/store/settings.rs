@@ -260,6 +260,11 @@ impl SettingsStore {
         }
     }
 
+    /// The backup's file name once, if `settings.json` could not be read and was moved aside.
+    pub fn take_moved_aside(&self) -> Option<String> {
+        self.store.take_moved_aside()
+    }
+
     pub fn get(&self) -> Settings {
         self.store.read(Settings::clone)
     }

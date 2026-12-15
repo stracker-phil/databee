@@ -42,6 +42,11 @@ impl ProjectsStore {
         }
     }
 
+    /// The backup's file name once, if `projects.json` could not be read and was moved aside.
+    pub fn take_moved_aside(&self) -> Option<String> {
+        self.store.take_moved_aside()
+    }
+
     pub fn open_read_only(dir: &Path) -> Self {
         Self {
             store: JsonStore::open_read_only(dir.join("projects.json"), |file| file),

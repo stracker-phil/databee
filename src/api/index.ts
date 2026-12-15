@@ -5,6 +5,7 @@ import type {
   AppStatus,
   ChangeRequest,
   ColumnEquals,
+  LostFile,
   NewValue,
   PlannedChange,
   ErrorKind,
@@ -98,7 +99,7 @@ export const api = {
   /** What `removeRecent` deletes along with the connection. */
   connectionFootprint: (identity: string) => invoke<ConnectionFootprint>("connection_footprint", { identity }),
   /** The backup's file name, once, when the saved connections could not be read at startup. */
-  takeLostRecents: () => invoke<string | null>("take_lost_recents"),
+  takeLostFiles: () => invoke<LostFile[]>("take_lost_files"),
   /** Rust validates the slug (`[a-z0-9-]`, unique among saved connections) and renames open sessions too. */
   renameConnectionSlug: (identity: string, slug: string) => invoke<void>("rename_connection_slug", { identity, slug }),
 

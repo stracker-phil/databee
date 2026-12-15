@@ -29,8 +29,8 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
    1. `loadSettings()` loads settings and keybindings (`installCommands` hands every change of the store's
       `keybindings` to Burrow's `setBindingOverrides`). `installCommands()` runs again, then `drainLaunches()` pulls the queued launch requests (`take_launch_events`) into
       `handleLaunchEvents` (`session` slice). `loadAccents()` loads the databases' accents.
-      `take_lost_recents` names the backup when `connections.json` could not be read at startup, and an
-      error toast says so (once per app run).
+      `take_lost_files` names each file the owner set up (connections, projects, settings, keybindings) that
+      could not be read at startup with its backup, and an error toast says so (once per app run).
    2. It subscribes to `settings_changed` (load settings again), `settings_shown`
       (`setSettingsShown`), `launch` (drain again), `page_command` (menu clicks → `runMenuCommand`), `remote`
       (requests from `databee open` / `databee command` → `answerRemote` in `src/commands/remote.ts`, which

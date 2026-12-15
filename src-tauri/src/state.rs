@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+
+use burrow_core::lock::MutexExt;
 
 use serde::Serialize;
 use ts_rs::TS;
@@ -32,6 +34,17 @@ pub struct ConnectionFootprint {
     pub recent_objects: usize,
 }
 
+/// A file the owner set up that could not be read at launch and was moved aside; the page says so once.
+#[derive(Serialize, Debug, Clone, PartialEq, Eq, TS)]
+#[ts(export, export_to = "src/api/types.gen.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct LostFile {
+    pub file: String,
+    pub backup: String,
+    /// What the owner has instead, e.g. "the saved connections start empty".
+    pub instead: String,
+}
+
 pub struct AppState {
     pub settings: SettingsStore,
     pub keybindings: KeybindingsStore,
@@ -51,6 +64,7 @@ pub struct AppState {
     pub config_dir: PathBuf,
     /// `--log-level` from the CLI; wins over the stored level until the app quits.
     pub log_override: Option<LogLevel>,
+    lost_files: Mutex<Vec<LostFile>>,
 }
 
 impl AppState {
@@ -63,10 +77,44 @@ impl AppState {
         if let Err(e) = projects.migrate_styles(&presets.presets()) {
             log::warn!("Value styles were not given ids: {e}");
         }
+        let settings = SettingsStore::open(config_dir);
+        let (keybindings, lost_keybindings) = KeybindingsStore::open(config_dir);
+        let recents = RecentsStore::open(config_dir);
+        let lost_files = [
+            (
+                "connections.json",
+                recents.take_lost_index(),
+                "the saved connections start empty",
+            ),
+            (
+                "projects.json",
+                projects.take_moved_aside(),
+                "the project rules start empty",
+            ),
+            (
+                "settings.json",
+                settings.take_moved_aside(),
+                "the settings are back to their defaults",
+            ),
+            (
+                "keybindings.json",
+                lost_keybindings,
+                "the shortcuts are back to their defaults",
+            ),
+        ]
+        .into_iter()
+        .filter_map(|(file, backup, instead)| {
+            backup.map(|backup| LostFile {
+                file: file.into(),
+                backup,
+                instead: instead.into(),
+            })
+        })
+        .collect();
         Self {
-            settings: SettingsStore::open(config_dir),
-            keybindings: KeybindingsStore::open(config_dir),
-            recents: RecentsStore::open(config_dir),
+            settings,
+            keybindings,
+            recents,
             history: HistoryStore::open(config_dir),
             ui_state: UiStateStore::open(config_dir),
             presets,
@@ -80,7 +128,13 @@ impl AppState {
             connector: Arc::new(MySqlConnector),
             config_dir: config_dir.to_path_buf(),
             log_override: None,
+            lost_files: Mutex::new(lost_files),
         }
+    }
+
+    /// The files moved aside at launch, once.
+    pub fn take_lost_files(&self) -> Vec<LostFile> {
+        std::mem::take(&mut *self.lost_files.lock_unpoisoned())
     }
 
     /// The presets and projects the rules lens reads.
@@ -216,6 +270,34 @@ mod tests {
             .collect();
         assert_eq!(backups.len(), 1);
         assert_eq!(std::fs::read_to_string(&backups[0]).unwrap(), "{ not json");
+    }
+
+    #[test]
+    fn files_moved_aside_at_launch_are_reported_once() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("settings.json"), "{ not json").unwrap();
+        std::fs::write(dir.path().join("projects.json"), "{ not json").unwrap();
+
+        let state = AppState::open(dir.path(), Arc::new(MemorySecrets::default()));
+        let lost = state.take_lost_files();
+
+        let files: Vec<_> = lost.iter().map(|l| l.file.as_str()).collect();
+        assert_eq!(files, ["projects.json", "settings.json"]);
+        for file in &lost {
+            assert!(file.backup.starts_with(&file.file), "{file:?}");
+            assert!(dir.path().join(&file.backup).exists(), "{file:?}");
+            assert!(!file.instead.is_empty(), "{file:?}");
+        }
+        assert!(state.take_lost_files().is_empty());
+    }
+
+    #[test]
+    fn a_clean_config_dir_reports_no_lost_files() {
+        let dir = tempfile::tempdir().unwrap();
+
+        let state = AppState::open(dir.path(), Arc::new(MemorySecrets::default()));
+
+        assert!(state.take_lost_files().is_empty());
     }
 
     fn spec(database: &str) -> crate::connection::ConnectionSpec {

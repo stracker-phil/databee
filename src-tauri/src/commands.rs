@@ -8,7 +8,7 @@ use crate::error::{AppError, AppResult};
 use crate::folders;
 use crate::launch::LaunchEvent;
 use crate::menu;
-use crate::state::{AppState, ConnectionFootprint};
+use crate::state::{AppState, ConnectionFootprint, LostFile};
 use crate::store::history::HistoryEntry;
 use crate::store::keybindings::Keybindings;
 use crate::store::recents::RecentConnection;
@@ -187,10 +187,10 @@ pub fn connection_footprint(state: State<'_, AppState>, identity: String) -> Con
     state.connection_footprint(&identity)
 }
 
-/// The backup's file name once, if the saved connections could not be read at startup.
+/// The files the owner set up that could not be read at launch and were moved aside, once.
 #[tauri::command]
-pub fn take_lost_recents(state: State<'_, AppState>) -> Option<String> {
-    state.recents.take_lost_index()
+pub fn take_lost_files(state: State<'_, AppState>) -> Vec<LostFile> {
+    state.take_lost_files()
 }
 
 #[tauri::command]

@@ -184,7 +184,10 @@ mod tests {
     #[tokio::test]
     async fn close_removes_the_session() {
         let dir = tempfile::tempdir().unwrap();
-        let state = AppState::open(dir.path(), Arc::new(crate::secrets::MemorySecrets::default()));
+        let state = AppState::open(
+            dir.path(),
+            Arc::new(crate::secrets::MemorySecrets::default()),
+        );
         state.sessions.insert(session("a"));
 
         close(&state, "a").await;
@@ -198,7 +201,10 @@ mod tests {
     #[tokio::test]
     async fn closing_an_unknown_session_does_nothing() {
         let dir = tempfile::tempdir().unwrap();
-        let state = AppState::open(dir.path(), Arc::new(crate::secrets::MemorySecrets::default()));
+        let state = AppState::open(
+            dir.path(),
+            Arc::new(crate::secrets::MemorySecrets::default()),
+        );
         state.sessions.insert(session("a"));
 
         close(&state, "missing").await;

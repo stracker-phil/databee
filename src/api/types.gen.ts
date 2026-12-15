@@ -621,6 +621,15 @@ export type LaunchEvent = { "type": "connect", requestId: string, spec: Connecti
 export type LogLevel = "error" | "warn" | "info" | "debug" | "trace";
 
 /**
+ * A file the owner set up that could not be read at launch and was moved aside; the page says so once.
+ */
+export type LostFile = { file: string, backup: string, 
+/**
+ * What the owner has instead, e.g. "the saved connections start empty".
+ */
+instead: string, };
+
+/**
  * How one column's value must look: `"x"` (=), `["a", "b"]` (IN), `{ glob }`, `{ like }`,
  * `{ regexp }` or `{ not = <match> }`. Integers are read as their text.
  */

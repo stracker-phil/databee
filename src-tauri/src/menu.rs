@@ -78,7 +78,13 @@ fn menus() -> Vec<MenuSpec> {
         &[
             &["connection.new", "connection.switch", "connection.retry"],
             &["tabs.new", "palette.openTable", "column.openInTab"],
-            &["query.save", "query.pin", "query.delete", "changes.apply", "changes.undo"],
+            &[
+                "query.save",
+                "query.pin",
+                "query.delete",
+                "changes.apply",
+                "changes.undo",
+            ],
             &["column.close", "tabs.close"],
         ],
     );
@@ -233,7 +239,10 @@ pub fn shortcut_refusal(command: &str, binding: &str) -> Option<String> {
         return None;
     }
     if let Some((_, owner)) = NATIVE_KEYS.iter().find(|(key, _)| *key == stored) {
-        return Some(format!("{} belongs to {owner} in the menu.", binding_label(&stored)));
+        return Some(format!(
+            "{} belongs to {owner} in the menu.",
+            binding_label(&stored)
+        ));
     }
     match plan(&KeyOverrides::new(), false).check_key(command, &stored) {
         Ok(_) | Err(KeyRefusal::NotOnMenu(_)) => None,
@@ -271,7 +280,10 @@ mod tests {
     #[test]
     fn chord_binding_becomes_an_accelerator_with_the_plain_label() {
         let plan = planned(&[], false);
-        assert_eq!(shown(&plan, "tabs.close"), pair("Close", Some("CmdOrCtrl+W")));
+        assert_eq!(
+            shown(&plan, "tabs.close"),
+            pair("Close", Some("CmdOrCtrl+W"))
+        );
         assert_eq!(
             shown(&plan, "view.sidebar"),
             pair("Toggle Sidebar", Some("CmdOrCtrl+Ctrl+S"))
@@ -294,7 +306,10 @@ mod tests {
 
     #[test]
     fn command_without_binding_keeps_its_label() {
-        assert_eq!(shown(&planned(&[], false), "readout.open"), pair("Readout", None));
+        assert_eq!(
+            shown(&planned(&[], false), "readout.open"),
+            pair("Readout", None)
+        );
     }
 
     #[test]
@@ -320,9 +335,16 @@ mod tests {
 
     #[test]
     fn a_fallback_item_shows_its_owners_binding_including_the_override() {
-        let apply = planned(&[], false).item("changes.apply").unwrap().accelerator.clone();
+        let apply = planned(&[], false)
+            .item("changes.apply")
+            .unwrap()
+            .accelerator
+            .clone();
         assert!(apply.is_some());
-        assert_eq!(planned(&[], false).item("query.save").unwrap().accelerator, apply);
+        assert_eq!(
+            planned(&[], false).item("query.save").unwrap().accelerator,
+            apply
+        );
 
         let moved = planned(&[("changes.apply", Some("Mod+Alt+S"))], false);
         assert_eq!(

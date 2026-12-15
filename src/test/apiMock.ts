@@ -78,7 +78,7 @@ export function createApiMock() {
     listRecents: async () => [],
     removeRecent: async () => undefined,
     connectionFootprint: async () => ({ projects: 0, snapshots: 0, recentObjects: 0 }),
-    takeLostRecents: async () => null,
+    takeLostFiles: async () => [],
     renameConnectionSlug: async () => undefined,
     resolveAddress: async (_s, text): Promise<Resolved> => ({ address: parseAddress(text), exists: true }),
     connect: async () => session,

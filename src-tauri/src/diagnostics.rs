@@ -69,7 +69,10 @@ fn connections_group(state: &AppState) -> StatusGroup {
     });
     StatusGroup::new(
         "Open connections",
-        sessions.iter().map(|session| connection_row(session)).collect(),
+        sessions
+            .iter()
+            .map(|session| connection_row(session))
+            .collect(),
     )
 }
 
@@ -79,9 +82,7 @@ fn status(state: &AppState, log_folder: &Path, home: Option<&Path>) -> AppStatus
         version: env!("CARGO_PKG_VERSION").into(),
         data_folder: tilde(&state.config_dir, home),
         log_folder: tilde(log_folder, home),
-        log_level: state
-            .log_override
-            .unwrap_or(state.settings.get().log_level),
+        log_level: state.log_override.unwrap_or(state.settings.get().log_level),
         log_level_from_cli: state.log_override.is_some(),
     }
 }
@@ -195,6 +196,9 @@ mod tests {
         assert_eq!(rows[0].value, "Connected");
         assert_eq!(rows[0].tone, StatusTone::Ok);
         let description = rows[0].description.as_deref().unwrap_or_default();
-        assert!(description.starts_with("root@127.0.0.1:3306 · "), "{description}");
+        assert!(
+            description.starts_with("root@127.0.0.1:3306 · "),
+            "{description}"
+        );
     }
 }

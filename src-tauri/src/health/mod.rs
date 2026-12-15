@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use burrow_core::lock::MutexExt;
+use burrow_core::lock::{ClearOnDrop, MutexExt};
 use serde::Serialize;
 use tokio::sync::broadcast;
 use ts_rs::TS;
@@ -161,13 +161,13 @@ impl SessionHealth {
         self.set(inner, health);
     }
 
-    fn begin_check(&self, now: Instant) -> Option<CheckGuard<'_>> {
+    fn begin_check(&self, now: Instant) -> Option<ClearOnDrop<'_>> {
         let mut inner = self.inner.lock_unpoisoned();
         if inner.health != Health::Ok || self.checking.swap(true, Ordering::SeqCst) {
             return None;
         }
         inner.last_check = now;
-        Some(CheckGuard(&self.checking))
+        Some(ClearOnDrop(&self.checking))
     }
 
     fn end_check(&self, result: AppResult<()>, now: Instant) {
@@ -222,15 +222,6 @@ impl SessionHealth {
             }
         }
         inner.health.clone()
-    }
-}
-
-/// Clears the in-flight flag however the check ends.
-struct CheckGuard<'a>(&'a AtomicBool);
-
-impl Drop for CheckGuard<'_> {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::SeqCst);
     }
 }
 

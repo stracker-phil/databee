@@ -106,13 +106,21 @@ describe("App", () => {
     expect(screen.queryByText(/ResizeObserver loop/)).not.toBeInTheDocument();
   });
 
-  it("tells the owner once when the saved connections could not be read", async () => {
+  it("shows one error toast per file that could not be read", async () => {
     vi.clearAllMocks();
-    mocked.takeLostRecents.mockResolvedValueOnce("connections.json.20261201T100000.corrupt");
+    mocked.takeLostFiles.mockResolvedValueOnce([
+      { file: "connections.json", backup: "connections.json.20261201T100000.corrupt", instead: "the saved connections start empty" },
+      { file: "keybindings.json", backup: "keybindings.json.20261201T100000.corrupt", instead: "the shortcuts are back to their defaults" },
+    ]);
     render(<App />);
     expect(
       await screen.findByText(
         "connections.json could not be read and was moved to connections.json.20261201T100000.corrupt; the saved connections start empty",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "keybindings.json could not be read and was moved to keybindings.json.20261201T100000.corrupt; the shortcuts are back to their defaults",
       ),
     ).toBeInTheDocument();
   });

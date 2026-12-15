@@ -215,8 +215,7 @@ pub const CATALOG: &[CommandDef] = &[
     page("query.pin", "Pin query…", "editor")
         .key("P")
         .menu("Pin Query…"),
-    page("query.delete", "Delete saved query…", "editor")
-        .menu("Delete Saved Query…"),
+    page("query.delete", "Delete saved query…", "editor").menu("Delete Saved Query…"),
     page("changes.apply", "Apply pending changes", "global")
         .key("Mod+S")
         .menu("Apply Pending Changes")

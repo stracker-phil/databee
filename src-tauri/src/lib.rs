@@ -285,7 +285,7 @@ fn start_app(
             commands::list_recents,
             commands::remove_recent,
             commands::connection_footprint,
-            commands::take_lost_recents,
+            commands::take_lost_files,
             commands::rename_connection_slug,
             commands::list_history,
             commands::clear_history,

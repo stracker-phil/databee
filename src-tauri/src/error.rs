@@ -642,7 +642,10 @@ mod tests {
         let not_text = AppError::from(SecretError::NotText);
 
         assert_eq!(refused.kind(), ErrorKind::Keychain);
-        assert_eq!(refused.to_string(), "Keychain error: The Keychain is locked");
+        assert_eq!(
+            refused.to_string(),
+            "Keychain error: The Keychain is locked"
+        );
         assert_eq!(not_text.kind(), ErrorKind::Keychain);
         assert_eq!(
             not_text.to_string(),
