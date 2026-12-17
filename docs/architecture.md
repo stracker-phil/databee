@@ -43,7 +43,7 @@ These rules hold everywhere in the code. Keep them when you change things.
 
 ## Burrow
 
-DataBee builds on Burrow, the family's shared code, pinned by one release tag (`v0.12.0`): `@burrow/ui` in
+DataBee builds on Burrow, the family's shared code, pinned by one release tag (`v0.13.0`): `@burrow/ui` in
 `package.json` and `burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml`. Burrow's `docs/ui.md` and
 `docs/crates.md` say what each export does; moving to a newer tag is the blueprint's `upgrade` mode. The app
 keeps its domain, its `AppError`, its schemes and its texts.

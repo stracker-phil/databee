@@ -25,7 +25,7 @@ lists what such changes touch.
 
 ## Family catalog
 
-Last aligned with the catalog: 2026-12-15. The next adoption or upgrade checks each entry of the catalog's
+Last aligned with the catalog: 2026-12-17. The next adoption or upgrade checks each entry of the catalog's
 `references/log.md` (the `burrow` plugin's `app-blueprint` skill) after this date and moves the date forward
 when its plan is done.
 

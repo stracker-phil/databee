@@ -698,7 +698,7 @@ To add a command:
 | Crate | Use |
 |---|---|
 | `tauri` (feature `macos-private-api`), `tauri-build` | app framework; the feature allows a transparent window |
-| `burrow-core`, `burrow-tauri` (git, tag `v0.12.0`) | the family's shared library: locks, files, JSON stores, IPC, instance lock, secrets, keys, menu, log, usage log, dev hooks, navigation guard, main and Settings windows ([Burrow's crates.md](https://github.com/stracker-phil/burrow/blob/v0.12.0/docs/crates.md)) |
+| `burrow-core`, `burrow-tauri` (git, tag `v0.13.0`) | the family's shared library: locks, files, JSON stores, IPC, instance lock, secrets, keys, menu, log, usage log, dev hooks, navigation guard, main and Settings windows ([Burrow's crates.md](https://github.com/stracker-phil/burrow/blob/v0.13.0/docs/crates.md)) |
 | `tauri-plugin-log`, `log` | logging |
 | `tauri-plugin-opener` | open URLs and the log folder |
 | `tauri-plugin-dialog` | the native save panel (`choose_save_path`) |
