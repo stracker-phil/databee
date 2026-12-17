@@ -167,14 +167,14 @@ fn menus() -> Vec<MenuSpec> {
     vec![app, file, edit, view, data, go, window, help]
 }
 
-fn plan(overrides: &KeyOverrides, keys_paused: bool) -> Plan {
-    plan_with(&menus(), &Catalog, overrides, PlanOptions { keys_paused })
+fn plan(overrides: &KeyOverrides, options: PlanOptions) -> Plan {
+    plan_with(&menus(), &Catalog, overrides, options)
 }
 
 fn show(app: &AppHandle, bar: &MenuBar) {
     let turn = bar.begin();
     let overrides = app.state::<AppState>().keybindings.get();
-    bar.show(app, turn, plan(&overrides, bar.keys_paused()));
+    bar.show(app, turn, plan(&overrides, bar.options()));
 }
 
 /// Puts the menu bar up; called once from `setup`, on the main thread.
@@ -227,7 +227,7 @@ pub fn shortcut_refusal(command: &str, binding: &str) -> Option<String> {
             binding_label(&stored)
         ));
     }
-    match plan(&KeyOverrides::new(), false).check_key(command, &stored) {
+    match plan(&KeyOverrides::new(), PlanOptions::default()).check_key(command, &stored) {
         Ok(_) | Err(KeyRefusal::NotOnMenu(_)) => None,
         Err(refusal) => Some(refusal.to_string()),
     }
@@ -248,7 +248,7 @@ mod tests {
             .iter()
             .map(|(id, binding)| (id.to_string(), binding.map(String::from)))
             .collect();
-        plan(&overrides, keys_paused)
+        plan(&overrides, PlanOptions { keys_paused })
     }
 
     fn shown(plan: &Plan, id: &str) -> (String, Option<String>) {

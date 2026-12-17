@@ -154,7 +154,7 @@ describe("value column of a table tab", () => {
       const message = await screen.findByText(/no longer exists/);
       expect(message).toHaveTextContent("Row wp_postmeta ID = 1 no longer exists");
       expect(screen.getByRole("button", { name: "Copy value" })).toBeDisabled();
-      expect(screen.queryByRole("group", { name: "Show as" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("radiogroup", { name: "Show as" })).not.toBeInTheDocument();
       expect(screen.queryByRole("tree", { name: "PHP value" })).not.toBeInTheDocument();
     });
 

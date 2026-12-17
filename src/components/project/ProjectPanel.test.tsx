@@ -307,7 +307,7 @@ describe("ProjectPanel", () => {
       expect(await screen.findByRole("region", { name: "Your changes" })).toBeInTheDocument();
       expect(screen.getByRole("region", { name: "Problems" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "All rules…" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Overview" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("radio", { name: "Overview" })).toBeChecked();
       expect(screen.queryByRole("searchbox", { name: "Filter tables" })).not.toBeInTheDocument();
     });
 
@@ -499,17 +499,17 @@ describe("ProjectPanel", () => {
         expect(await tableRegion()).toBeInTheDocument();
         expect(screen.getByRole("searchbox", { name: "Filter tables" })).toBeInTheDocument();
         expect(screen.queryByRole("region", { name: "Your changes" })).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "All rules" })).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByRole("radio", { name: "All rules" })).toBeChecked();
 
-        await userEvent.click(screen.getByRole("button", { name: "Overview" }));
+        await userEvent.click(screen.getByRole("radio", { name: "Overview" }));
         expect(await screen.findByRole("region", { name: "Your changes" })).toBeInTheDocument();
         expect(screen.queryByRole("searchbox", { name: "Filter tables" })).not.toBeInTheDocument();
       });
 
       it("shows the listing from the segmented control", async () => {
         await openOverview();
-        const control = screen.getByRole("group", { name: "Project section" });
-        await userEvent.click(within(control).getByRole("button", { name: "All rules" }));
+        const control = screen.getByRole("radiogroup", { name: "Project section" });
+        await userEvent.click(within(control).getByRole("radio", { name: "All rules" }));
         expect(await screen.findByRole("searchbox", { name: "Filter tables" })).toBeInTheDocument();
       });
     });

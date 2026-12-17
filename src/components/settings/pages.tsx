@@ -76,7 +76,7 @@ function DefaultAccentRow({ accent, onChange }: { accent: string; onChange: (acc
   const own = useStore((st) => (session ? selectDatabaseAccent(st, session.slug, session.database) : undefined));
   const description = "Keys, links, selection and focus. The default accent; a database can override it on its Project page."
     + (own && session?.database ? ` ${session.database} uses its own: ${own}.` : "");
-  return <AccentRow label="Accent" anchor="appearance-accent" description={description} hues={ACCENTS} withSystem={false} value={accent} onChange={onChange} />;
+  return <AccentRow texts={{ accent: "Accent" }} anchor="appearance-accent" description={description} hues={ACCENTS} withSystem={false} value={accent} onChange={onChange} />;
 }
 
 function AppearancePage() {
@@ -85,7 +85,7 @@ function AppearancePage() {
     <>
       <Group title="Look" anchor="appearance-look">
         <AppearanceRow
-          label="Theme"
+          texts={{ mode: "Theme" }}
           anchor="appearance-theme"
           description="Which scheme applies; Automatic follows macOS."
           value={s.theme}

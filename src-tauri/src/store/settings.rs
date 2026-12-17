@@ -264,8 +264,9 @@ impl SettingsStore {
 
     /// `open`, with the backup's file name if `settings.json` could not be read and was moved aside.
     pub fn open_reported(dir: &Path) -> (Self, Option<String>) {
-        let (store, loaded) = JsonStore::open_reported(dir.join(FILE_NAME), Settings::sanitized);
-        (Self { store }, super::moved_aside(loaded))
+        let store = JsonStore::open_with(dir.join(FILE_NAME), Settings::sanitized);
+        let lost = super::moved_aside(store.loaded());
+        (Self { store }, lost)
     }
 
     pub fn get(&self) -> Settings {

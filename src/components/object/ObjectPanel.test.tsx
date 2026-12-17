@@ -124,11 +124,11 @@ describe("ObjectPanel", () => {
   describe("view control", () => {
     it("switches to the Rows view and back", async () => {
       await openOrder();
-      expect(screen.getByRole("button", { name: "Document" })).toHaveAttribute("aria-pressed", "true");
-      await userEvent.click(screen.getByRole("button", { name: "Rows" }));
-      expect(screen.getByRole("button", { name: "Rows" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("radio", { name: "Document" })).toBeChecked();
+      await userEvent.click(screen.getByRole("radio", { name: "Rows" }));
+      expect(screen.getByRole("radio", { name: "Rows" })).toBeChecked();
       expect(formatAddress(activeObject().address)).toBe(`${ORDER_URL}?view=rows`);
-      await userEvent.click(screen.getByRole("button", { name: "Document" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Document" }));
       expect(formatAddress(activeObject().address)).toBe(ORDER_URL);
     });
 
@@ -176,7 +176,7 @@ describe("ObjectPanel", () => {
       await userEvent.keyboard(toDocument);
       expect(activeObject()).toMatchObject({ view: "document", focus: paidViaSource });
       expect(useStore.getState().selectedCell).toBeNull();
-      expect(await screen.findByRole("button", { name: "Document" })).toHaveAttribute("aria-pressed", "true");
+      expect(await screen.findByRole("radio", { name: "Document" })).toBeChecked();
     });
 
     it("keeps the same value across a round trip", async () => {
@@ -201,14 +201,14 @@ describe("ObjectPanel", () => {
       await openOrder();
       await userEvent.keyboard("{Tab}");
       expect(activeObject().view).toBe("document");
-      expect(screen.getByRole("button", { name: "Document" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("radio", { name: "Document" })).toBeChecked();
     });
 
     it("keeps the Rows view when Tab is pressed", async () => {
       await openOrder(rows4711);
       await userEvent.keyboard("{Tab}");
       expect(activeObject().view).toBe("rows");
-      expect(screen.getByRole("button", { name: "Rows" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("radio", { name: "Rows" })).toBeChecked();
     });
 
     it("does nothing for ⌘1 while already in the Document view", async () => {

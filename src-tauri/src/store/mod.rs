@@ -18,9 +18,9 @@ pub fn file_name(path: &Path) -> Cow<'_, str> {
 }
 
 /// The backup's file name when a broken file was moved aside on load.
-pub fn moved_aside(loaded: Loaded) -> Option<String> {
+pub fn moved_aside(loaded: &Loaded) -> Option<String> {
     match loaded {
-        Loaded::MovedAside { to } => Some(file_name(&to).into_owned()),
+        Loaded::MovedAside { to } => Some(file_name(to).into_owned()),
         _ => None,
     }
 }

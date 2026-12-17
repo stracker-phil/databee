@@ -42,8 +42,9 @@ impl ProjectsStore {
 
     /// `open`, with the backup's file name if `projects.json` could not be read and was moved aside.
     pub fn open_reported(dir: &Path) -> (Self, Option<String>) {
-        let (store, loaded) = JsonStore::open_reported(dir.join("projects.json"), |file| file);
-        (Self { store }, crate::store::moved_aside(loaded))
+        let store = JsonStore::open_with(dir.join("projects.json"), |file| file);
+        let lost = crate::store::moved_aside(store.loaded());
+        (Self { store }, lost)
     }
 
     pub fn open_read_only(dir: &Path) -> Self {

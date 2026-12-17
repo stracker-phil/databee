@@ -169,7 +169,7 @@ describe("Sidebar", () => {
       { account: "root@127.0.0.1:32768", database: "db", sql: "SELECT 42", truncated: false, executedAt: new Date().toISOString(), elapsedMs: 3, error: null },
     ]);
     render(<Sidebar />);
-    await userEvent.click(screen.getByRole("button", { name: /History/ }));
+    await userEvent.click(screen.getByRole("radio", { name: /History/ }));
     const entry = await screen.findByText("SELECT 42");
     expect(mocked.listHistory).toHaveBeenCalledWith("root@127.0.0.1:32768");
     await userEvent.dblClick(entry);

@@ -413,7 +413,7 @@ describe("column stack", () => {
   });
 
   describe("view toggle", () => {
-    const toggleIn = (column: HTMLElement) => within(column).queryByRole("group", { name: "View" });
+    const toggleIn = (column: HTMLElement) => within(column).queryByRole("radiogroup", { name: "View" });
 
     async function drilled() {
       await openOrder();
@@ -438,7 +438,7 @@ describe("column stack", () => {
         useStore.getState().setActiveColumn(id, 1);
       });
       expect(within(orderColumn()).getByText(label)).toBeInTheDocument();
-      expect(within(orderColumn()).queryByRole("group", { name: "View" })).not.toBeInTheDocument();
+      expect(within(orderColumn()).queryByRole("radiogroup", { name: "View" })).not.toBeInTheDocument();
     });
 
     it("moves to a pane when the mouse goes down in it", async () => {

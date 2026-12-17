@@ -183,7 +183,7 @@ describe("SettingsWindow", () => {
   describe("settings", () => {
     it("applies changes immediately, committing text fields on blur", async () => {
       renderWindow();
-      await userEvent.click(within(screen.getByRole("group", { name: "Theme" })).getByRole("button", { name: "Dark" }));
+      await userEvent.click(within(screen.getByRole("radiogroup", { name: "Theme" })).getByRole("radio", { name: "Dark" }));
       expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ theme: "dark" }));
       await goTo("Display");
       const nullLabel = screen.getByLabelText("NULL label");
@@ -197,7 +197,7 @@ describe("SettingsWindow", () => {
 
     it("saves quietly, without a Settings saved toast", async () => {
       renderWindow();
-      await userEvent.click(within(screen.getByRole("group", { name: "Theme" })).getByRole("button", { name: "Dark" }));
+      await userEvent.click(within(screen.getByRole("radiogroup", { name: "Theme" })).getByRole("radio", { name: "Dark" }));
       expect(mocked.updateSettings).toHaveBeenCalled();
       expect(screen.queryByText("Settings saved")).not.toBeInTheDocument();
     });
@@ -336,7 +336,7 @@ describe("SettingsWindow", () => {
       ])("saves %s as the theme %s", async (name, theme, current) => {
         resetStore({ settings: settings({ theme: current as "light" | "dark" }) });
         renderWindow();
-        await userEvent.click(within(screen.getByRole("group", { name: "Theme" })).getByRole("button", { name }));
+        await userEvent.click(within(screen.getByRole("radiogroup", { name: "Theme" })).getByRole("radio", { name }));
         expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ theme }));
       });
     });
@@ -414,23 +414,23 @@ describe("SettingsWindow", () => {
 
     it("saves the row padding", async () => {
       renderWindow();
-      await userEvent.click(within(screen.getByRole("group", { name: "Row padding" })).getByRole("button", { name: "1" }));
+      await userEvent.click(within(screen.getByRole("radiogroup", { name: "Row padding" })).getByRole("radio", { name: "1" }));
       expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ rowPadding: 1 }));
     });
 
     it.each([1, 2, 3])("saves %i panes side by side", async (panes) => {
       resetStore({ settings: settings({ maxPanes: panes === 1 ? 2 : 1 }) });
       renderWindow();
-      await userEvent.click(within(screen.getByRole("group", { name: "Panes side by side" })).getByRole("button", { name: String(panes) }));
+      await userEvent.click(within(screen.getByRole("radiogroup", { name: "Panes side by side" })).getByRole("radio", { name: String(panes) }));
       expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ maxPanes: panes }));
     });
 
     it("marks the saved number of panes as pressed", () => {
       resetStore({ settings: settings({ maxPanes: 3 }) });
       renderWindow();
-      const group = screen.getByRole("group", { name: "Panes side by side" });
-      expect(within(group).getByRole("button", { name: "3" })).toHaveAttribute("aria-pressed", "true");
-      expect(within(group).getByRole("button", { name: "2" })).toHaveAttribute("aria-pressed", "false");
+      const group = screen.getByRole("radiogroup", { name: "Panes side by side" });
+      expect(within(group).getByRole("radio", { name: "3" })).toBeChecked();
+      expect(within(group).getByRole("radio", { name: "2" })).not.toBeChecked();
     });
   });
 

@@ -56,7 +56,6 @@ impl Bridge {
         match sent.await {
             Ok(result) => result,
             Err(NoReply::NotSent(e)) => Err(format!("Couldn't reach the DataBee window: {e}")),
-            Err(NoReply::Dropped) => Err("The DataBee window dropped the request".into()),
             Err(NoReply::TimedOut) => Err("The DataBee window did not answer in time".into()),
         }
     }

@@ -179,9 +179,9 @@ describe("TableTab", () => {
       const Live = () => <TableTab tab={useStore((s) => s.tabs[0]) as TableTabState} />;
       render(<Live />);
       await screen.findByText("Hello world");
-      await userEvent.click(screen.getByRole("button", { name: "Structure" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Structure" }));
       await screen.findByRole("heading", { name: "Columns" });
-      await userEvent.click(screen.getByRole("button", { name: "Data" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Data" }));
       await screen.findByText("Hello world");
       expect(mocked.describeTable).toHaveBeenCalledTimes(1);
     });

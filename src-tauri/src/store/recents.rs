@@ -93,8 +93,9 @@ impl RecentsStore {
     /// `open`, with the backup's file name if `connections.json` could not be read and was moved aside.
     pub fn open_reported(dir: &Path) -> (Self, Option<String>) {
         // The filled slugs are saved with the next change; until then they are derived the same way.
-        let (store, loaded) = JsonStore::open_reported(dir.join("connections.json"), fill_slugs);
-        (Self { store }, super::moved_aside(loaded))
+        let store = JsonStore::open_with(dir.join("connections.json"), fill_slugs);
+        let lost = super::moved_aside(store.loaded());
+        (Self { store }, lost)
     }
 
     pub fn open_read_only(dir: &Path) -> Self {

@@ -10,7 +10,7 @@ use crate::bus;
 use crate::error::AppResult;
 use crate::store::moved_aside;
 
-pub use burrow_core::keybindings::KeyOverrides as Keybindings;
+pub use burrow_core::keys::KeyOverrides as Keybindings;
 
 /// Every catalog command with its default binding.
 pub static DEFAULTS: LazyLock<KeyDefaults> = LazyLock::new(|| {
@@ -33,9 +33,10 @@ impl KeybindingsStore {
     /// Unreadable bindings and overrides of commands the catalog doesn't know are dropped on load. Comes with
     /// the backup's file name if `keybindings.json` could not be read and was moved aside.
     pub fn open(dir: &Path) -> (Self, Option<String>) {
-        let (store, loaded) =
-            keybindings::KeybindingsStore::open_reported(dir.join("keybindings.json"), &[], known);
-        (Self { store }, moved_aside(loaded))
+        let store =
+            keybindings::KeybindingsStore::open_known(dir.join("keybindings.json"), &[], known);
+        let lost = moved_aside(store.loaded());
+        (Self { store }, lost)
     }
 
     pub fn get(&self) -> Keybindings {

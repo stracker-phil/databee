@@ -97,7 +97,7 @@ input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
 .segmented button .keycap { --keycap-h: calc(var(--seg-h) - 2 * var(--seg-inset)); display: block; }
 .segmented button:has(.keycap) { padding-right: var(--seg-inset); }
 .segmented button:hover { color: var(--text); }
-.segmented button[aria-pressed="true"] { background: var(--field-line); color: var(--text-strong); box-shadow: none; }
+.segmented button[aria-checked="true"] { background: var(--field-line); color: var(--text-strong); box-shadow: none; }
 
 .badge {
   display: inline-flex; align-items: center; height: 1.308rem; padding: 0 0.462rem;
