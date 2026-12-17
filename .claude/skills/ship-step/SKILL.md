@@ -27,9 +27,7 @@ description: Finish a development step in DataBee - clean up and review the code
    clicks or keystrokes; they need focus. For UI changes, click every new or changed control twice and check
    nothing beside it moved (`.claude/rules/stable-controls.md`), and run `scripts/dev/e2e.sh` on the fixture:
    it fails when the sidebar, toolbar, main area, first grid row or a clicked control moved. When the checks
-   are done, quit the debug app fully (`scripts/stop-app.sh` with the CLI path above). Where the debug build
-   replaces a real path with a stand-in (passwords in memory instead of the Keychain), say in the report that
-   the release path was covered by tests only.
+   are done, quit the debug app fully (`scripts/stop-app.sh` with the CLI path above).
 5. Update the affected `docs/` page if behavior, commands, files or extension points changed (a new module
    goes into the repository map in `docs/architecture.md`; a new timer into its timer list); add an ADR for a
    new decision, or update the ADR of one that changed (`docs/adr/README.md`). Check that no real data slipped
@@ -51,5 +49,5 @@ description: Finish a development step in DataBee - clean up and review the code
    candidate for a Burrow session (the `burrow` plugin's `app-blueprint` skill, mode `record`); never edit the
    catalog from here.
 9. Report to the user: what changed, the `ci` summary, open review questions, what was checked in the running
-   app and what by tests only, any step that was skipped and why, the open items of `docs/plan/review.md`,
+   app, any step that was skipped and why, the open items of `docs/plan/review.md`,
    that the debug app was quit, and that the release app was installed with its new version.
