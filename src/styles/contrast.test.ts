@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { contrastRatio, hexToRgb, over } from "@burrow/ui";
 import { describe, expect, it } from "vitest";
-import { hexTokens, hueMixAlpha, mixOklch, textMixAlpha } from "./contrast";
+import { hexTokens, hueTint, oklchLightness, textMixAlpha, tintOklch } from "./contrast";
 
 type Rgb = ReturnType<typeof hexToRgb>;
 
@@ -35,9 +35,9 @@ const TINTED = ["--sidebar-bg", "--settings-nav-bg"];
 
 function surfaceColor(scheme: Scheme, surface: string): Rgb {
   if (!TINTED.includes(surface)) return hexToRgb(scheme.tokens[surface]);
-  const share = hueMixAlpha(scheme.css, surface);
-  if (share === null) throw new Error(`${scheme.id}: ${surface} is not a color-mix of --window-bg and --app-hue`);
-  return mixOklch(hexToRgb(scheme.tokens["--window-bg"]), hexToRgb(scheme.tokens["--app-hue"]), share);
+  const tint = hueTint(scheme.css, surface);
+  if (tint === null) throw new Error(`${scheme.id}: ${surface} is not an oklch tint of --app-hue`);
+  return tintOklch(hexToRgb(scheme.tokens["--app-hue"]), tint.lightness, tint.share);
 }
 
 function ratio(scheme: Scheme, surface: string, level: Level): number {
@@ -83,12 +83,23 @@ describe("scheme contrast", () => {
     expect(flat).toEqual([]);
   });
 
-  it("defines --app-hue and mixes it into the sidebar and settings navigation in every scheme", () => {
+  it("defines --app-hue and tints the sidebar and settings navigation with it in every scheme", () => {
     const missing = schemes.flatMap((s) => [
       ...(s.tokens["--app-hue"] ? [] : [`${s.id}: --app-hue is not a hex color`]),
-      ...TINTED.filter((t) => hueMixAlpha(s.css, t) === null).map((t) => `${s.id}: ${t} is not a color-mix of --window-bg and --app-hue`),
+      ...TINTED.filter((t) => hueTint(s.css, t) === null).map((t) => `${s.id}: ${t} is not an oklch tint of --app-hue`),
     ]);
     expect(missing).toEqual([]);
+  });
+
+  it("keeps the lightness of --window-bg in the tinted surfaces of every scheme", () => {
+    const drift = schemes.flatMap((s) =>
+      TINTED.flatMap((t) => {
+        const tint = hueTint(s.css, t);
+        const want = oklchLightness(hexToRgb(s.tokens["--window-bg"]));
+        return tint && Math.abs(tint.lightness - want) > 0.005 ? [`${s.id}: ${t} lightness ${tint.lightness} differs from --window-bg ${want.toFixed(4)}`] : [];
+      }),
+    );
+    expect(drift).toEqual([]);
   });
 
   it("uses --app-hue only in the two tinted surfaces", () => {

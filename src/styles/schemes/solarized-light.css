@@ -4,8 +4,8 @@
 
   /* the signature hue (app-identity): only the sidebar and the Settings page list take it */
   --app-hue: #ffcc00;
-  --sidebar-bg: color-mix(in oklch, var(--window-bg), var(--app-hue) 6%);
-  --settings-nav-bg: color-mix(in oklch, var(--window-bg), var(--app-hue) 6%);
+  --sidebar-bg: oklch(from var(--app-hue) 0.9306 calc(c * 0.06) h);
+  --settings-nav-bg: oklch(from var(--app-hue) 0.9306 calc(c * 0.06) h);
 
   /* surfaces */
   --window-bg: #eee8d5;
@@ -15,7 +15,7 @@
   --control: #fffbf0;
   --field: #fffbf0;
   --field-line: #d6cfb8;
-  --text: #546a71;
+  --text: #566c73;
   /* secondary and meta text: --text at these strengths, each at least 3:1 on every surface (contrast.test.ts) */
   --text-secondary-mix: 88%;
   --text-muted-mix: 79%;

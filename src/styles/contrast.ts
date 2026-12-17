@@ -1,3 +1,5 @@
+import type { Rgb } from "@burrow/ui";
+
 /** Reads a scheme file's colors for the contrast audit in `contrast.test.ts`; the WCAG math is Burrow's. */
 
 /** The hex custom properties (`--name: #rrggbb;`) a scheme file declares. */
@@ -6,19 +8,18 @@ export function hexTokens(css: string): Record<string, string> {
   return Object.fromEntries([...text.matchAll(/^\s*(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,6})\s*;/gm)].map((m) => [m[1], m[2]]));
 }
 
-/** The share of `--app-hue` a surface token mixes into `--window-bg` (`color-mix(in oklch, var(--window-bg), var(--app-hue) 6%)`), as 0 to 1; null when the token is not declared that way. */
-export function hueMixAlpha(schemeCss: string, token: string): number | null {
+/** How a surface token tints toward `--app-hue` (`oklch(from var(--app-hue) 0.9306 calc(c * 0.06) h)`): the surface's lightness and the share of the hue's chroma it keeps; null when the token is not declared that way. */
+export function hueTint(schemeCss: string, token: string): { lightness: number; share: number } | null {
   const text = schemeCss.replace(/\/\*[\s\S]*?\*\//g, "");
-  const match = text.match(new RegExp(`^\\s*${token}\\s*:\\s*color-mix\\(\\s*in oklch\\s*,\\s*var\\(--window-bg\\)\\s*,\\s*var\\(--app-hue\\)\\s+(\\d+(?:\\.\\d+)?)%\\s*\\)\\s*;`, "m"));
-  return match ? Number(match[1]) / 100 : null;
+  const match = text.match(new RegExp(`^\\s*${token}\\s*:\\s*oklch\\(\\s*from var\\(--app-hue\\)\\s+(\\d*\\.?\\d+)\\s+calc\\(\\s*c\\s*\\*\\s*(\\d*\\.?\\d+)\\s*\\)\\s+h\\s*\\)\\s*;`, "m"));
+  return match ? { lightness: Number(match[1]), share: Number(match[2]) } : null;
 }
 
-type Rgb255 = [number, number, number];
 
-const lin = (c: number) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const gam = (c: number) => 255 * Math.min(1, Math.max(0, c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055));
+const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const gam = (c: number) => Math.min(1, Math.max(0, c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055));
 
-function toOklch([r, g, b]: Rgb255): [number, number, number] {
+function toOklch([r, g, b]: Rgb): [number, number, number] {
   const [R, G, B] = [lin(r), lin(g), lin(b)];
   const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
   const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
@@ -29,7 +30,7 @@ function toOklch([r, g, b]: Rgb255): [number, number, number] {
   return [L, Math.hypot(a, bb), (Math.atan2(bb, a) * 180) / Math.PI];
 }
 
-function fromOklch([L, C, h]: [number, number, number]): Rgb255 {
+function fromOklch([L, C, h]: [number, number, number]): Rgb {
   const a = C * Math.cos((h * Math.PI) / 180);
   const b = C * Math.sin((h * Math.PI) / 180);
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
@@ -42,17 +43,13 @@ function fromOklch([L, C, h]: [number, number, number]): Rgb255 {
   ];
 }
 
-/** `color-mix(in oklch, base, top <share>)` for two sRGB colors (0 to 255 channels), hue along the shorter arc; a gray's hue is taken from the other color. */
-export function mixOklch(base: Rgb255, top: Rgb255, share: number): Rgb255 {
-  const [L1, C1, h1] = toOklch(base);
-  const [L2, C2, h2] = toOklch(top);
-  const gray = 1e-4;
-  const a = C1 < gray ? h2 : h1;
-  const b = C2 < gray ? h1 : h2;
-  let d = b - a;
-  if (d > 180) d -= 360;
-  if (d < -180) d += 360;
-  return fromOklch([L1 + (L2 - L1) * share, C1 + (C2 - C1) * share, a + d * share]);
+/** The OKLCH lightness of an sRGB color (channels 0 to 1, as `hexToRgb` gives them), 0 to 1. */
+export const oklchLightness = (rgb: Rgb): number => toOklch(rgb)[0];
+
+/** `oklch(from hue <lightness> calc(c * <share>) h)` for an sRGB hue (channels 0 to 1). */
+export function tintOklch(hue: Rgb, lightness: number, share: number): Rgb {
+  const [, C, h] = toOklch(hue);
+  return fromOklch([lightness, C * share, h]);
 }
 
 /** The share of `--text` a derived text level keeps in a scheme file (`--text-secondary-mix: 68%;` for `--text-secondary`), as 0 to 1. */

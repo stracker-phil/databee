@@ -139,7 +139,7 @@ or `scrollbar-width`; `styles/scroll.test.ts` runs Burrow's `scrollRuleProblems`
 | Token | Used for |
 |---|---|
 | `--window-bg` | toolbar, tab bar, status bar |
-| `--sidebar-bg`, `--settings-nav-bg` | the sidebar and the Settings page list: `--window-bg` tinted toward `--app-hue` (yellow; 6% light, 12% dark; ADR 0057) |
+| `--sidebar-bg`, `--settings-nav-bg` | the sidebar and the Settings page list: `--app-hue` (yellow) at `--window-bg`'s lightness, with 6% of its chroma light and 12% dark (ADR 0057) |
 | `--panel-bg` | content: grids, documents, the active tab |
 | `--control` | overlays: palette, peek, popovers, context menus, dialogs; clearly brighter than `--panel-bg` |
 
