@@ -17,6 +17,16 @@ const SOURCE: UsageSource = UsageSource {
 /// Starts the log, recording while `enabled` (Settings → Status → Record usage).
 pub fn manage(app: &AppHandle, enabled: bool) {
     burrow_tauri::usage::manage(app, SOURCE, enabled);
+    burrow_tauri::usage::name_commands_by(app, command_name);
+}
+
+/// The id a command is recorded under: its catalog id, or the name DataBee gives a link (`link.open`) or
+/// another IPC message (`cli.<kind>`); any other id is not recorded.
+pub fn command_name(id: &str) -> Option<String> {
+    if id == "link.open" || id.starts_with("cli.") {
+        return Some(id.to_string());
+    }
+    crate::bus::find(id).map(|command| command.id.to_string())
 }
 
 /// How this process started: by the CLI with a request, hidden (at login), or from the Dock or Finder.
@@ -80,5 +90,27 @@ mod tests {
         assert_eq!(launch_how(&IpcMessage::Activate, true), LaunchHow::Login);
         assert_eq!(launch_how(&error(), false), LaunchHow::Cli);
         assert_eq!(launch_how(&error(), true), LaunchHow::Cli);
+    }
+
+    #[test]
+    fn a_catalog_command_is_recorded_under_its_id() {
+        assert_eq!(
+            command_name("help.showUsageLog"),
+            Some("help.showUsageLog".to_string())
+        );
+    }
+
+    #[test]
+    fn link_and_cli_ids_are_recorded_under_their_own_id() {
+        for id in ["link.open", "cli.Status"] {
+            assert_eq!(command_name(id), Some(id.to_string()), "{id}");
+        }
+    }
+
+    #[test]
+    fn an_unknown_command_or_one_with_an_argument_is_not_recorded() {
+        for id in ["nope.unknown", "help.showUsageLog:/demo/site"] {
+            assert_eq!(command_name(id), None, "{id}");
+        }
     }
 }

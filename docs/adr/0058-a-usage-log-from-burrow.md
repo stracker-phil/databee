@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted (2026-12-15). Inherited from the family catalog (app-blueprint: usage-log).
+Accepted (2026-12-15; commands named by catalog id 2026-12-17). Inherited from the family catalog
+(app-blueprint: usage-log).
 
 ## Context
 
@@ -27,7 +28,9 @@ log folder) and adds no recorder of its own:
   (`help.showUsageLog`, also in the Help menu). There is still no Privacy & Data page (ADR 0055).
 
 Lines carry ids and kinds only: no SQL, values, table, database or connection names (Burrow cuts every text
-field to id characters and a command's argument).
+field to id characters and a command's argument). A command is recorded under its catalog id
+(`usage::command_name`, passed to Burrow's `name_commands_by`); besides those only `link.open` and
+`cli.<kind>`, which DataBee names itself. Any other id is not recorded.
 
 - Rejected: a Privacy & Data page for two rows (ADR 0055; the log sits beside the log level it resembles); a
   DataBee recorder (Burrow's cleans every field, so no call site can leak content); recording the table or
