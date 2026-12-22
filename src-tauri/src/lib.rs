@@ -55,7 +55,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::cli::CliOutcome;
 use crate::ipc::IpcMessage;
-use crate::state::AppState;
+use crate::state::{AppState, LostFile};
 use crate::store::settings::{LogLevel, Settings};
 
 /// Each build is its own app with its own data (docs/adr/0028).
@@ -250,6 +250,13 @@ fn start_app(
         .setup(move |app| {
             log::info!("DataBee {} started", env!("CARGO_PKG_VERSION"));
             let state = app.state::<AppState>();
+            if let Some(backup) = app.state::<stage::Stage>().lost_settings() {
+                state.report_lost(LostFile::moved(
+                    "stage.json",
+                    backup,
+                    "Stage needs the new token from Settings → Presentations",
+                ));
+            }
             let how = usage::launch_how(&initial, hidden);
             usage::manage(app.handle(), state.settings.get().record_usage);
             usage::record(app.handle(), usage::UsageEvent::Launch { how });

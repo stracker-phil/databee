@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use burrow_core::lenient::lenient;
 use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::Value;
 use ts_rs::TS;
 
 use crate::db::CellLimit;
@@ -215,6 +216,15 @@ impl Settings {
         self
     }
 
+    fn patched(&self, patch: SettingsPatch) -> AppResult<Self> {
+        let mut settings = serde_json::to_value(self).expect("settings are plain values");
+        for (field, value) in patch {
+            settings[field] = value;
+        }
+        serde_json::from_value(settings)
+            .map_err(|e| AppError::InvalidInput(format!("Invalid setting: {e}")))
+    }
+
     /// Both text sizes one step larger or smaller, or back to the defaults with `None`; clamped like any edit.
     pub fn zoomed(self, step: Option<i8>) -> Self {
         let d = Settings::default();
@@ -252,6 +262,9 @@ fn family_name(name: Option<String>) -> Option<String> {
 
 const FILE_NAME: &str = "settings.json";
 
+/// The changed fields of a `Settings`, by their JSON names.
+pub type SettingsPatch = serde_json::Map<String, Value>;
+
 pub struct SettingsStore {
     store: JsonStore<Settings>,
 }
@@ -273,9 +286,16 @@ impl SettingsStore {
         self.store.read(Settings::clone)
     }
 
-    /// Returns `(previous, saved)`, both read under the same lock.
-    pub async fn update(&self, settings: Settings) -> AppResult<(Settings, Settings)> {
-        self.modify(move |_| settings).await
+    /// Changes the fields in `patch` only, so a value another window or a zoom saved meanwhile stays.
+    /// Returns `(previous, saved)`.
+    pub async fn patch(&self, patch: SettingsPatch) -> AppResult<(Settings, Settings)> {
+        self.store
+            .update_async(move |current| {
+                let next = current.patched(patch)?.sanitized();
+                let previous = std::mem::replace(current, next);
+                Ok((previous, current.clone()))
+            })
+            .await?
     }
 
     /// Replaces the settings with `f(current)` under the store's lock, so two changes at once both
@@ -305,18 +325,108 @@ mod tests {
         assert_eq!(SettingsStore::open(dir.path()).get(), Settings::default());
     }
 
+    fn fields(value: serde_json::Value) -> SettingsPatch {
+        serde_json::from_value(value).unwrap()
+    }
+
     #[tokio::test]
-    async fn updates_persist_across_reopen() {
+    async fn patches_persist_across_reopen() {
         let dir = tempfile::tempdir().unwrap();
         let store = SettingsStore::open(dir.path());
-        let changed = Settings {
-            theme: Theme::Dark,
+        store
+            .patch(fields(serde_json::json!({
+                "theme": "dark",
+                "rowLimit": 250,
+                "nullLabel": "∅",
+            })))
+            .await
+            .unwrap();
+        assert_eq!(
+            SettingsStore::open(dir.path()).get(),
+            Settings {
+                theme: Theme::Dark,
+                row_limit: 250,
+                null_label: "∅".into(),
+                ..Settings::default()
+            }
+        );
+    }
+
+    #[tokio::test]
+    async fn a_patch_keeps_a_field_changed_in_between() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = SettingsStore::open(dir.path());
+        store.modify(|s| s.zoomed(Some(1))).await.unwrap();
+
+        let (_, saved) = store
+            .patch(fields(serde_json::json!({"rowLimit": 250})))
+            .await
+            .unwrap();
+
+        let expected = Settings {
             row_limit: 250,
-            null_label: "∅".into(),
-            ..Settings::default()
+            ..Settings::default().zoomed(Some(1))
         };
-        store.update(changed.clone()).await.unwrap();
-        assert_eq!(SettingsStore::open(dir.path()).get(), changed);
+        assert_eq!(saved, expected);
+        assert_eq!(SettingsStore::open(dir.path()).get(), expected);
+    }
+
+    async fn store_with_changes(dir: &Path) -> (SettingsStore, Settings) {
+        let store = SettingsStore::open(dir);
+        let (_, saved) = store
+            .patch(fields(serde_json::json!({
+                "theme": "dark",
+                "rowLimit": 250,
+                "rowPadding": 4,
+            })))
+            .await
+            .unwrap();
+        (store, saved)
+    }
+
+    #[tokio::test]
+    async fn a_patch_with_a_value_of_the_wrong_type_is_refused_and_changes_nothing() {
+        for patch in [
+            serde_json::json!({"rowLimit": "many"}),
+            serde_json::json!({"accent": 5}),
+            serde_json::json!({"confirmDestructive": "no", "nullLabel": "-"}),
+            serde_json::json!({"nullLabel": null}),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let (store, before) = store_with_changes(dir.path()).await;
+            let file = std::fs::read(dir.path().join("settings.json")).unwrap();
+
+            let err = store.patch(fields(patch.clone())).await.unwrap_err();
+
+            assert_eq!(err.kind(), crate::error::ErrorKind::InvalidInput, "{patch}");
+            assert_eq!(store.get(), before, "{patch}");
+            assert_eq!(
+                std::fs::read(dir.path().join("settings.json")).unwrap(),
+                file,
+                "{patch}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_patch_with_an_unreadable_lenient_value_falls_back_for_that_field_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let (store, before) = store_with_changes(dir.path()).await;
+
+        let (_, saved) = store
+            .patch(fields(
+                serde_json::json!({"theme": 5, "rowPadding": "wide"}),
+            ))
+            .await
+            .unwrap();
+
+        let expected = Settings {
+            theme: Theme::System,
+            row_padding: 2,
+            ..before
+        };
+        assert_eq!(saved, expected);
+        assert_eq!(SettingsStore::open(dir.path()).get(), expected);
     }
 
     #[test]
@@ -434,17 +544,16 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn out_of_range_values_are_clamped_on_update() {
+    async fn out_of_range_values_are_clamped_on_patch() {
         let dir = tempfile::tempdir().unwrap();
         let store = SettingsStore::open(dir.path());
         let saved = store
-            .update(Settings {
-                row_limit: 0,
-                data_font_size: 99,
-                ui_font_size: 2,
-                accent: "neon".into(),
-                ..Settings::default()
-            })
+            .patch(fields(serde_json::json!({
+                "rowLimit": 0,
+                "dataFontSize": 99,
+                "uiFontSize": 2,
+                "accent": "neon",
+            })))
             .await
             .unwrap()
             .1;
@@ -793,17 +902,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn update_returns_previous_and_sanitized_saved_settings() {
+    async fn patch_returns_previous_and_sanitized_saved_settings() {
         let dir = tempfile::tempdir().unwrap();
         let store = SettingsStore::open(dir.path());
         let before = store.get();
 
         let (previous, saved) = store
-            .update(Settings {
-                theme: Theme::Dark,
-                row_limit: 0,
-                ..Settings::default()
-            })
+            .patch(fields(serde_json::json!({"theme": "dark", "rowLimit": 0})))
             .await
             .unwrap();
 
@@ -844,7 +949,10 @@ mod tests {
             row_limit: 250,
             ..Settings::default()
         };
-        store.update(before.clone()).await.unwrap();
+        store
+            .patch(fields(serde_json::json!({"rowLimit": 250})))
+            .await
+            .unwrap();
 
         let (previous, saved) = store.modify(|s| s.zoomed(Some(1))).await.unwrap();
 

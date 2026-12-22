@@ -147,7 +147,7 @@ command, the event and the tasks):
   connect timeout), is pinged, and is rebuilt only when it is gone. A connection that survived (e.g. a
   paused container) keeps all of its session state. Retries start from the Retry button, once per window
   focus (the page), and automatically after `RETRY_BACKOFF` (10 s, 30 s, then every 60 s) counted from the
-  last failure. A retry already running is not started twice; one that is dropped unfinished counts as
+  last failure, time the Mac slept included. A retry already running is not started twice; one that is dropped unfinished counts as
   failed, so the session is retried again.
 
 ## Running a query

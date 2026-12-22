@@ -13,7 +13,7 @@ use crate::state::{AppState, ConnectionFootprint, LostFile};
 use crate::store::history::HistoryEntry;
 use crate::store::keybindings::Keybindings;
 use crate::store::recents::RecentConnection;
-use crate::store::settings::{LogLevel, Settings, Theme};
+use crate::store::settings::{LogLevel, Settings, SettingsPatch, Theme};
 use crate::store::ui_state::UiState;
 use crate::window;
 
@@ -68,9 +68,9 @@ pub fn apply_settings(app: &AppHandle, previous: Option<&Settings>, saved: &Sett
 pub async fn update_settings(
     app: AppHandle,
     state: State<'_, AppState>,
-    settings: Settings,
+    patch: SettingsPatch,
 ) -> AppResult<Settings> {
-    let (previous, saved) = state.settings.update(settings).await?;
+    let (previous, saved) = state.settings.patch(patch).await?;
     apply_settings(&app, Some(&previous), &saved);
     window::announce_settings(&app);
     log::info!("Settings updated");

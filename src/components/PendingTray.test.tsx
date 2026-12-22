@@ -93,6 +93,43 @@ describe("PendingTray", () => {
       expect(id).toBeNull();
     });
 
+    describe("while a change is being planned", () => {
+      const row = { database: "db", table: "wp_posts", keyColumn: "ID" };
+      const deleteRow = (key: string) => useStore.getState().queueChange({ type: "deleteRow", ...row, key });
+
+      it("plans and queues the same change once when it is submitted twice", async () => {
+        const plan = deferred<PlannedChange>();
+        mocked.planChange.mockReturnValueOnce(plan.promise);
+        const first = deleteRow("1");
+        const second = deleteRow("1");
+        plan.resolve(planned({ id: 5 }));
+
+        expect(await Promise.all([first, second])).toEqual([5, null]);
+        expect(mocked.planChange).toHaveBeenCalledTimes(1);
+        renderTray();
+        expect(screen.getByText("1 pending change")).toBeInTheDocument();
+      });
+
+      it.each([
+        ["planned", () => mocked.planChange.mockResolvedValueOnce(planned({ id: 5 }))],
+        ["refused", () => mocked.planChange.mockRejectedValueOnce({ kind: "invalid_input", message: "Row is gone", code: null })],
+      ])("takes the same change again after the first was %s", async (_outcome, answerFirst) => {
+        answerFirst();
+        await deleteRow("1");
+        mocked.planChange.mockResolvedValueOnce(planned({ id: 6 }));
+
+        expect(await deleteRow("1")).toBe(6);
+      });
+
+      it("queues two different changes submitted at once", async () => {
+        mocked.planChange.mockResolvedValueOnce(planned({ id: 5 })).mockResolvedValueOnce(planned({ id: 6 }));
+
+        expect(await Promise.all([deleteRow("1"), deleteRow("2")])).toEqual([5, 6]);
+        renderTray();
+        expect(screen.getByText("2 pending changes")).toBeInTheDocument();
+      });
+    });
+
     it("marks changes without automatic undo", () => {
       useStore.setState({ pending: [pendingChange({ id: 1, description: "Delete row", canUndo: false }), pendingChange({ id: 2, description: "Set x" })] });
       renderTray();

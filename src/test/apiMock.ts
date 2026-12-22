@@ -54,9 +54,9 @@ export function createApiMock() {
         return [];
     }
   };
-  return mockApi<typeof realApi>({
+  const mock = mockApi<typeof realApi>({
     getSettings: async () => settings(),
-    updateSettings: async (s) => s,
+    updateSettings: async () => settings(),
     openLogFolder: async () => undefined,
     usageRecord: async () => undefined,
     appStatus: async () => ({
@@ -176,4 +176,7 @@ export function createApiMock() {
     pauseMenuKeys: async () => undefined,
     checkShortcut: async () => null,
   });
+  // As Rust answers: all settings, here every patch sent since the last clear over the defaults.
+  mock.updateSettings.mockImplementation(async () => mock.updateSettings.mock.calls.reduce((all, [patch]) => ({ ...all, ...patch }), settings()));
+  return mock;
 }

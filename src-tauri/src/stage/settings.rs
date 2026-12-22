@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::error::{AppError, AppResult};
+use crate::store::moved_aside;
 use burrow_core::json_store::JsonStore;
 
 /// One fixed port per presentable app: 27180–27183 belong to other apps; Stage itself listens on 27190.
@@ -87,11 +88,19 @@ impl StageStore {
             None
         };
         let initial = legacy.unwrap_or_else(|| store.get());
-        // Saved even when unchanged, so the first launch writes the generated token.
-        if migrate && let Err(e) = store.update(initial).and_then(|_| Ok(store.store.save()?)) {
+        // Saved even when unchanged, so a generated token survives the next launch.
+        let token_is_new = migrate || store.lost().is_some();
+        if token_is_new
+            && let Err(e) = store.update(initial).and_then(|_| Ok(store.store.save()?))
+        {
             log::warn!("Cannot save the Stage settings: {e}");
         }
         store
+    }
+
+    /// The backup's file name if the file could not be read and was moved aside.
+    pub fn lost(&self) -> Option<String> {
+        moved_aside(self.store.loaded())
     }
 
     pub fn get(&self) -> StageSettings {
@@ -157,6 +166,46 @@ mod tests {
         assert_eq!(settings.port, STAGE_PORT);
         assert!(is_lower_hex_64(&settings.token), "{}", settings.token.len());
         assert_eq!(read_stage_file(dir.path()), settings);
+    }
+
+    #[test]
+    fn a_broken_stage_json_is_reported_with_its_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(FILE_NAME), "{ not json").unwrap();
+
+        let backup = StageStore::open(dir.path()).lost().expect("a backup name");
+
+        assert!(backup.starts_with(FILE_NAME), "{backup}");
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join(&backup)).unwrap(),
+            "{ not json"
+        );
+    }
+
+    #[test]
+    fn a_broken_stage_json_is_replaced_by_a_saved_new_token_not_the_legacy_one() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(FILE_NAME), "{ not json").unwrap();
+        std::fs::write(
+            dir.path().join(LEGACY_FILE),
+            r#"{"stage":{"port":31000,"token":"legacy"}}"#,
+        )
+        .unwrap();
+
+        let settings = StageStore::open(dir.path()).get();
+
+        assert_eq!(settings.port, STAGE_PORT);
+        assert!(is_lower_hex_64(&settings.token), "{}", settings.token.len());
+        assert_eq!(read_stage_file(dir.path()), settings);
+        assert_eq!(StageStore::open(dir.path()).get(), settings);
+    }
+
+    #[test]
+    fn a_missing_or_readable_stage_json_reports_nothing_lost() {
+        let dir = tempfile::tempdir().unwrap();
+
+        assert_eq!(StageStore::open(dir.path()).lost(), None);
+        assert_eq!(StageStore::open(dir.path()).lost(), None);
     }
 
     #[test]

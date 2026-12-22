@@ -69,7 +69,8 @@ export * from "./types";
 /** The only place that talks to Rust. Tests mock this module. */
 export const api = {
   getSettings: () => invoke<Settings>("get_settings"),
-  updateSettings: (settings: Settings) => invoke<Settings>("update_settings", { settings }),
+  /** Saves the fields in `patch` and returns all settings. */
+  updateSettings: (patch: Partial<Settings>) => invoke<Settings>("update_settings", { patch }),
   getKeybindings: () => invoke<Keybindings>("get_keybindings"),
   /** Applies one edit of Settings → Shortcuts and returns the overrides after it. */
   editKeybinding: (edit: ShortcutEdit) => invoke<Keybindings>("edit_keybinding", { edit }),

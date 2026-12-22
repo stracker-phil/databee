@@ -213,6 +213,11 @@ impl Stage {
         }
     }
 
+    /// The backup's file name if `stage.json` could not be read and was moved aside.
+    pub fn lost_settings(&self) -> Option<String> {
+        self.store.lost()
+    }
+
     pub fn settings(&self) -> StageSettings {
         self.store.get()
     }

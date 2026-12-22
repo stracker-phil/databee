@@ -43,7 +43,7 @@ impl ProjectsStore {
         let lost = match crate::store::moved_aside(store.loaded()) {
             Some(backup) => Some(LostProjects::All { backup }),
             None if dropped => {
-                dropped_copy(dir, &original).map(|backup| LostProjects::Some { backup })
+                dropped_copy(dir, &original).map(|backup| LostProjects::Partly { backup })
             }
             None => None,
         };
@@ -220,7 +220,7 @@ impl ProjectsStore {
             .await?
     }
 
-    /// Appends saved queries to projects and to the global list in one save; blocks on the disk.
+    /// Appends saved queries with new ids to projects and to the global list in one save; blocks on the disk.
     pub fn import_saved(
         &self,
         projects: Vec<ProjectQueries>,
@@ -230,13 +230,13 @@ impl ProjectsStore {
             .update(move |file| {
                 for entry in projects {
                     let key = project_key(&entry.connection, &entry.database);
-                    file.projects
+                    let project = file
+                        .projects
                         .entry(key)
-                        .or_insert_with(|| Project::new(&entry.connection, &entry.database))
-                        .saved
-                        .extend(entry.queries);
+                        .or_insert_with(|| Project::new(&entry.connection, &entry.database));
+                    add_missing(&mut project.saved, entry.queries);
                 }
-                file.global.extend(global);
+                add_missing(&mut file.global, global);
             })
             .map_err(AppError::from)
     }
@@ -311,6 +311,14 @@ impl ProjectsStore {
     }
 }
 
+fn add_missing(saved: &mut Vec<SavedQuery>, queries: Vec<SavedQuery>) {
+    for query in queries {
+        if !saved.iter().any(|s| s.id == query.id) {
+            saved.push(query);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -360,7 +368,7 @@ mod tests {
         let (store, lost) = ProjectsStore::open_reported(dir.path());
 
         assert_the_rest_loaded(&store);
-        let Some(LostProjects::Some { backup }) = lost else {
+        let Some(LostProjects::Partly { backup }) = lost else {
             panic!("expected a partial loss");
         };
         assert_eq!(
@@ -372,6 +380,43 @@ mod tests {
 
         assert!(lost.is_none());
         assert_the_rest_loaded(&again);
+    }
+
+    fn favorites(ids: &[&str]) -> Vec<SavedQuery> {
+        ids.iter()
+            .map(|id| query(id, "Posts", "SELECT 1"))
+            .collect()
+    }
+
+    fn import(store: &ProjectsStore, ids: &[&str]) {
+        let project = ProjectQueries {
+            connection: "demo".into(),
+            database: "shop".into(),
+            queries: favorites(ids),
+        };
+        store.import_saved(vec![project], favorites(ids)).unwrap();
+    }
+
+    #[test]
+    fn importing_again_adds_only_queries_with_new_ids() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = ProjectsStore::open(dir.path());
+        import(&store, &["f1", "f2"]);
+
+        for (ids, expected) in [
+            (&["f1", "f2"][..], &["f1", "f2"][..]),
+            (&["f1", "f2", "f3"], &["f1", "f2", "f3"]),
+        ] {
+            import(&store, ids);
+
+            let reopened = ProjectsStore::open(dir.path());
+            assert_eq!(
+                reopened.get("demo", "shop").saved,
+                favorites(expected),
+                "{ids:?}"
+            );
+            assert_eq!(reopened.global(), favorites(expected), "{ids:?}");
+        }
     }
 
     #[test]
@@ -400,7 +445,7 @@ mod tests {
             ]
         );
         assert_eq!(store.count_connection("demo"), 1);
-        assert!(matches!(lost, Some(LostProjects::Some { .. })));
+        assert!(matches!(lost, Some(LostProjects::Partly { .. })));
     }
 
     #[test]

@@ -19,7 +19,7 @@ export interface ChangesSlice {
   applying: boolean;
   /** Bumped to move focus to the pending tray's Apply button. */
   trayFocusRequest: number;
-  /** Plans `change` for review; resolves to the plan's id, or null when it was refused. */
+  /** Plans `change` for review; resolves to the plan's id, or null when it was refused or is already being planned. */
   queueChange: (change: ChangeRequest) => Promise<number | null>;
   /** Queues the plan of an action preview (`api.previewAction`). */
   queueActionPreview: (sessionId: string, id: number) => Promise<boolean>;
@@ -56,6 +56,9 @@ export const changesSlice: Slice<ChangesSlice> = {
       }
     };
 
+    /** Changes waiting for their plan; a second submit of the same one queues nothing. */
+    const planning = new Set<string>();
+
     return {
       pending: [],
       applied: [],
@@ -65,7 +68,14 @@ export const changesSlice: Slice<ChangesSlice> = {
       async queueChange(change) {
         const session = selectActiveSession(get());
         if (!session || blockedWhileLost(get, session.id, "edit")) return null;
-        return queue(session.id, () => api.planChange(session.id, change), { database: change.database, table: change.table });
+        const key = JSON.stringify([session.id, change]);
+        if (planning.has(key)) return null;
+        planning.add(key);
+        try {
+          return await queue(session.id, () => api.planChange(session.id, change), { database: change.database, table: change.table });
+        } finally {
+          planning.delete(key);
+        }
       },
 
       async queueActionPreview(sessionId, id) {

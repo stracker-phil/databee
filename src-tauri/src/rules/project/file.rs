@@ -24,7 +24,6 @@ fn readable<T: DeserializeOwned>(entry: Value) -> Option<T> {
         .ok()
 }
 
-/// One project that no longer fits costs itself, not the others.
 fn readable_projects<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<BTreeMap<String, Project>, D::Error> {
@@ -71,7 +70,7 @@ pub enum LostProjects {
     /// No JSON at all: moved aside to this backup.
     All { backup: String },
     /// Entries that do not fit were left out; this copy holds the whole file.
-    Some { backup: String },
+    Partly { backup: String },
 }
 
 /// The copy Burrow kept of a `projects.json` holding `original`, whose entries it left out in part.

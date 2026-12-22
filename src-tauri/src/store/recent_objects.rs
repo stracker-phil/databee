@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, AppResult};
 use crate::rules::project::project_key;
+use crate::store::moved_aside;
 use burrow_core::json_store::JsonStore;
 
 pub const RECENT_CAP: usize = 20;
@@ -28,6 +29,11 @@ impl RecentObjectsStore {
         Self {
             store: JsonStore::open(dir.join("recent_objects.json")),
         }
+    }
+
+    /// The backup's file name if the file could not be read and was moved aside.
+    pub fn lost(&self) -> Option<String> {
+        moved_aside(self.store.loaded())
     }
 
     pub fn get(&self, connection: &str, database: &str) -> Vec<RecentObject> {

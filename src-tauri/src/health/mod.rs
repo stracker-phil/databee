@@ -131,7 +131,10 @@ impl SessionHealth {
             {
                 Due::Check
             }
-            Health::Down { .. } if now >= inner.next_retry => Due::Retry,
+            // The wall clock too: `Instant` stands still while the Mac sleeps.
+            Health::Down { retry_at, .. } if now >= inner.next_retry || unix_ms() >= retry_at => {
+                Due::Retry
+            }
             _ => Due::Nothing,
         }
     }
@@ -423,6 +426,22 @@ mod tests {
             session.health.due(now + Duration::from_secs(11)),
             Due::Retry
         );
+    }
+
+    /// As after the Mac slept: the wall clock is past `retry_at`, `Instant` has barely moved.
+    #[tokio::test]
+    async fn a_down_session_is_retried_once_the_wall_clock_passes_retry_at() {
+        let db = Arc::new(FakeDatabase::new());
+        let (session, _events) = registered(&db);
+        go_down(&db, &session).await;
+        let now = Instant::now();
+        assert_eq!(session.health.due(now), Due::Nothing);
+
+        if let Health::Down { retry_at, .. } = &mut session.health.inner.lock_unpoisoned().health {
+            *retry_at = unix_ms() - 1;
+        }
+
+        assert_eq!(session.health.due(now), Due::Retry);
     }
 
     #[tokio::test]

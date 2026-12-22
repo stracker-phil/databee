@@ -12,7 +12,7 @@ use ts_rs::TS;
 use burrow_core::json_file::JsonFile;
 use burrow_core::json_store::JsonStore;
 
-use super::file_name;
+use super::{file_name, moved_aside};
 use crate::address::Address;
 use crate::document::diff::FlatDocument;
 use crate::error::{AppError, AppResult};
@@ -59,6 +59,11 @@ impl SnapshotStore {
             index: JsonStore::open(dir.join(INDEX_FILE)),
             dir,
         }
+    }
+
+    /// The backup's file name if the file could not be read and was moved aside.
+    pub fn lost(&self) -> Option<String> {
+        moved_aside(self.index.loaded())
     }
 
     /// Newest first, for one connection and database; only those of `address` when given.

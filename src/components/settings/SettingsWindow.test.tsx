@@ -184,7 +184,7 @@ describe("SettingsWindow", () => {
     it("applies changes immediately, committing text fields on blur", async () => {
       renderWindow();
       await userEvent.click(within(screen.getByRole("radiogroup", { name: "Theme" })).getByRole("radio", { name: "Dark" }));
-      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ theme: "dark" }));
+      expect(mocked.updateSettings).toHaveBeenLastCalledWith({ theme: "dark" });
       await goTo("Display");
       const nullLabel = screen.getByLabelText("NULL label");
       await userEvent.clear(nullLabel);
@@ -192,7 +192,17 @@ describe("SettingsWindow", () => {
       expect(nullLabel).toHaveValue("∅");
       expect(mocked.updateSettings).not.toHaveBeenCalledWith(expect.objectContaining({ nullLabel: "∅" }));
       await userEvent.tab();
-      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ nullLabel: "∅", theme: "dark" }));
+      expect(mocked.updateSettings).toHaveBeenLastCalledWith({ nullLabel: "∅" });
+      expect(nullLabel).toHaveValue("∅");
+      await goTo("Appearance");
+      expect(within(screen.getByRole("radiogroup", { name: "Theme" })).getByRole("radio", { name: "Dark" })).toBeChecked();
+    });
+
+    it("sends only the changed field, so a stale copy of the page cannot revert another one", async () => {
+      resetStore({ settings: settings({ nullLabel: "nothing", maxPanes: 2 }) });
+      renderWindow();
+      await userEvent.click(within(screen.getByRole("radiogroup", { name: "Panes side by side" })).getByRole("radio", { name: "3" }));
+      expect(mocked.updateSettings).toHaveBeenLastCalledWith({ maxPanes: 3 });
     });
 
     it("saves quietly, without a Settings saved toast", async () => {

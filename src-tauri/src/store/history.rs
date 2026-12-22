@@ -12,7 +12,8 @@ use tokio::sync::Notify;
 use ts_rs::TS;
 
 use crate::error::{AppError, AppResult};
-use burrow_core::json_file::JsonFile;
+use crate::store::moved_aside;
+use burrow_core::json_file::{JsonFile, Loaded};
 
 /// Across all accounts, not per account.
 const MAX_ENTRIES: usize = 500;
@@ -51,6 +52,7 @@ pub struct HistoryStore {
 
 struct Shared {
     file: JsonFile,
+    loaded: Loaded,
     items: Mutex<Vec<StoredEntry>>,
     /// Set after every change, cleared by the write that covers it.
     dirty: AtomicBool,
@@ -62,16 +64,23 @@ struct Shared {
 impl HistoryStore {
     pub fn open(dir: &Path) -> Self {
         let file = JsonFile::new(dir.join("history.json"));
-        let items = hash_old_entries(file.load());
+        let (items, loaded) = file.load_reported::<Vec<StoredEntry>>();
+        let items = hash_old_entries(items.unwrap_or_default());
         Self {
             shared: Arc::new(Shared {
                 file,
+                loaded,
                 items: Mutex::new(items),
                 dirty: AtomicBool::new(false),
                 writing: Mutex::new(()),
                 changed: Notify::new(),
             }),
         }
+    }
+
+    /// The backup's file name if the file could not be read and was moved aside.
+    pub fn lost(&self) -> Option<String> {
+        moved_aside(&self.shared.loaded)
     }
 
     /// Writes the file at most once per `WRITE_DELAY` while there are unsaved entries. A failed

@@ -48,6 +48,17 @@ pub struct LostFile {
     pub partly: bool,
 }
 
+impl LostFile {
+    pub fn moved(file: &str, backup: String, instead: &str) -> Self {
+        Self {
+            file: file.into(),
+            backup,
+            instead: instead.into(),
+            partly: false,
+        }
+    }
+}
+
 pub struct AppState {
     pub settings: SettingsStore,
     pub keybindings: KeybindingsStore,
@@ -85,9 +96,13 @@ impl AppState {
         let (recents, lost_recents) = RecentsStore::open_reported(config_dir);
         let (lost_projects, partly_lost_projects) = match lost_projects {
             Some(LostProjects::All { backup }) => (Some(backup), None),
-            Some(LostProjects::Some { backup }) => (None, Some(backup)),
+            Some(LostProjects::Partly { backup }) => (None, Some(backup)),
             None => (None, None),
         };
+        let history = HistoryStore::open(config_dir);
+        let ui_state = UiStateStore::open(config_dir);
+        let recent_objects = RecentObjectsStore::open(config_dir);
+        let snapshots = SnapshotStore::open(config_dir);
         let mut lost_files: Vec<LostFile> = [
             (
                 "connections.json",
@@ -109,16 +124,29 @@ impl AppState {
                 lost_keybindings,
                 "the shortcuts are back to their defaults",
             ),
+            (
+                "history.json",
+                history.lost(),
+                "the query history starts empty",
+            ),
+            (
+                "ui_state.json",
+                ui_state.lost(),
+                "column widths and pane sizes are back to their defaults",
+            ),
+            (
+                "recent_objects.json",
+                recent_objects.lost(),
+                "the recent rows start empty",
+            ),
+            (
+                "snapshots/v2/index.json",
+                snapshots.lost(),
+                "the snapshots are no longer listed, their files stay in snapshots/v2",
+            ),
         ]
         .into_iter()
-        .filter_map(|(file, backup, instead)| {
-            backup.map(|backup| LostFile {
-                file: file.into(),
-                backup,
-                instead: instead.into(),
-                partly: false,
-            })
-        })
+        .filter_map(|(file, backup, instead)| Some(LostFile::moved(file, backup?, instead)))
         .collect();
         lost_files.extend(partly_lost_projects.map(|backup| LostFile {
             file: "projects.json".into(),
@@ -130,12 +158,12 @@ impl AppState {
             settings,
             keybindings,
             recents,
-            history: HistoryStore::open(config_dir),
-            ui_state: UiStateStore::open(config_dir),
+            history,
+            ui_state,
             presets,
             projects,
-            recent_objects: RecentObjectsStore::open(config_dir),
-            snapshots: SnapshotStore::open(config_dir),
+            recent_objects,
+            snapshots,
             launches: LaunchQueue::default(),
             save_paths: ChosenSavePaths::default(),
             secrets,
@@ -145,6 +173,11 @@ impl AppState {
             log_override: None,
             lost_files: Mutex::new(lost_files),
         }
+    }
+
+    /// Adds a file that was moved aside to the next `take_lost_files`.
+    pub fn report_lost(&self, lost: LostFile) {
+        self.lost_files.lock_unpoisoned().push(lost);
     }
 
     /// The files moved aside at launch, once.
@@ -290,17 +323,35 @@ mod tests {
     #[test]
     fn files_moved_aside_at_launch_are_reported_once() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("settings.json"), "{ not json").unwrap();
-        std::fs::write(dir.path().join("projects.json"), "{ not json").unwrap();
+        let broken = [
+            "connections.json",
+            "projects.json",
+            "settings.json",
+            "keybindings.json",
+            "history.json",
+            "ui_state.json",
+            "recent_objects.json",
+            "snapshots/v2/index.json",
+        ];
+        std::fs::create_dir_all(dir.path().join("snapshots/v2")).unwrap();
+        for file in broken {
+            std::fs::write(dir.path().join(file), "{ not json").unwrap();
+        }
 
         let state = AppState::open(dir.path(), Arc::new(MemorySecrets::default()));
         let lost = state.take_lost_files();
 
         let files: Vec<_> = lost.iter().map(|l| l.file.as_str()).collect();
-        assert_eq!(files, ["projects.json", "settings.json"]);
+        assert_eq!(files, broken);
         for file in &lost {
-            assert!(file.backup.starts_with(&file.file), "{file:?}");
-            assert!(dir.path().join(&file.backup).exists(), "{file:?}");
+            let path = dir.path().join(&file.file);
+            let name = path.file_name().unwrap().to_string_lossy();
+            assert!(file.backup.starts_with(&*name), "{file:?}");
+            assert_eq!(
+                std::fs::read_to_string(path.with_file_name(&file.backup)).unwrap(),
+                "{ not json",
+                "{file:?}"
+            );
             assert!(!file.instead.is_empty(), "{file:?}");
             assert!(!file.partly, "{file:?}");
         }

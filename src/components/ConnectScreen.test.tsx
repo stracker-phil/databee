@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -46,6 +46,20 @@ describe("ConnectScreen", () => {
       savePassword: true,
     });
     expect(useStore.getState().sessions).toEqual([session]);
+  });
+
+  it("connects once when the form is submitted twice in quick succession", () => {
+    mocked.connect.mockReturnValue(new Promise(() => {}));
+    render(<ConnectScreen />);
+    const form = screen.getByRole("button", { name: "Connect" }).closest("form")!;
+
+    // One act, so the second submit arrives before the button is disabled.
+    act(() => {
+      form.requestSubmit();
+      form.requestSubmit();
+    });
+
+    expect(mocked.connect).toHaveBeenCalledTimes(1);
   });
 
   it("asks for a password when the server requires one", async () => {

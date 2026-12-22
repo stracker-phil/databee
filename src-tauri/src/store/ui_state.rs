@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::error::{AppError, AppResult};
+use crate::store::moved_aside;
 use burrow_core::json_store::JsonStore;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default, TS)]
@@ -41,6 +42,11 @@ impl UiStateStore {
         Self {
             store: JsonStore::open(dir.join("ui_state.json")),
         }
+    }
+
+    /// The backup's file name if the file could not be read and was moved aside.
+    pub fn lost(&self) -> Option<String> {
+        moved_aside(self.store.loaded())
     }
 
     pub fn get(&self, identity: &str) -> UiState {

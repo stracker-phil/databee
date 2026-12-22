@@ -12,10 +12,7 @@ export interface SettingsForm {
   commit: (patch: Partial<Settings>) => Promise<string | undefined>;
 }
 
-function set(patch: Partial<Settings>) {
-  const store = useStore.getState();
-  if (store.settings) void store.saveSettings({ ...store.settings, ...patch }, { quiet: true });
-}
+const set = (patch: Partial<Settings>) => void useStore.getState().saveSettings(patch);
 
 const commit = (patch: Partial<Settings>) => useStore.getState().commitSettings(patch);
 

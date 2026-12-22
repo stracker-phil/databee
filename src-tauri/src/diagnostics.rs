@@ -109,10 +109,14 @@ mod tests {
 
     use super::*;
     use crate::secrets::MemorySecrets;
-    use crate::store::settings::Settings;
 
     fn open_state(dir: &Path) -> AppState {
         AppState::open(dir, Arc::new(MemorySecrets::default()))
+    }
+
+    async fn set_debug_level(state: &AppState) {
+        let patch = serde_json::from_value(serde_json::json!({"logLevel": "debug"})).unwrap();
+        state.settings.patch(patch).await.unwrap();
     }
 
     #[test]
@@ -158,11 +162,7 @@ mod tests {
     async fn status_reports_the_level_from_settings() {
         let dir = tempfile::tempdir().unwrap();
         let state = open_state(dir.path());
-        let settings = Settings {
-            log_level: LogLevel::Debug,
-            ..Settings::default()
-        };
-        state.settings.update(settings).await.unwrap();
+        set_debug_level(&state).await;
 
         let report = status(&state, dir.path(), None);
 
@@ -174,14 +174,7 @@ mod tests {
     async fn cli_log_level_wins_over_settings() {
         let dir = tempfile::tempdir().unwrap();
         let mut state = open_state(dir.path());
-        state
-            .settings
-            .update(Settings {
-                log_level: LogLevel::Debug,
-                ..Settings::default()
-            })
-            .await
-            .unwrap();
+        set_debug_level(&state).await;
         state.log_override = Some(LogLevel::Trace);
 
         let report = status(&state, dir.path(), None);

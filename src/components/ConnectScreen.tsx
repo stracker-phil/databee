@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Database, Trash2 } from "lucide-react";
 import { api, type AppError, type ConnectionFootprint, type ConnectionSpec, type RecentConnection } from "../api";
 import { askConfirm } from "../lib/questions";
@@ -86,6 +86,7 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
   const [form, setForm] = useState(() => toForm(initial, defaultPort));
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const connecting = useRef(false);
   const listed = useApiResult("recents", api.listRecents, { onError: (e) => fail(e, "Could not list recent connections") });
   const [removed, setRemoved] = useState<string[]>([]);
   const { rows, markGone, listProps } = useGoneRows(
@@ -96,8 +97,11 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }));
 
   const submit = async (spec: ConnectionSpec, password?: string, savePassword?: boolean) => {
+    if (connecting.current) return;
+    connecting.current = true;
     setBusy(true);
     await connect({ spec, password: password || undefined, savePassword });
+    connecting.current = false;
     setBusy(false);
   };
 

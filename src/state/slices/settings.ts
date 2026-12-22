@@ -7,15 +7,14 @@ export interface SettingsSlice {
   settings: Settings | null;
   keybindings: Keybindings;
   loadSettings: () => Promise<void>;
-  /** `quiet` skips the toast, for settings that apply as they change. */
-  saveSettings: (settings: Settings, opts?: { quiet?: boolean }) => Promise<void>;
+  saveSettings: (patch: Partial<Settings>) => Promise<void>;
   /** Saves a field's change; Rust's message when it refuses, for the field to show (no toast). */
   commitSettings: (patch: Partial<Settings>) => Promise<string | undefined>;
   editKeybinding: (edit: ShortcutEdit) => Promise<void>;
 }
 
 export const settingsSlice: Slice<SettingsSlice> = {
-  create: (set, get) => ({
+  create: (set) => ({
     settings: null,
     keybindings: {},
 
@@ -28,20 +27,17 @@ export const settingsSlice: Slice<SettingsSlice> = {
       }
     },
 
-    async saveSettings(settings, opts) {
+    async saveSettings(patch) {
       try {
-        set({ settings: await api.updateSettings(settings) });
-        if (!opts?.quiet) get().toast("success", "Settings saved");
+        set({ settings: await api.updateSettings(patch) });
       } catch (e) {
         fail(e, "Could not save settings");
       }
     },
 
     async commitSettings(patch) {
-      const current = get().settings;
-      if (!current) return undefined;
       try {
-        set({ settings: await api.updateSettings({ ...current, ...patch }) });
+        set({ settings: await api.updateSettings(patch) });
         return undefined;
       } catch (e) {
         return toAppError(e).message;

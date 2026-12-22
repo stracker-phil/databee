@@ -29,7 +29,7 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
    1. `loadSettings()` loads settings and keybindings (`installCommands` hands every change of the store's
       `keybindings` to Burrow's `setBindingOverrides`). `installCommands()` runs again, then `drainLaunches()` pulls the queued launch requests (`take_launch_events`) into
       `handleLaunchEvents` (`session` slice). `loadAccents()` loads the databases' accents.
-      `take_lost_files` names each file the owner set up (connections, projects, settings, keybindings) that
+      `take_lost_files` names each of DataBee's own files that
       could not be read at startup with its backup, and an error toast says so (once per app run).
    2. It subscribes to `settings_changed` (load settings again), `settings_shown`
       (`setSettingsShown`), `launch` (drain again), `page_command` (menu clicks → `runNamedCommand`), `remote`
@@ -207,7 +207,7 @@ Conventions:
   `askedConfirmation()` and `askedPrompt()` for Stage's `dialog` state and the ⌥ peek. They ask before a destructive query runs, before a recent connection that owns data goes,
   and before a shortcut moves; and for a saved query's name, a snapshot's label and the key to compare with.
 - Writes: `queueChange` asks Rust to plan a row edit (`planChange`), keeps the returned plan with the table it
-  writes (`target`) and resolves to its id (null when refused); `queueActionPreview(sessionId, id)` queues the plan of a rule action's preview (`queueActionPreview`); `applyChanges` sends the active session's plan ids, `undoLast` the newest batch id
+  writes (`target`) and resolves to its id (null when refused, or while the same change is already being planned); `queueActionPreview(sessionId, id)` queues the plan of a rule action's preview (`queueActionPreview`); `applyChanges` sends the active session's plan ids, `undoLast` the newest batch id
   (`undoBatch`); `discardChange` / `discardAll` drop plans in Rust too. The page never sends SQL to write.
 - In-flight guard: `applyChanges` and `undoLast` return early while `applying` is set; they set it before
   the first `await` and clear it in `finally`. `PendingTray` disables Apply and Undo meanwhile. `runQuery`
@@ -430,8 +430,8 @@ useSettingsPagesVersion()    // re-renders the caller when a page registers
 ```
 
 - A page's `component` takes no props. Core pages read the loaded settings through `useSettingsForm()`
-  (`components/settings/form.ts`): `s`, `set(patch)` (a switch or a choice, saved quietly) and `commit(patch)`
-  (a field; resolves to Rust's message when `update_settings` refuses, store action `commitSettings`). A page with
+  (`components/settings/form.ts`): `s`, `set(patch)` (a switch or a choice) and `commit(patch)`
+  (a field; resolves to Rust's message when `update_settings` refuses, store action `commitSettings`). Both send the patch only, never the page's copy of the settings. A page with
   its own settings file (Stage's Presentations page) loads its own. A page whose rows follow other state (the
   Shortcuts page's registered commands) defines `rows` as a getter; Burrow reads it on every render.
 - Blocks and fields are Burrow's (`Group`, `Row`, `Switch`, `SegmentedRow`, `TextField`, `NumberField`). A field
