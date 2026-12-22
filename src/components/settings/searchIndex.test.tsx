@@ -1,6 +1,6 @@
 import { settingsIndexProblems } from "@burrow/ui";
 import { render, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 vi.mock("../../stage/api", async () => ({ stageApi: (await import("../../stage/apiMock")).createStageApiMock() }));
@@ -26,6 +26,8 @@ beforeEach(() => {
   resetStore({ settings: settings() });
 });
 
+afterEach(() => window.history.replaceState({}, "", "/"));
+
 describe("the Settings search index", () => {
   it("covers every registered page", () => {
     expect(settingsPages().map((page) => page.id).sort()).toEqual([...PAGE_IDS].sort());
@@ -33,7 +35,8 @@ describe("the Settings search index", () => {
 
   describe.each(PAGE_IDS)("page %s", (id) => {
     it("lists exactly the rows and groups it shows, under the titles shown", async () => {
-      const { container } = render(<SettingsWindow request={{ id }} onOpen={() => {}} />);
+      window.history.replaceState({}, "", `/?page=${id}`);
+      const { container } = render(<SettingsWindow />);
       await waitFor(() => expect(container.querySelector(".settings-row"), `page "${id}" shows no rows`).not.toBeNull());
 
       expect(settingsIndexProblems(container, rowsOf(id))).toEqual([]);

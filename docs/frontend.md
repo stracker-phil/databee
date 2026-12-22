@@ -14,15 +14,18 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
       listeners, which stay subscribed for the app's lifetime.
    3. `installCommands()`: `registerCoreScopes()`, then the command registry. It runs last so module scopes
       exist before their commands.
-3. `applyInitialScheme()` (`lib/theme.ts`) sets the default scheme for the OS appearance through Burrow's
-   `applyAppearance`, so the first paint has colors before settings load.
-4. `installNativeMenuGuard(document, ".cm-editor")` (`@burrow/ui`): a right-click that no app menu handled
-   shows nothing, so the WebView's own Reload and Inspect Element never appear; text fields and the SQL editor
-   (`.cm-editor`) keep the native Cut/Copy/Paste menu.
-5. `main.tsx` assigns the store to `window.databee` only when `import.meta.env.VITE_DEV_HOOKS` is `"1"`, which
+3. `applyInitialScheme()` (`lib/theme.ts`) applies the look the last window showed (Burrow's
+   `applyRememberedAppearance`), else the default scheme for the OS appearance, so the first paint has its colors
+   before settings load.
+4. `main.tsx` assigns the store to `window.databee` only when `import.meta.env.VITE_DEV_HOOKS` is `"1"`, which
    `bun run build:app` sets for the debug bundle the dev scripts drive; `bun run build`
-   (release) leaves it out. It renders `<ErrorBoundary><App/></ErrorBoundary>`: `ErrorBoundary.tsx` wraps Burrow's
-   crash screen, writing the crash to the log (`api.logError`) and offering the log folder (`api.openLogFolder`).
+   (release) leaves it out.
+5. `App` and `SettingsApp` put their content into `components/WindowRoot.tsx`, DataBee's settings for Burrow's
+   `WindowRoot`: the hosts of menus, questions, prompts, toasts and tooltips; the crash screen, which writes the
+   crash to the log (`api.logError`) and offers the log folder; an uncaught error or unhandled rejection as an error
+   toast (`reportUncaught`); `trackWindowFocus`; and the native menu guard: a right-click that no app menu handled
+   shows nothing, so the WebView's own Reload and Inspect Element never appear, while text fields and the SQL
+   editor (`.cm-editor`) keep the native Cut/Copy/Paste menu.
 6. `App.tsx` imports the stylesheets (`layers.css`, fonts, the scheme files, `@burrow/ui/styles.css`, `theme.css`,
    `app.css` with its area files; see [Styling](#styling)) and calls
    `useBackendEvents()` once:
@@ -31,14 +34,11 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
       `handleLaunchEvents` (`session` slice). `loadAccents()` loads the databases' accents.
       `take_lost_files` names each of DataBee's own files that
       could not be read at startup with its backup, and an error toast says so (once per app run).
-   2. It subscribes to `settings_changed` (load settings again), `settings_shown`
+   2. It subscribes (Burrow's `useListen`) to `settings_changed` (load settings again), `settings_shown`
       (`setSettingsShown`), `launch` (drain again), `page_command` (menu clicks → `runNamedCommand`), `remote`
       (requests from `databee open` / `databee command` → `answerRemote` in `src/commands/remote.ts`, which
       always replies with `remoteReply`) and `session_health` (`setHealth`, see [Connection health](#connection-health)).
-   3. It adds a capture-phase `keydown` → `handlePageKeydown`, `beforeunload` → `flushUiState`, and window
-      `focus` → `retryLostSessions`.
-   `App` also passes Burrow's `useWindowErrors` a reporter: an uncaught error or unhandled rejection becomes the
-   error toast `Unexpected error: <message>`.
+   3. It adds a capture-phase `keydown` → `handlePageKeydown` and window `focus` → `retryLostSessions`.
 7. `useSettingsLook(settings, selectEffectiveAccent)` (`lib/theme.ts`) keeps the scheme and accent in step
    with the settings and macOS (Burrow's `useAppearance`), and applies `applyMetrics` and `syncRowHeight()`
    whenever the settings change.
@@ -77,7 +77,7 @@ Dialogs (ShortcutsDialog among them) · CommandPalette · ConfirmHost · PromptH
 ## Store
 
 One zustand store with no middleware, composed from slices. `src/state/store.ts` is only the composition
-root: it creates the store, keeps the slice registry and re-exports the selectors, `fail`, `flushUiState`
+root: it creates the store, keeps the slice registry and re-exports the selectors, `fail`
 and the state types, so components import everything from `state/store`.
 
 - `src/state/slices/*.ts`: one file per slice (`settings`, `session`, `tabs` (tab lifecycle), `query`
@@ -150,7 +150,7 @@ Conventions:
   `selectVisibleDatabases` (the active session's databases without system schemas unless shown or current; use
   with `useShallow`). `state/store` also re-exports slice selectors: `selectEffectiveAccent`,
   `selectDatabaseAccent` (`project`), `selectChangeTarget`, `selectActiveLive`, `selectCanDismissMarks` (`live`).
-- Toasts are Burrow's (`Toasts` in `App.tsx` and `SettingsApp.tsx`; its time runs only while the window shows).
+- Toasts are Burrow's (its time runs only while the window shows).
   The store's `toast(kind, message)` (`ui` slice) calls Burrow's `toast()`.
 - Store actions wrap API errors in `fail(e, context)` (`state/requests.ts`, on Burrow's `createErrorReporting`),
   which shows an error toast and writes `context (kind)` to the Rust log, never the message; so `context` names
@@ -189,8 +189,8 @@ Conventions:
   pass through). It registers as a sheet with `@burrow/ui`'s overlay registry (`useOverlay`), and only the topmost
   overlay answers Escape (`isTopOverlay`): a nested sheet closes before the one under it, an open menu or
   `ValueCounts` popover (both registered as popovers) before its sheet. An Escape that ends an IME composition
-  closes nothing. The palette renders inside `Modal` too. Menus are Burrow's: one `MenuHost` per window (`App.tsx`,
-  `SettingsApp.tsx`) draws the menu `openMenu` asked for, portaled into `document.body` with its own font, keys
+  closes nothing. The palette renders inside `Modal` too. Menus are Burrow's: one `MenuHost` per window (in
+  `WindowRoot`) draws the menu `openMenu` asked for, portaled into `document.body` with its own font, keys
   (↑↓, Home/End, letter jump, Escape) and dismissal (outside press, scroll, blur, resize), registered as a
   popover. Every context menu goes through `ContextMenu.tsx`, a thin wrapper kept so callers share one item shape
   and its `command` key labels: callers build `MenuEntry[]` (items `MenuItem`
@@ -224,8 +224,9 @@ Conventions:
   without activating it. `connect` resets the selection and opens the readout of the session's database ([Readout](#readout)), no
   other tab.
 - Tab updates are typed: `updateQueryTab` and `updateTableTab` only patch tabs of their kind.
-- View state (`viewState` slice: `setTableWidths`, `setPaneSize`, `toggleSidebar`, `toggleGroupCollapsed`) is written debounced; `flushUiState` writes it on
-  `beforeunload` (registered in `App.tsx`).
+- View state (`viewState` slice: `setTableWidths`, `setPaneSize`, `toggleSidebar`, `toggleGroupCollapsed`) is written by
+  one Burrow `createAutosave` per connection: 500 ms after the last change, at least every 5 s, and at once when the
+  window hides or the page unloads.
 - Some errors become state instead: a password dialog, a tab's `ErrorPanel`, a confirm dialog for
   `confirmation_required`.
 
@@ -419,7 +420,7 @@ the header's point, placed again when the counts arrive; closing it keeps the la
 
 Settings is a window of its own ([ADR 0052](adr/0052-settings-is-a-searchable-window-one-key-per-command.md)):
 `src/windows/settings/` (`index.html`, `main.tsx`, `SettingsApp.tsx`, the second Vite input) renders
-`components/settings/SettingsWindow.tsx`, a thin wrapper over Burrow's `SettingsWindow` (the page list with its
+`components/settings/SettingsWindow.tsx`, a thin wrapper over Burrow's `SettingsWindow` and `useSettingsRoute` (the page list with its
 search, the title strip, the page). `src/registry/settingsPages.ts` holds the pages in Burrow's `SettingsPage`
 shape and builds them into the window's array.
 
@@ -440,7 +441,7 @@ useSettingsPagesVersion()    // re-renders the caller when a page registers
   value back (D7), and a number outside its range never reaches Rust.
 - Every `Row` and titled `Group` has an `anchor` (`data-anchor`), which the page lists in `rows` with the same
   title, so the search finds it and `openSettings("<row id>")` opens the page scrolled to it and washed in the
-  accent once (`resolveSettingsTarget` gives page and row; the wrapper passes Burrow a new `reveal` per request;
+  accent once (Burrow's `useSettingsRoute` gives the page and a new `reveal` per request, from `?page=` and `open_settings`;
   `under` names what to reveal while the row isn't shown). Rows that come from data (open connections, connection
   slugs) sit in a `Group list` and the search finds the group. `components/settings/searchIndex.test.tsx` renders
   every page and fails when a shown anchor has no entry, an entry isn't shown, or a title differs.
@@ -454,7 +455,7 @@ useSettingsPagesVersion()    // re-renders the caller when a page registers
 - Search is Burrow's: typing in the field above the page list (⌘F) replaces it with the ranked pages and rows
   (two-line row hits); ↩ opens the first hit, a first Esc clears it; "No Results" when none matches. Burrow's
   `trackWindowFocus` grays the current page while the window is in the background (`data-window-blurred`), as
-  `App.tsx` does for the main window: `theme.css` turns `--accent` graphite.
+  in the main window: `theme.css` turns `--accent` graphite.
 - Automation anchors: each page's nav button carries `data-page="<id>"` and each row `data-anchor` (Burrow's).
   The Stage hook lists `settingsPages()` as the settings window's sections and the `settings:open:<page>`
   choices, so a registered page is reachable from Stage without further code. Stage opens and closes the
@@ -1055,7 +1056,7 @@ anchors for the [Stage hook](stage.md). Keep them stable when you change compone
 | `useApiResult.ts` | `useApiResult`, Burrow's data loading hook with DataBee's `AppError` (see [Store](#store), Data loading) |
 | `address.ts` | `parseAddress` / `formatAddress`, `sameAddress`, `address`, `SCHEME`, `AddressError`: the port of Rust's `address` module |
 | `sql.ts` | statement ranges and the statement at the cursor |
-| `theme.ts` | over Burrow's theme helpers: `schemeChoice` (the `theme`, `lightScheme` and `darkScheme` settings as Burrow's `SchemePerMode`, an unknown scheme falling back to the first of its side), `useSettingsLook` (Burrow's `useAppearance` with the accent in effect, then `applyMetrics` and `syncRowHeight`), `applyMetrics` (`--pad`, sizes through `applyTextSize`, font families), `useResolvedScheme` (id and dark flag for CodeMirror), `useRowHeight` (`--row-h` measured once per settings change), `syncRowHeight`, `applyInitialScheme` (first paint) |
+| `theme.ts` | over Burrow's theme helpers: `schemeChoice` (the `theme`, `lightScheme` and `darkScheme` settings as Burrow's `SchemePerMode`, an unknown scheme falling back to the first of its side), `useSettingsLook` (Burrow's `useAppearance` with the accent in effect, then `applyMetrics` and `syncRowHeight`), `applyMetrics` (`--pad`, sizes through `applyTextSize`, font families), `useResolvedScheme` (id and dark flag for CodeMirror), `useRowHeight` (`--row-h` measured once per settings change), `syncRowHeight`, `applyInitialScheme` (first paint: the remembered look) |
 | `codeTheme.ts` | CodeMirror theme and syntax colors from the scheme's `--code-*` tokens |
 | `document.ts` | object addresses (`objectAddress`, `documentText`, `objectTitle`), `findValue` / `provenanceKey`, group texts (`relationText`, `groupOriginText`, `countText`, `moreText`), `groupAnchors`, `collapseKey`, `focusOrder` |
 | `diff.ts` | change marks of live mode, snapshots and compare (`ChangeMarks`, `withDelta`, `documentMarks`, `compareMarks`, `withRemovedRows`, `FLASH_MS`; see [Live mode, snapshots, compare](#live-mode-snapshots-compare)) |

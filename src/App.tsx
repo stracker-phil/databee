@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { ConfirmHost, handlePageKeydown, MenuHost, PromptHost, Toasts, TooltipHost, runVia, trackWindowFocus, useRecordedOverlays, useRecordedView, useWindowErrors } from "@burrow/ui";
+import { handlePageKeydown, runVia, useListen, useRecordedView } from "@burrow/ui";
 import { api } from "./api";
 import { ConnectScreen } from "./components/ConnectScreen";
 import { Dialogs } from "./components/Dialogs";
@@ -9,13 +9,14 @@ import { TableFocus } from "./components/TableFocus";
 import { TabBar, TabPanels } from "./components/Tabs";
 import { Toolbar } from "./components/Toolbar";
 import { CommandPalette } from "./components/CommandPalette";
+import { WindowRoot } from "./components/WindowRoot";
 import { installCommands, runNamedCommand } from "./commands";
 import { answerRemote } from "./commands/remote";
 import { PendingTray } from "./components/PendingTray";
 import { PeekOverlay } from "./components/value/Peek";
 import { useValueHover } from "./components/value/useValueHover";
 import { useSettingsLook } from "./lib/theme";
-import { fail, flushUiState, reportUncaught, selectActiveTab, selectEffectiveAccent, selectSidebarHidden, useStore } from "./state/store";
+import { fail, selectActiveTab, selectEffectiveAccent, selectSidebarHidden, useStore } from "./state/store";
 import "./styles/layers.css";
 import "./styles/fonts.css";
 import "./styles/schemes/ayu-mirage.css";
@@ -30,12 +31,20 @@ import "@burrow/ui/styles.css";
 import "./styles/theme.css";
 import "./styles/app.css";
 
-function useBackendEvents() {
-  useEffect(() => {
-    const { loadSettings, loadAccents, handleLaunchEvents, toast, setHealth, retryLostSessions } = useStore.getState();
-    const drainLaunches = () =>
-      api.takeLaunchEvents().then(handleLaunchEvents, (e) => fail(e, "Launch request failed"));
+const drainLaunches = () =>
+  api.takeLaunchEvents().then(useStore.getState().handleLaunchEvents, (e) => fail(e, "Launch request failed"));
 
+function useBackendEvents() {
+  const { setSettingsShown, setHealth } = useStore.getState();
+  useListen<void>(api.onSettingsChanged, () => void useStore.getState().loadSettings());
+  useListen(api.onSettingsShown, setSettingsShown);
+  useListen<void>(api.onLaunch, () => void drainLaunches());
+  useListen(api.onPageCommand, (id) => void runVia(null, () => runNamedCommand(id)));
+  useListen(api.onRemote, (event) => void answerRemote(event));
+  useListen(api.onSessionHealth, setHealth);
+
+  useEffect(() => {
+    const { loadSettings, loadAccents, toast, retryLostSessions } = useStore.getState();
     // Re-installing applies the user's keybinding overrides, which arrive with the settings.
     void loadSettings().then(() => (installCommands(), drainLaunches()));
     void loadAccents();
@@ -45,21 +54,12 @@ function useBackendEvents() {
         toast("error", `${what}; ${instead}`);
       }
     });
-    const reloadSettings = () => void loadSettings();
-    const unlisten = [
-      api.onSettingsChanged(reloadSettings),
-      api.onSettingsShown(useStore.getState().setSettingsShown),
-      api.onLaunch(() => void drainLaunches()), api.onPageCommand((id) => void runVia(null, () => runNamedCommand(id))), api.onRemote((e) => void answerRemote(e)), api.onSessionHealth(setHealth)];
-
     // Coming back to the window, often right after starting the container again, retries once.
     const onFocus = () => retryLostSessions();
     window.addEventListener("keydown", handlePageKeydown, true);
-    window.addEventListener("beforeunload", flushUiState);
     window.addEventListener("focus", onFocus);
     return () => {
-      unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
       window.removeEventListener("keydown", handlePageKeydown, true);
-      window.removeEventListener("beforeunload", flushUiState);
       window.removeEventListener("focus", onFocus);
     };
   }, []);
@@ -109,25 +109,25 @@ function Main() {
   );
 }
 
-export default function App() {
-  useRecordedOverlays();
+function MainWindow() {
   const settings = useStore((s) => s.settings);
   const accent = useStore(selectEffectiveAccent);
   useBackendEvents();
-  useWindowErrors(reportUncaught);
   useSettingsLook(settings, accent);
-  useEffect(trackWindowFocus, []);
 
   return (
     <>
       <Main />
       <Dialogs />
       <CommandPalette />
-      <ConfirmHost />
-      <PromptHost />
-      <MenuHost />
-      <Toasts />
-      <TooltipHost />
     </>
+  );
+}
+
+export default function App() {
+  return (
+    <WindowRoot>
+      <MainWindow />
+    </WindowRoot>
   );
 }

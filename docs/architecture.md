@@ -57,11 +57,11 @@ the `bus` types (`bus/catalog.rs`, `menu.rs`), `keybindings::KeybindingsStore` (
 `dev` (`dev.rs`), `navigation` (the guard), `menu` (`menu.rs`), `window` (`window/`), `file_panel` (`choose_save_path`), `folders` (`folders.rs`), `usage` (`usage.rs`) and `settings_window` (`window/settings.rs`).
 
 **Page.** `@burrow/ui`: the palette token contract and the shared styles (`@burrow/ui/styles.css`, layered by `styles/layers.css`), the page command registry
-and keys (`commands/`), menus, toasts, `confirm` and `prompt`, `Modal`, `ErrorBoundary`, `TooltipHost`,
+and keys (`commands/`), menus, toasts, `confirm` and `prompt`, `Modal`, `WindowRoot`,
 `SegmentedControl`, `Splitter` and `usePaneSize`, `PopUpButton`, `Popover`, the `Sidebar` shell, `copyWithToast`,
 `revealIn`, `usePresentValue`, the usage recorder, `ShortcutsDialog`, `KeyCaps`, `InlineText`, the Settings window,
 its blocks and fields, `ShortcutsPage`, the Appearance and About rows, `DiagnosticsGroups`, the `.scroller`
-classes and `scrollRuleProblems`, `useApiResult`, `createRequestHelpers` and the theme helpers. Components import
+classes and `scrollRuleProblems`, `useApiResult`, `createErrorReporting`, `createAutosave`, `useListen` and the theme helpers. Components import
 it directly; a wrapper exists only where DataBee adds its log, its store, its error type or Stage's anchors
 ([ADR 0053](adr/0053-databee-imports-burrow-ui-directly.md), which lists them).
 

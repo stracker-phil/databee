@@ -1,7 +1,7 @@
 import { Toasts, type StatusRow } from "@burrow/ui";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
@@ -43,13 +43,17 @@ const connection = (patch: Partial<StatusRow> = {}): StatusRow => ({
   ...patch,
 });
 
-const renderPage = (id: "status" | "about") =>
-  render(
+const renderPage = (id: "status" | "about") => {
+  window.history.replaceState({}, "", `/?page=${id}`);
+  return render(
     <>
-      <SettingsWindow request={{ id }} onOpen={() => {}} />
+      <SettingsWindow />
       <Toasts />
     </>,
   );
+};
+
+afterEach(() => window.history.replaceState({}, "", "/"));
 
 describe("Status page", () => {
   beforeEach(() => {

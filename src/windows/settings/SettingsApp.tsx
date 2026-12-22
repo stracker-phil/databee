@@ -1,7 +1,8 @@
-import { ConfirmHost, MenuHost, Toasts, TooltipHost, trackWindowFocus, useRecordedOverlays } from "@burrow/ui";
-import { useCallback, useEffect, useState } from "react";
+import { useListen } from "@burrow/ui";
+import { useEffect } from "react";
 import { api } from "../../api";
-import { SettingsWindow, type SettingsRequest } from "../../components/settings/SettingsWindow";
+import { SettingsWindow } from "../../components/settings/SettingsWindow";
+import { WindowRoot } from "../../components/WindowRoot";
 import { useSettingsLook } from "../../lib/theme";
 import { useStore } from "../../state/store";
 import "../../styles/layers.css";
@@ -18,26 +19,12 @@ import "@burrow/ui/styles.css";
 import "../../styles/theme.css";
 import "../../styles/app.css";
 
-/** The page Rust opened the window at (`?page=`); later pages arrive as `open_settings`. */
-function initialPage(): string | undefined {
-  return new URLSearchParams(window.location.search).get("page") ?? undefined;
-}
+const loadSettings = () => void useStore.getState().loadSettings();
 
 /** Loads the settings, and again whenever any window changed them. */
 function useSettings() {
-  useEffect(() => {
-    const load = () => useStore.getState().loadSettings();
-    void load();
-    const unlisten = api.onSettingsChanged(() => void load());
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
-  }, []);
-}
-
-function useOpenSettings(open: (id: string) => void) {
-  useEffect(() => {
-    const unlisten = api.onOpenSettings(open);
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
-  }, [open]);
+  useListen<void>(api.onSettingsChanged, loadSettings);
+  useEffect(loadSettings, []);
 }
 
 /** ⌘W hides the window, and so does Esc unless a field or a recording shortcut takes it; Burrow's window owns ⌘F. */
@@ -59,22 +46,13 @@ function useWindowKeys() {
 }
 
 export function SettingsApp() {
-  const [request, setRequest] = useState<SettingsRequest>(() => ({ id: initialPage() }));
-  const open = useCallback((id: string) => setRequest({ id }), []);
   useSettings();
-  useOpenSettings(open);
   useWindowKeys();
   useSettingsLook(useStore((s) => s.settings));
-  useEffect(trackWindowFocus, []);
-  useRecordedOverlays();
 
   return (
-    <>
-      <SettingsWindow request={request} onOpen={open} />
-      <ConfirmHost />
-      <MenuHost />
-      <Toasts />
-      <TooltipHost />
-    </>
+    <WindowRoot>
+      <SettingsWindow />
+    </WindowRoot>
   );
 }

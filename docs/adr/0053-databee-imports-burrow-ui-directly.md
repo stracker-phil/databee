@@ -25,12 +25,12 @@ every caller uses it:
 |---|---|---|
 | `components/Modal.tsx` | `Modal` | Stage's `dialog` / `<window>:sheet` anchor and `data-stage-window` |
 | `lib/questions.ts` (`askConfirm`, `askPrompt`) | `confirm`, `prompt` | Stage's `dialog` anchor on the sheet and `dialog:cancel` / `dialog:confirm` on its buttons |
-| `components/ErrorBoundary.tsx` | `ErrorBoundary` | the crash written to DataBee's log, Open log folder |
+| `components/WindowRoot.tsx` | `WindowRoot` | the crash written to DataBee's log, Open log folder, the SQL editor's native menu |
 | `components/ContextMenu.tsx` (`showContextMenu`) | `openMenu` | DataBee's menu entries, a command's key only while its scope is active |
 | `state/requests.ts` (`fail`) | `createErrorReporting` | returns DataBee's `AppError`; a lost connection is an info toast |
 | `lib/useApiResult.ts` | `useApiResult` | `toAppError` as `toError` |
 | `components/useStoredPaneSize.ts` | `usePaneSize` | the size stored per connection in the UI state |
-| `components/settings/SettingsWindow.tsx` | `SettingsWindow` | the registered pages, reveal per request, waits for loaded settings |
+| `components/settings/SettingsWindow.tsx` | `SettingsWindow` | the registered pages, Rust's `open_settings`, waits for loaded settings |
 | `components/settings/ShortcutsPage.tsx` | `ShortcutsPage` | the catalog's commands, the store's keybindings, Rust's refusal ([0052](0052-settings-is-a-searchable-window-one-key-per-command.md)) |
 | `components/settings/SystemPages.tsx` | `DiagnosticsGroups`, `AboutPage`, `DataFolderRow`, `LogFolderRow` | Rust's status, the group anchors, the connections group's empty text and Refresh |
 | `lib/theme.ts` | `applyAppearance`, `applyTextSize`, `resolveScheme` | the free UI and data sizes, the open database's accent |
@@ -49,6 +49,6 @@ as `overlay`), `lib/format.ts` relative times (U7,
 
 - An upgrade that changes a prop of a directly imported piece touches its callers; tsc finds them.
 - A new caller of a wrapped piece uses the wrapper; importing `Modal`, `confirm`, `prompt` or
-  `ErrorBoundary` from `@burrow/ui` outside the wrapper loses an anchor or a log line.
+  `WindowRoot` from `@burrow/ui` outside the wrapper loses an anchor or a log line.
 - When Burrow closes a gap, the own component is swapped and its row here goes.
 - Adding a second language would bring a wrapper per piece with visible text.

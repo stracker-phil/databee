@@ -1,3 +1,4 @@
+import { createAutosave, type StandingAutosave } from "@burrow/ui";
 import { EMPTY_UI_STATE, api, type PaneSize, type UiState } from "../../api";
 import { fail } from "../requests";
 import { selectActiveSession } from "../selectors";
@@ -20,7 +21,7 @@ export const viewStateSlice: Slice<ViewStateSlice> = {
       const current = get().uiState[identity] ?? EMPTY_UI_STATE;
       const ui: UiState = { ...current, ...patch(current) };
       set((s) => ({ uiState: { ...s.uiState, [identity]: ui } }));
-      persistUiState(identity, ui);
+      autosaveOf(identity).change(ui);
     };
 
     return {
@@ -60,25 +61,20 @@ export const viewStateSlice: Slice<ViewStateSlice> = {
   },
 };
 
-const uiWrites = new Map<string, { ui: UiState; timer: ReturnType<typeof setTimeout> }>();
+const autosaves = new Map<string, StandingAutosave<UiState>>();
 
-/** Debounces view state writes per connection (drags fire constantly): a write lands 500 ms after the last change. */
-function persistUiState(identity: string, ui: UiState) {
-  clearTimeout(uiWrites.get(identity)?.timer);
-  uiWrites.set(identity, { ui, timer: setTimeout(() => writeUiState(identity), 500) });
-}
-
-function writeUiState(identity: string) {
-  const write = uiWrites.get(identity);
-  if (!write) return;
-  uiWrites.delete(identity);
-  void api.setUiState(identity, write.ui).catch((e) => fail(e, "Could not save view state"));
-}
-
-/** Writes debounced view state now; called when the window unloads. */
-export function flushUiState() {
-  for (const [identity, { timer }] of [...uiWrites]) {
-    clearTimeout(timer);
-    writeUiState(identity);
-  }
+/** One autosave per connection: a drag changes the view state constantly, and switching connections drops none. */
+function autosaveOf(identity: string): StandingAutosave<UiState> {
+  const known = autosaves.get(identity);
+  if (known) return known;
+  const autosave = createAutosave<UiState>({
+    delayMs: 500,
+    maxWaitMs: 5000,
+    save: async (ui) => {
+      await api.setUiState(identity, ui);
+    },
+    onError: (e) => fail(e, "Could not save view state"),
+  });
+  autosaves.set(identity, autosave);
+  return autosave;
 }

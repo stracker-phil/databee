@@ -1,4 +1,5 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { prompt } from "@burrow/ui";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -63,6 +64,16 @@ describe("SettingsApp", () => {
       await userEvent.click(screen.getByRole("button", { name: "Display" }));
       expect(screen.getByRole("heading", { name: "Display" })).toBeInTheDocument();
     });
+  });
+
+  it("shows uncaught errors and prompts in this window", async () => {
+    await renderApp();
+
+    act(() => void window.dispatchEvent(new ErrorEvent("error", { message: "seed list unreadable" })));
+    expect(await screen.findByRole("alert")).toHaveTextContent("seed list unreadable");
+
+    act(() => void prompt({ title: "Rename the connection", action: "Rename" }));
+    expect(await screen.findByRole("heading", { name: "Rename the connection" })).toBeInTheDocument();
   });
 
   describe("settings_changed", () => {

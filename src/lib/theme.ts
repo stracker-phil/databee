@@ -1,4 +1,4 @@
-import { applyAppearance, applyTextSize, resolveScheme, useAppearance, type SchemePerMode } from "@burrow/ui";
+import { applyRememberedAppearance, applyTextSize, resolveScheme, useAppearance, useSystemDark, type SchemePerMode } from "@burrow/ui";
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import { SCHEMES, type SchemeId, type Settings } from "../api";
 
@@ -8,20 +8,6 @@ export const ROW_PADDING_PX: Record<number, number> = { 1: 1, 2: 3, 3: 5, 4: 8 }
 /** Padding in px for a row-padding step; out-of-range steps (hand-edited settings) get the default step. */
 export function rowPaddingPx(step: number): number {
   return ROW_PADDING_PX[step] ?? ROW_PADDING_PX[2];
-}
-
-// One query for the whole app; matchMedia is missing in some test environments.
-const darkQuery = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)") : null;
-
-function subscribeToSystemTheme(onChange: () => void) {
-  darkQuery?.addEventListener("change", onChange);
-  return () => darkQuery?.removeEventListener("change", onChange);
-}
-
-const systemIsDark = () => darkQuery?.matches ?? false;
-
-function useSystemDark(): boolean {
-  return useSyncExternalStore(subscribeToSystemTheme, systemIsDark);
 }
 
 type SchemeSettings = Pick<Settings, "theme" | "lightScheme" | "darkScheme">;
@@ -57,9 +43,9 @@ export function useResolvedScheme(settings: SchemeSettings | null): ResolvedSche
   return { id: scheme.id, dark: scheme.dark };
 }
 
-/** Applies the default scheme for the macOS mode before settings load, so the first paint has colors. */
+/** Applies the look the last window showed, else the default scheme, so the first paint already has its colors. */
 export function applyInitialScheme() {
-  applyAppearance(schemeChoice(null));
+  applyRememberedAppearance(schemeChoice(null));
 }
 
 /** A family name the user typed, quoted for CSS and put in front of the bundled stack. */
@@ -87,7 +73,7 @@ export function applyMetrics(settings: Settings) {
  * metrics and the row height. `accent` is the one in effect (the open database's own), else the setting's.
  */
 export function useSettingsLook(settings: Settings | null, accent: string | null = settings?.accent ?? null) {
-  useAppearance(schemeChoice(settings), accent ?? undefined);
+  useAppearance(settings ? schemeChoice(settings) : undefined, accent ?? undefined);
   useLayoutEffect(() => {
     if (!settings) return;
     applyMetrics(settings);

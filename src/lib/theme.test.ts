@@ -93,6 +93,21 @@ describe("useSettingsLook", () => {
     expect(root.dataset.accent).toBe("teal");
   });
 
+  it("keeps the remembered look while the settings are loading, also for the next window", () => {
+    stubSystemMode(false);
+    renderHook(() => useSettingsLook(settings({ theme: "dark", darkScheme: "nord", accent: "gold" }))).unmount();
+    resetRoot();
+
+    renderHook(() => useSettingsLook(null)).unmount();
+    expect(root.dataset.scheme).toBe("nord");
+    expect(root.dataset.accent).toBe("gold");
+
+    resetRoot();
+    applyInitialScheme();
+    expect(root.dataset.scheme).toBe("nord");
+    expect(root.dataset.accent).toBe("gold");
+  });
+
   it("applies the metrics once settings are loaded", () => {
     const { rerender } = renderHook(({ s }) => useSettingsLook(s), { initialProps: { s: null as ReturnType<typeof settings> | null } });
     expect(root.style.getPropertyValue("--pad")).toBe("");
@@ -108,10 +123,21 @@ describe("applyInitialScheme", () => {
   it.each([
     [false, "ayu-light"],
     [true, "ayu-mirage"],
-  ])("puts the default scheme for system dark %s on the page", (systemDark, scheme) => {
+  ])("puts the default scheme for system dark %s on the page when no look is remembered", (systemDark, scheme) => {
     stubSystemMode(systemDark);
     applyInitialScheme();
     expect(root.dataset.scheme).toBe(scheme);
+  });
+
+  it("puts the look an earlier window showed on the page", () => {
+    stubSystemMode(true);
+    renderHook(() => useSettingsLook(settings({ theme: "light", lightScheme: "github-light", accent: "teal" }))).unmount();
+    resetRoot();
+
+    applyInitialScheme();
+
+    expect(root.dataset.scheme).toBe("github-light");
+    expect(root.dataset.accent).toBe("teal");
   });
 });
 

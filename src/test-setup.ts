@@ -14,6 +14,8 @@ afterEach(() => {
   resetOverlays();
   resetPageCommands();
   resetFocusFallback();
+  // The look a window remembered for the next one's first paint.
+  localStorage.clear();
 });
 
 // The ⌥ peek (components/value/altPeek.ts) keeps module state across tests: release ⌥ and forget the hovered element.

@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { useApiResult } from "./useApiResult";
 
-const appError = { kind: "database", message: "boom", code: "1064" };
+const appError = { kind: "database", message: "boom", code: "1064", account: null };
 
 describe("useApiResult", () => {
   it("stays loading and does not fetch while the key is null", () => {

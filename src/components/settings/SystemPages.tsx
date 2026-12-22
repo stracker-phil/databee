@@ -1,5 +1,5 @@
 /** Settings → Status (the build, the log level in effect, the open connections) and About (version, folders, license). */
-import { AboutPage as BurrowAboutPage, DataFolderRow, DiagnosticsGroups, Group, LogFolderRow, Row, type DiagnosticGroup, type SettingsRow, type StatusGroup, PopUpButton, Switch } from "@burrow/ui";
+import { AboutPage as BurrowAboutPage, DataFolderRow, DiagnosticsGroups, Group, LogFolderRow, Row, settingsIndexRows, type DiagnosticGroup, type SettingsRow, type StatusGroup, PopUpButton, Switch } from "@burrow/ui";
 import { useId } from "react";
 import { api, LOG_LEVELS, type AppStatus, type LogLevel } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
@@ -20,9 +20,7 @@ export const STATUS_ROWS: SettingsRow[] = [
 ];
 
 export const ABOUT_ROWS: SettingsRow[] = [
-  { id: "about-version", title: "Version" },
-  { id: "about-data-folder", title: "Data", keywords: ["settings", "config", "connections", "projects", "history", "folder"] },
-  { id: "about-log-folder", title: "Logs", keywords: ["logging", "folder"] },
+  ...settingsIndexRows().about,
   { id: "about-license", title: "License" },
   { id: "about-source", title: "Source code", keywords: ["github"] },
 ];
@@ -112,8 +110,8 @@ export function AboutPage() {
   const { data: status } = useStatus();
   return (
     <BurrowAboutPage name="DataBee" version={status?.version ?? ""}>
-      <DataFolderRow anchor="about-data-folder" description={status?.dataFolder} onShow={() => void api.runCommand("help.showDataFolder")} />
-      <LogFolderRow anchor="about-log-folder" appName="DataBee" description={status?.logFolder} onOpen={() => void api.runCommand("help.openLogFolder")} />
+      <DataFolderRow description={status?.dataFolder} onShow={() => void api.runCommand("help.showDataFolder")} />
+      <LogFolderRow appName="DataBee" description={status?.logFolder} onOpen={() => void api.runCommand("help.openLogFolder")} />
       <Row label="License" anchor="about-license">
         <span className="settings-value">MIT</span>
       </Row>

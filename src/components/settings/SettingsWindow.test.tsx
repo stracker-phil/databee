@@ -1,38 +1,25 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Blocks } from "lucide-react";
-import { useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, TEXT_SIZES } from "../../api";
 import { registerSettingsPage, type RegisteredSettingsPage } from "../../registry/settingsPages";
 import { resetStore, useStore } from "../../state/store";
+import { apiEvents } from "../../test/apiMock";
 import { connectedStore, settings } from "../../test/fixtures";
 import { renderWithHosts as render } from "../../test/render";
-import { SettingsWindow, type SettingsRequest } from "./SettingsWindow";
+import { SettingsWindow } from "./SettingsWindow";
 
 const mocked = vi.mocked(api, true);
 const scrollIntoView = vi.fn();
 
-/** The window with the request state its host keeps (a new object per request); `onOpen` sees every page the user picks. */
+/** The window as Rust opens it: at the page or row id in `?page=`. */
 function renderWindow(initial?: string) {
-  const onOpen = vi.fn();
-  function Host() {
-    const [request, setRequest] = useState<SettingsRequest>({ id: initial });
-    return (
-      <SettingsWindow
-        request={request}
-        onOpen={(id) => {
-          onOpen(id);
-          setRequest({ id });
-        }}
-      />
-    );
-  }
-  render(<Host />);
-  return onOpen;
+  window.history.replaceState({}, "", initial ? `/?page=${initial}` : "/");
+  render(<SettingsWindow />);
 }
 
 const nav = () => screen.getByRole("navigation", { name: "Settings pages" });
@@ -47,6 +34,8 @@ describe("SettingsWindow", () => {
     Element.prototype.scrollIntoView = scrollIntoView;
     resetStore({ settings: settings() });
   });
+
+  afterEach(() => window.history.replaceState({}, "", "/"));
 
   describe("pages", () => {
     it("opens on the first page by default", () => {
@@ -78,10 +67,15 @@ describe("SettingsWindow", () => {
       expect(within(within(nav()).getByRole("group", { name: "Database" })).getAllByRole("button").map((b) => b.textContent)).toEqual(["Queries", "Display", "Connections"]);
     });
 
-    it("reports the page a nav click picks and shows it", async () => {
-      const onOpen = renderWindow();
+    it("follows open_settings while it is open", () => {
+      renderWindow();
+      act(() => apiEvents.emit("open_settings", "queries"));
+      expect(screen.getByRole("heading", { name: "Queries" })).toBeInTheDocument();
+    });
+
+    it("shows the page a nav click picks", async () => {
+      renderWindow();
       await goTo("Queries");
-      expect(onOpen).toHaveBeenCalledWith("queries");
       expect(screen.getByRole("heading", { name: "Queries" })).toBeInTheDocument();
       await userEvent.click(screen.getByRole("switch", { name: "Confirm destructive statements" }));
       expect(mocked.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ confirmDestructive: !settings().confirmDestructive }));
@@ -106,33 +100,29 @@ describe("SettingsWindow", () => {
     });
 
     it("opens the first hit on Enter", async () => {
-      const onOpen = renderWindow();
+      renderWindow();
       await userEvent.type(search(), "queries{Enter}");
-      expect(onOpen).toHaveBeenLastCalledWith("queries");
       expect(screen.getByRole("heading", { name: "Queries" })).toBeInTheDocument();
     });
 
     it("opens the page of the first hit's row on Enter and washes the row", async () => {
-      const onOpen = renderWindow();
+      renderWindow();
       await userEvent.type(search(), "row limit{Enter}");
-      expect(onOpen).toHaveBeenLastCalledWith("queries");
       expect(screen.getByRole("heading", { name: "Queries" })).toBeInTheDocument();
       expect(rowOf("Row limit")).toHaveAttribute("data-found");
     });
 
     it("opens no hit on an Enter that confirms an input method's composition", async () => {
-      const onOpen = renderWindow();
+      renderWindow();
       await userEvent.type(search(), "queries");
       fireEvent.keyDown(search(), { key: "Enter", isComposing: true });
-      expect(onOpen).not.toHaveBeenCalled();
       expect(screen.getByRole("heading", { name: "Appearance" })).toBeInTheDocument();
     });
 
     it("opens the page of a clicked row hit and washes the row", async () => {
-      const onOpen = renderWindow("queries");
+      renderWindow("queries");
       await userEvent.type(search(), "dark scheme");
       await userEvent.click(within(nav()).getByRole("button", { name: "Dark scheme, Appearance" }));
-      expect(onOpen).toHaveBeenCalledWith("appearance");
       expect(screen.getByRole("heading", { name: "Appearance" })).toBeInTheDocument();
       const row = rowOf("Dark scheme");
       expect(row).toHaveAttribute("data-found");

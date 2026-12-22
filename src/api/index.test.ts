@@ -4,7 +4,7 @@ import { toAppError } from "./index";
 describe("toAppError", () => {
   it.each(["database", "connection_lost", "password_required", "confirmation_required", "io"])("keeps an error of the known kind %s as is", (kind) => {
     const error = { kind, message: "boom", code: null, account: null };
-    expect(toAppError(error)).toBe(error);
+    expect(toAppError(error)).toEqual(error);
   });
 
   it("keeps the reason of a confirmation_required error", () => {

@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { ShortcutEdit, UsageEvent } from "@burrow/ui";
+import { createErrorReader, type ShortcutEdit, type UsageEvent } from "@burrow/ui";
 import type {
   AppliedBatch,
   AppStatus,
@@ -282,10 +282,8 @@ const ERROR_KINDS: Record<ErrorKind, true> = {
   io: true,
 };
 
+const readError = createErrorReader(ERROR_KINDS, "io");
+
 export function toAppError(e: unknown): AppError {
-  if (e && typeof e === "object" && "kind" in e && "message" in e && Object.hasOwn(ERROR_KINDS, String(e.kind))) {
-    return e as AppError;
-  }
-  const message = e && typeof e === "object" && "message" in e ? String(e.message) : String(e);
-  return { kind: "io", message, code: null, account: null };
+  return { code: null, account: null, ...readError(e) };
 }
