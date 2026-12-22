@@ -1,7 +1,7 @@
 {
   "name": "databee",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Minimalistic MySQL and MariaDB client for inspecting local WordPress databases",
   "license": "MIT",
   "repository": "github:stracker-phil/databee",
