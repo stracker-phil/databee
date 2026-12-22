@@ -43,11 +43,11 @@ layer and the Stage hook each have their own page.
 4. **Log level.** The effective level (the `--log-level` override, else the stored `log_level`) is computed
    here, so logging never starts at `Trace`.
 5. **`start_app`** builds Tauri:
-   - plugins: `burrow_tauri::log::private_log_dir` (makes the log folder, which follows the bundle id, and the
-     log file private before anything writes them), log (`log_plugin`: Burrow's `log_builder`, stdout plus a
-     file rotated at 5 MiB with three numbered older files; `sqlx` is capped at Warn so SQL text stays out of
-     the log), `burrow_tauri::log::init_logging` (sets the effective level right after the log plugin's
-     setup, which sets `Trace` because its dispatch level caps every later change), `open_state`
+   - `burrow_tauri::log::start` first: it keeps what is logged before the plugin runs and logs every panic;
+   - plugins: log (`log_plugin`: Burrow's `log::plugin_with` over its `log_builder`; makes the log folder, which
+     follows the bundle id, and the log file private, writes to stdout and a file rotated at 5 MiB with three
+     numbered older files, and sets the effective level; `sqlx` is capped at Warn so SQL text stays out of
+     the log), `open_state`
      (`burrow_tauri::log::after_logging`: opens every JSON store with `AppState::open` once logging is up, so a
      file moved aside is logged; installs the secret store, `secrets::app_store()`: the Keychain, in debug
      builds an in-memory store with the demo passwords, and the first launch adds the demo connections,
@@ -154,7 +154,7 @@ use the same names in camelCase.
 
 | Module | Commands |
 |---|---|
-| `commands.rs` | `get_settings`, `update_settings` (sanitizes, applies theme and log level, emits `settings_changed`), `get_keybindings`, `set_keybindings` (refreshes the menu, emits `settings_changed`), `pause_menu_keys(recording)` and `check_shortcut(command, binding)` (in `menu.rs`, see [Native menu](#native-menu)), `open_settings(page)` and `hide_settings` (the Settings window, see [Settings side effects](#settings-side-effects)), `get_ui_state`, `set_ui_state`, `open_log_folder`, `open_url` (http/https only, no credentials in the URL), `choose_save_path(fileName, extension)` (the native save panel through `tauri-plugin-dialog`'s Rust API; the chosen path or `null`; the path is kept in `AppState.save_paths`, `save_paths.rs` `ChosenSavePaths`, and a command that writes a file spends it, so the page can only write where the user just chose), `take_launch_events`, `log_frontend_error` (truncated to 4 KiB, line breaks escaped), `list_recents`, `remove_recent` (`AppState::remove_connection`: removes the saved connection, which fails the call, then its UI state, projects, recent objects and snapshots, where a failure is logged), `connection_footprint(identity)` (`ConnectionFootprint { projects, snapshots, recentObjects }`: what `remove_recent` deletes, for the confirmation), `take_lost_files` (`AppState::take_lost_files`: once, each `LostFile { file, backup, instead }` of `connections.json`, `projects.json`, `settings.json` and `keybindings.json` moved aside at startup; the page toasts them), `rename_connection_slug` (`AppState::rename_connection`: validates and stores the slug in the saved connections, which fails the rename; renames the slug of open sessions of that connection; then moves its projects, recent objects and snapshots, where a failure is logged and leaves that store under the old slug), `list_history`, `clear_history` |
+| `commands.rs` | `get_settings`, `update_settings` (sanitizes, applies theme and log level, emits `settings_changed`), `get_keybindings`, `edit_keybinding(edit)` (Burrow's `KeyEdit`, one change of the Shortcuts page; refreshes the menu, emits `settings_changed`), `pause_menu_keys(recording)` and `check_shortcut(command, binding)` (in `menu.rs`, see [Native menu](#native-menu)), `open_settings(page)` and `hide_settings` (the Settings window, see [Settings side effects](#settings-side-effects)), `get_ui_state`, `set_ui_state`, `open_log_folder`, `open_url` (http/https only, no credentials in the URL), `choose_save_path(fileName, extension)` (the native save panel through `tauri-plugin-dialog`'s Rust API; the chosen path or `null`; the path is kept in `AppState.save_paths`, `save_paths.rs` `ChosenSavePaths`, and a command that writes a file spends it, so the page can only write where the user just chose), `take_launch_events`, `log_frontend_error` (truncated to 4 KiB, line breaks escaped), `list_recents`, `remove_recent` (`AppState::remove_connection`: removes the saved connection, which fails the call, then its UI state, projects, recent objects and snapshots, where a failure is logged), `connection_footprint(identity)` (`ConnectionFootprint { projects, snapshots, recentObjects }`: what `remove_recent` deletes, for the confirmation), `take_lost_files` (`AppState::take_lost_files`: once, each `LostFile { file, backup, instead, partly }` of `connections.json`, `projects.json`, `settings.json` and `keybindings.json` moved aside at startup, or `partly` lost: `projects.json` entries that do not fit are left out one by one and the original is copied to a `.dropped` file, `LostProjects`; the page toasts them), `rename_connection_slug` (`AppState::rename_connection`: validates and stores the slug in the saved connections, which fails the rename; renames the slug of open sessions of that connection; then moves its projects, recent objects and snapshots, where a failure is logged and leaves that store under the old slug), `list_history`, `clear_history` |
 | `diagnostics.rs` | `app_status`: `AppStatus { groups, version, dataFolder, logFolder, logLevel, logLevelFromCli }` for Settings → Status; `groups` (the build, the open connections with their health) are `burrow_core::status::StatusGroup`s, their rows anchored for the Settings search (`StatusRow::anchored`) and a server message's home path shown from `~` (`tilde_in`); with `burrow-core`'s `ts` feature the generated `AppStatus` names `@burrow/ui`'s `StatusGroup` |
 | `bus/mod.rs` | `run_command(id)`: runs a Rust command of the catalog for the page (a key or the palette; see [Command catalog and bus](#command-catalog-and-bus)) |
 | `remote.rs` | `remote_reply(id, result, error)` (the page's answer to a `remote` event, see [Requests the page answers](#requests-the-page-answers)) |
@@ -246,7 +246,7 @@ each subcommand (`subcommand_outcome`).
     [--json]`: read-only SQL on stdout ([below](#sql-from-the-terminal)); the SQL comes from stdin when the
     argument is left out or `-`, and empty SQL is a usage error;
   - `databee command <command-id>`: runs a command of the catalog (`bus::run`): a Rust command runs in Rust,
-    also with the window hidden; a page command goes to the page (`runMenuCommand`, so it runs only in its
+    also with the window hidden; a page command goes to the page (`runNamedCommand`, so it runs only in its
     active scope, and an open dialog or the palette blocks it). Unknown ids fail before anything is sent;
     unavailable commands fail;
   - `databee commands [--json]`: lists the catalog (id, title, default key; `--json` is
@@ -407,7 +407,7 @@ oneshot senders, also used by the Stage hub), emits `remote` with
 up to 4 s (below the 5 s IPC client timeout) for `remote_reply(id, result, error)`; a set `error` fails the
 request, and a late or unknown reply is dropped. On the page, `useBackendEvents` (`src/App.tsx`) hands each
 event to `answerRemote` (`src/commands/remote.ts`), which opens through `openFromOutside`, runs commands
-through `runMenuCommand` and reads the active tab's address, and always replies.
+through `runNamedCommand` and reads the active tab's address, and always replies.
 
 ## Connection health
 
@@ -501,8 +501,8 @@ it runs on `RunEvent::Exit` and from `clear`. History is best-effort: a crash ca
 queries.
 
 Logs go to Tauri's `app_log_dir`, which is `~/Library/Logs/com.philippstracker.databee/` (debug builds:
-`com.philippstracker.databee.debug/`, since the log dir follows the bundle id). `burrow_tauri::log::private_log_dir`,
-the first plugin in `start_app`, makes it 0700 before the log plugin opens its file. Lines at Info and above name
+`com.philippstracker.databee.debug/`, since the log dir follows the bundle id). `log_plugin`,
+the first plugin in `start_app`, makes it 0700 before the file opens. Lines at Info and above name
 a file by its name (`store::file_name`), never its folder, and an error by its kind and position;
 no connection slug, account, setting value or serde text. Details such as identities and table names stay at
 Debug and Trace.
@@ -647,9 +647,9 @@ click) and every request that brings DataBee forward (`window::bring_to_front`) 
 `menu.rs` writes the menus as a table for Burrow's `burrow_tauri::menu` (`menus()`: `MenuSpec`s of `Item`s and
 macOS's own `Native` items): DataBee, File, Edit, View, Data, Go, Window and Help (Keyboard Shortcuts, then Open
 Log Folder and Show Data Folder). Items take their label from the command's `MenuSlot::Item` in the catalog
-(`bus/catalog.rs`) and their default key from `keybindings::DEFAULTS`. `plan` resolves the table with
-`burrow_tauri::menu::plan_with` against the catalog (`Catalog`, a `burrow_core::bus::CommandStatus`: every command
-known and enabled, none checked) and the owner's overrides; Burrow's `MenuBar` (managed state, put up by `menu::show_first` in `setup`) shows the plan and
+(`bus/catalog.rs`) and their default key from `keybindings::DEFAULTS`. `MenuBar::plan` resolves the table
+against the catalog (`Catalog`, a `burrow_core::bus::CommandStatus`: every command
+known and enabled, none checked) and the owner's overrides (`with_keys`); Burrow's `MenuBar` (managed state, put up by `menu::show_first` in `setup`) shows the plan and
 changes items in place, building the bar again only when an item's label or key changed. An item shows its
 command's binding, or that of the command it is a `fallback_for` (`query.save` shows `changes.apply`'s,
 override included), through Burrow's `Item::key_of`. `Plan::check_key` refuses a key macOS keeps for its own
@@ -660,12 +660,13 @@ Burrow's plan (`burrow_tauri::menu::menu_accelerator`) turns a binding with ⌘ 
 (`CmdOrCtrl+Shift+K`, `CmdOrCtrl+BracketLeft`; `+` is `Shift+Equal`). Any other binding (`Y`, `⇧?`) would take
 its key from text fields, so it is appended to the label instead, as macOS writes it (`Copy Value (Y)`; modifiers
 in the order ⌃⌥⇧⌘, `↩` for Enter). `pause_menu_keys(recording)` rests every accelerator and leaves out the
-native items while Settings records a shortcut, so the key reaches the recorder. `check_shortcut(command, binding)`
+native items while Settings records a shortcut, so the key reaches the recorder; `menu::wake_keys_on` wakes them when
+a window loses the focus or goes away. `check_shortcut(command, binding)`
 (`shortcut_refusal`) tells Settings → Shortcuts why a key can't be used: a native item holds it (`NATIVE_KEYS`:
 ⌘Q, ⌘H, ⌥⌘H, ⌘Z, ⇧⌘Z, ⌘X, ⌘C, ⌘V, ⌘A, ⌘M, ⌃⌘F), or Burrow's `Plan::check_key` refuses it; a key without ⌘ or ⌃
 is fine, as the page runs it. A command's own default is never refused.
 
-Menu items are always enabled; the page decides. `runMenuCommand` runs the command only while its scope is
+Menu items are always enabled; the page decides. `runNamedCommand` runs the command only while its scope is
 active and its `when()` passes, so an accelerator the webview did not take (⌘F outside a table tab) does
 nothing.
 
@@ -691,14 +692,14 @@ To add a command:
 3. Place a menu item in `menu.rs` `menus()`.
 4. `bun run types` regenerates the JSON.
 
-`set_keybindings` refreshes the menu (`menu::refresh`), so a new accelerator applies at once.
+`edit_keybinding` refreshes the menu (`menu::refresh`), so a new accelerator applies at once.
 
 ## Dependencies
 
 | Crate | Use |
 |---|---|
 | `tauri` (feature `macos-private-api`), `tauri-build` | app framework; the feature allows a transparent window |
-| `burrow-core`, `burrow-tauri` (git, tag `v0.13.0`) | the family's shared library: locks, files, JSON stores, IPC, instance lock, secrets, keys, menu, log, usage log, dev hooks, navigation guard, main and Settings windows ([Burrow's crates.md](https://github.com/stracker-phil/burrow/blob/v0.13.0/docs/crates.md)) |
+| `burrow-core`, `burrow-tauri` (git, tag `v0.14.1`) | the family's shared library: locks, files, JSON stores, IPC, instance lock, secrets, keys, menu, log, usage log, dev hooks, navigation guard, main and Settings windows ([Burrow's crates.md](https://github.com/stracker-phil/burrow/blob/v0.14.1/docs/crates.md)) |
 | `tauri-plugin-log`, `log` | logging |
 | `tauri-plugin-opener` | open URLs and the log folder |
 | `tauri-plugin-dialog` | the native save panel (`choose_save_path`) |

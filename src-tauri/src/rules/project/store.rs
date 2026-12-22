@@ -4,8 +4,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use serde::{Deserialize, Serialize};
-
+use super::file::{LostProjects, ProjectsFile, dropped_copy, keep_readable};
 use super::{Project, SavedQuery, WatchedValue, project_key};
 use crate::error::{AppError, AppResult};
 use crate::rules::types::Preset;
@@ -14,15 +13,6 @@ use burrow_core::json_store::JsonStore;
 
 fn unknown_watch(id: &str) -> AppError {
     AppError::InvalidInput(format!("No watched value `{id}` in this project"))
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, Default)]
-struct ProjectsFile {
-    #[serde(default)]
-    projects: BTreeMap<String, Project>,
-    /// Saved queries offered in every project.
-    #[serde(default)]
-    global: Vec<SavedQuery>,
 }
 
 pub struct ProjectQueries {
@@ -40,10 +30,23 @@ impl ProjectsStore {
         Self::open_reported(dir).0
     }
 
-    /// `open`, with the backup's file name if `projects.json` could not be read and was moved aside.
-    pub fn open_reported(dir: &Path) -> (Self, Option<String>) {
-        let store = JsonStore::open_with(dir.join("projects.json"), |file| file);
-        let lost = crate::store::moved_aside(store.loaded());
+    /// `open`, with what `projects.json` lost on the way.
+    pub fn open_reported(dir: &Path) -> (Self, Option<LostProjects>) {
+        let path = dir.join("projects.json");
+        let original = std::fs::read(&path).unwrap_or_default();
+        let mut dropped = false;
+        let store = JsonStore::open_keeping_dropped(path, |raw| {
+            let (file, some_dropped) = keep_readable(raw);
+            dropped = some_dropped;
+            (file, some_dropped)
+        });
+        let lost = match crate::store::moved_aside(store.loaded()) {
+            Some(backup) => Some(LostProjects::All { backup }),
+            None if dropped => {
+                dropped_copy(dir, &original).map(|backup| LostProjects::Some { backup })
+            }
+            None => None,
+        };
         (Self { store }, lost)
     }
 
@@ -322,6 +325,111 @@ mod tests {
 
         assert!(store.global().is_empty());
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "{ not json");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    const ONE_BROKEN_PROJECT: &str = r#"{
+        "projects": {
+            "demo/shop": {"connection": "demo", "database": "shop", "accent": "teal"},
+            "demo/blog": {"connection": "demo", "database": "blog", "references": 5}
+        },
+        "global": [{"id": "q1", "title": "Posts", "sql": "SELECT 1"}]
+    }"#;
+
+    fn query(id: &str, title: &str, sql: &str) -> SavedQuery {
+        SavedQuery {
+            id: id.into(),
+            title: title.into(),
+            sql: sql.into(),
+            pin: None,
+        }
+    }
+
+    fn assert_the_rest_loaded(store: &ProjectsStore) {
+        assert_eq!(store.get("demo", "shop").accent.as_deref(), Some("teal"));
+        assert_eq!(store.get("demo", "blog"), Project::new("demo", "blog"));
+        assert_eq!(store.count_connection("demo"), 1);
+        assert_eq!(store.global(), [query("q1", "Posts", "SELECT 1")]);
+    }
+
+    #[test]
+    fn a_project_that_does_not_fit_costs_only_itself_and_the_original_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("projects.json"), ONE_BROKEN_PROJECT).unwrap();
+
+        let (store, lost) = ProjectsStore::open_reported(dir.path());
+
+        assert_the_rest_loaded(&store);
+        let Some(LostProjects::Some { backup }) = lost else {
+            panic!("expected a partial loss");
+        };
+        assert_eq!(
+            std::fs::read(dir.path().join(&backup)).unwrap(),
+            ONE_BROKEN_PROJECT.as_bytes()
+        );
+
+        let (again, lost) = ProjectsStore::open_reported(dir.path());
+
+        assert!(lost.is_none());
+        assert_the_rest_loaded(&again);
+    }
+
+    #[test]
+    fn a_global_query_that_does_not_fit_costs_only_itself() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("projects.json"),
+            r#"{
+                "projects": {"demo/shop": {"connection": "demo", "database": "shop"}},
+                "global": [
+                    {"id": "q1", "title": "Posts", "sql": "SELECT 1"},
+                    {"id": "q2"},
+                    {"id": "q3", "title": "Users", "sql": "SELECT 3"}
+                ]
+            }"#,
+        )
+        .unwrap();
+
+        let (store, lost) = ProjectsStore::open_reported(dir.path());
+
+        assert_eq!(
+            store.global(),
+            [
+                query("q1", "Posts", "SELECT 1"),
+                query("q3", "Users", "SELECT 3"),
+            ]
+        );
+        assert_eq!(store.count_connection("demo"), 1);
+        assert!(matches!(lost, Some(LostProjects::Some { .. })));
+    }
+
+    #[test]
+    fn a_file_that_is_no_json_is_reported_as_lost_entirely() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("projects.json"), "{ not json").unwrap();
+
+        let (store, lost) = ProjectsStore::open_reported(dir.path());
+
+        assert!(store.global().is_empty());
+        let Some(LostProjects::All { backup }) = lost else {
+            panic!("expected a total loss");
+        };
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join(&backup)).unwrap(),
+            "{ not json"
+        );
+    }
+
+    #[test]
+    fn read_only_store_loads_what_fits_and_leaves_the_folder_untouched() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("projects.json");
+        std::fs::write(&path, ONE_BROKEN_PROJECT).unwrap();
+
+        let store = ProjectsStore::open_read_only(dir.path());
+
+        assert_the_rest_loaded(&store);
+        assert_eq!(std::fs::read(&path).unwrap(), ONE_BROKEN_PROJECT.as_bytes());
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 }

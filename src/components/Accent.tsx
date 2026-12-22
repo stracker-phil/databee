@@ -8,7 +8,7 @@ export function AccentSwatches({ value, stage, small, onChange }: {
   onChange: (accent: string) => void;
 }) {
   return (
-    <div className={small ? "accent-swatches accent-swatches--small" : "accent-swatches"} role="group" aria-label="Accent">
+    <div className={small ? "project-accents project-accents--small" : "project-accents"} role="group" aria-label="Accent">
       {ACCENTS.map((a) => (
         <button
           key={a}
@@ -28,5 +28,5 @@ export function AccentSwatches({ value, stage, small, onChange }: {
 
 /** A small dot in an accent hue, before the name of a database with its own accent. */
 export function AccentDot({ accent }: { accent: string }) {
-  return <span className="accent-dot" data-accent={accent} style={{ background: `var(--accent-hue-${accent})` }} aria-hidden="true" />;
+  return <span className="project-accent-dot" data-accent={accent} style={{ background: `var(--accent-hue-${accent})` }} aria-hidden="true" />;
 }

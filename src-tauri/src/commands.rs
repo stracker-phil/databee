@@ -2,6 +2,7 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
+use burrow_core::keybindings::KeyEdit;
 use burrow_core::log_text::sanitize_log_text;
 
 use crate::error::{AppError, AppResult};
@@ -82,12 +83,12 @@ pub fn get_keybindings(state: State<'_, AppState>) -> Keybindings {
 }
 
 #[tauri::command]
-pub async fn set_keybindings(
+pub async fn edit_keybinding(
     app: AppHandle,
     state: State<'_, AppState>,
-    bindings: Keybindings,
+    edit: KeyEdit,
 ) -> AppResult<Keybindings> {
-    let saved = state.keybindings.update(bindings).await?;
+    let saved = state.keybindings.edit(edit).await?;
     menu::refresh(&app);
     window::announce_settings(&app);
     Ok(saved)

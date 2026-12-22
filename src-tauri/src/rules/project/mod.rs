@@ -1,6 +1,7 @@
 //! Projects: the rules a user adds per connection and database (`projects.json`), on top of the
 //! presets. Rules are stored in their preset shape, so a project exports as a preset file.
 
+mod file;
 mod store;
 
 use std::sync::Arc;
@@ -17,6 +18,7 @@ use crate::error::{AppError, AppResult};
 use crate::store::settings::is_accent;
 use crate::value::RowKey;
 
+pub use file::LostProjects;
 pub use store::{ProjectQueries, ProjectsStore};
 
 /// One database of one connection. Fields use the snake_case of the rule types, so the stored

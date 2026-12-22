@@ -32,7 +32,7 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
       `take_lost_files` names each file the owner set up (connections, projects, settings, keybindings) that
       could not be read at startup with its backup, and an error toast says so (once per app run).
    2. It subscribes to `settings_changed` (load settings again), `settings_shown`
-      (`setSettingsShown`), `launch` (drain again), `page_command` (menu clicks → `runMenuCommand`), `remote`
+      (`setSettingsShown`), `launch` (drain again), `page_command` (menu clicks → `runNamedCommand`), `remote`
       (requests from `databee open` / `databee command` → `answerRemote` in `src/commands/remote.ts`, which
       always replies with `remoteReply`) and `session_health` (`setHealth`, see [Connection health](#connection-health)).
    3. It adds a capture-phase `keydown` → `handlePageKeydown`, `beforeunload` → `flushUiState`, and window
@@ -273,8 +273,8 @@ bindings are listed in [ux.md](ux.md#keys).
   commands' ⌘⌫, ⌘D, ⇧⌘⌫ edit text there). While a dialog, the palette or any registered sheet or popover
   is open (`overlayTakesKeys`), only the commands in `ABOVE_OVERLAYS` (Settings, the shortcut overview, zoom;
   registered `aboveOverlays`) run; other keys reach the overlay. Native menu items
-  and `databee command` go through `runMenuCommand`, which passes `fromMenuBar`: both are deliberate, so they
-  run under an overlay too. Auto-repeated keydowns are swallowed unless the
+  follow the same rule; `databee command` is deliberate and runs under an overlay too
+  (`runNamedCommand` with `aboveOverlays`). Auto-repeated keydowns are swallowed unless the
   command is in `REPEATABLE` (`repeatable`: zoom, back/forward, next/previous tab, the focus moves of the column stack). Keys inside a `[data-recording]`
   element (the Settings → Shortcuts recorder) are left alone, so already-bound combos can be recorded.
   A keydown during IME composition (`isComposing`) is the input method's, never a command.
@@ -287,7 +287,7 @@ bindings are listed in [ux.md](ux.md#keys).
 - **Overrides** come from `keybindings.json` (`null` unbinds). Settings → Shortcuts is Burrow's `ShortcutsPage`
   ([ADR 0052](adr/0052-the-shortcuts-page-filters-removes-and-refuses.md)): a filter on top, a recorder per
   command with Reset and Remove in fixed slots, a key another command holds in an overlapping scope
-  (`bindingHolders`) moves only after Reassign, in one save, and a key a native menu item holds is refused with
+  (`bindingHolders`) moves only after Reassign, in one edit (`api.editKeybinding`, applied in Rust), and a key a native menu item holds is refused with
   the reason on the row (`api.checkShortcut`, Rust's `menu::shortcut_refusal`). While a key is recorded the menu's
   keys rest (`api.pauseMenuKeys`).
 - **Palette** (`CommandPalette.tsx`, `components/palette/`) is the main navigation. Its sections, in order:
@@ -324,7 +324,7 @@ bindings are listed in [ux.md](ux.md#keys).
   only handlers (`Handler`: `{id, when?, run}`); `catalogCommands` (`src/commands/catalog.ts`) merges them and
   gives Rust-run commands (`settings.open`, zoom, `window.hide`) a `run` that calls `api.runCommand`;
   `tabs.close` (⌘W) calls `window.hide` when no tab is open, so the window hides instead of closing.
-- **Menu.** Native menu items of page commands emit `page_command` with a command id; `runMenuCommand` runs
+- **Menu.** Native menu items of page commands emit `page_command` with a command id; `runNamedCommand` runs
   that command, or the one whose menu item it is (`menuItemOf(id)` in `catalog.ts`: its own item or the one it
   shares, from the catalog's `menuLabel` and `menuShares`), whose scope is active and whose `when()` passes
   (`databee command` uses it too for page commands). The movement keys of the column stack (J/K/H/L, arrows, ↩, ⎋) have no menu item. See
@@ -447,12 +447,12 @@ useSettingsPagesVersion()    // re-renders the caller when a page registers
   `open_settings`; Rust builds the window on first use, else emits `open_settings` with the page to it.
   Closing hides the window (⌘W, and Esc outside a field or a recording shortcut), so it reopens on its last page.
 - State across windows: the Settings window loads its own settings into its own store. Rust emits
-  `settings_changed` to every window after `update_settings` and `set_keybindings`; each window reloads its
+  `settings_changed` to every window after `update_settings` and `edit_keybinding`; each window reloads its
   settings and keybinding overrides, so scheme, accent and text size apply in both at once. Rust tells the
   main page `settings_shown` (true or false), kept as `settingsWindow` for the Stage hook.
 - Search is Burrow's: typing in the field above the page list (⌘F) replaces it with the ranked pages and rows
   (two-line row hits); ↩ opens the first hit, a first Esc clears it; "No Results" when none matches. Burrow's
-  `trackWindowFocus` grays the current page while the window is in the background (`window-blurred`), as
+  `trackWindowFocus` grays the current page while the window is in the background (`data-window-blurred`), as
   `App.tsx` does for the main window: `theme.css` turns `--accent` graphite.
 - Automation anchors: each page's nav button carries `data-page="<id>"` and each row `data-anchor` (Burrow's).
   The Stage hook lists `settingsPages()` as the settings window's sections and the `settings:open:<page>`
@@ -1255,9 +1255,9 @@ are no CSS modules. Icons come from `lucide-react`. Token names, values and role
   is an ARIA attribute where one fits (`aria-selected` on tabs, palette rows, grid cells and sidebar tables,
   `aria-current` on the current database, `aria-pressed` on toggles), else `data-*` (`data-active` and
   `data-quiet` on panes, `data-pinned`, `data-lit`, `data-off`, `data-row-change`, `data-pending-delete`,
-  `data-recording` and `data-unbound` on Burrow's shortcut recorder). Exceptions: utility classes (`.o2`, `.r`,
-  `.mono`) may be set conditionally, since they name a look, not a state; and Burrow's own `window-blurred`
-  class on `<html>`, which Burrow sets and `theme.css` reads. A modifier that drops the old compound selector's
+  `data-recording` and `data-unbound` on Burrow's shortcut recorder). Exception: utility classes (`.o2`, `.r`,
+  `.mono`) may be set conditionally, since they name a look, not a state. Burrow sets `data-window-blurred`
+  on `<html>`, which `theme.css` reads. A modifier that drops the old compound selector's
   specificity keeps its block (`.si.si--system`, `.sheet.sheet--wide`) where a rule of equal weight would
   otherwise win.
 - **Scroll boxes.** Every element that scrolls carries Burrow's `.scroller` class next to its own (e.g.

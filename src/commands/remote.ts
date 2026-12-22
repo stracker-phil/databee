@@ -3,7 +3,7 @@ import { api, toAppError, type RemoteEvent, type RemoteRequest } from "../api";
 import { formatAddress } from "../lib/address";
 import { openFromOutside } from "../state/outside";
 import { selectActiveTab, useStore } from "../state/store";
-import { runMenuCommand } from ".";
+import { runNamedCommand } from ".";
 import { getPageCommand, runVia } from "@burrow/ui";
 
 async function handle(request: RemoteRequest): Promise<unknown> {
@@ -12,7 +12,7 @@ async function handle(request: RemoteRequest): Promise<unknown> {
       return openFromOutside(useStore.getState, request.address, request.connection);
     case "pageCommand":
       if (!getPageCommand(request.id)) throw new Error(`No command ${request.id}`);
-      if (!runVia(null, () => runMenuCommand(request.id))) throw new Error(`${request.id} is not available right now`);
+      if (!runVia(null, () => runNamedCommand(request.id, { aboveOverlays: true }))) throw new Error(`${request.id} is not available right now`);
       return null;
     case "current": {
       const tab = selectActiveTab(useStore.getState());

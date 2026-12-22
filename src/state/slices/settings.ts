@@ -1,3 +1,4 @@
+import type { ShortcutEdit } from "@burrow/ui";
 import { api, toAppError, type Keybindings, type Settings } from "../../api";
 import { fail } from "../requests";
 import type { Slice } from "../store";
@@ -10,7 +11,7 @@ export interface SettingsSlice {
   saveSettings: (settings: Settings, opts?: { quiet?: boolean }) => Promise<void>;
   /** Saves a field's change; Rust's message when it refuses, for the field to show (no toast). */
   commitSettings: (patch: Partial<Settings>) => Promise<string | undefined>;
-  saveKeybindings: (bindings: Keybindings) => Promise<void>;
+  editKeybinding: (edit: ShortcutEdit) => Promise<void>;
 }
 
 export const settingsSlice: Slice<SettingsSlice> = {
@@ -47,10 +48,9 @@ export const settingsSlice: Slice<SettingsSlice> = {
       }
     },
 
-    async saveKeybindings(bindings) {
+    async editKeybinding(edit) {
       try {
-        const saved = await api.setKeybindings(bindings);
-        set({ keybindings: saved });
+        set({ keybindings: await api.editKeybinding(edit) });
       } catch (e) {
         fail(e, "Could not save shortcuts");
       }

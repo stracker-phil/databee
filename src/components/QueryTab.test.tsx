@@ -201,14 +201,14 @@ describe("QueryTab", () => {
 
     it("follows a rebinding of editor.run", async () => {
       renderTab("SELECT 1");
-      await act(() => useStore.getState().saveKeybindings({ "editor.run": "Mod+Shift+R" }));
+      act(() => useStore.setState({ keybindings: { "editor.run": "Mod+Shift+R" } }));
       expect(screen.getByText(/⇧⌘R statement/)).toBeInTheDocument();
       expect(screen.queryByText(/⌘↩ statement/)).not.toBeInTheDocument();
     });
 
     it("drops the run part of the hint when editor.run is unbound", async () => {
       renderTab("SELECT 1");
-      await act(() => useStore.getState().saveKeybindings({ "editor.run": null }));
+      act(() => useStore.setState({ keybindings: { "editor.run": null } }));
       expect(screen.queryByText(/ statement/)).not.toBeInTheDocument();
       expect(screen.getByText(/⇧⌘↩ all/)).toBeInTheDocument();
     });

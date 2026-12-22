@@ -58,6 +58,13 @@ describe("CommandPalette", () => {
     await vi.waitFor(() => expect(screen.queryByLabelText("Search everything")).not.toBeInTheDocument());
   });
 
+  it("closes on a press outside it", async () => {
+    openPalette();
+    await userEvent.click(screen.getByRole("dialog", { name: "Command palette" }).parentElement!);
+    expect(useStore.getState().paletteOpen).toBe(false);
+    await vi.waitFor(() => expect(screen.queryByLabelText("Search everything")).not.toBeInTheDocument());
+  });
+
   describe("without a query", () => {
     beforeEach(() =>
       useStore.setState({

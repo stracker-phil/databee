@@ -1,10 +1,10 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
-import { api } from "../../api";
+import { api, type Keybindings } from "../../api";
 import { installCommands } from "../../commands";
 import { useStore } from "../../state/store";
 import { connectedStore } from "../../test/fixtures";
@@ -21,12 +21,13 @@ const record = async (title: string, keys: string) => {
   await userEvent.keyboard(keys);
 };
 const freeKey = "{Control>}{Alt>}j{/Alt}{/Control}";
-const lastSaved = () => mocked.setKeybindings.mock.calls.at(-1)![0];
+const stored = (keybindings: Keybindings) => act(() => useStore.setState({ keybindings }));
 
 describe("ShortcutsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocked.checkShortcut.mockResolvedValue(null);
+    mocked.editKeybinding.mockResolvedValue({});
     connectedStore();
     useStore.setState({ keybindings: {} });
     installCommands();
@@ -60,22 +61,29 @@ describe("ShortcutsPage", () => {
   });
 
   describe("recording", () => {
-    it("saves a recorded free key under the command id and shows it", async () => {
+    it("sets a recorded free key under the command id and shows what Rust returns", async () => {
+      mocked.editKeybinding.mockResolvedValueOnce({ "palette.open": "Ctrl+Alt+J" });
       await record("Command palette", freeKey);
+      expect(mocked.editKeybinding).toHaveBeenLastCalledWith({ action: "set", command: "palette.open", binding: "Ctrl+Alt+J", takenFrom: [] });
       expect(recorder("Command palette")).toHaveTextContent("⌃⌥J");
-      expect(mocked.setKeybindings).toHaveBeenLastCalledWith({ "palette.open": "Ctrl+Alt+J" });
+    });
+
+    it("takes over overrides Rust returns beyond the edited command", async () => {
+      mocked.editKeybinding.mockResolvedValueOnce({ "palette.open": "Ctrl+Alt+J", "view.zoomIn": null });
+      await record("Command palette", freeKey);
+      expect(recorder("Zoom in")).toHaveTextContent("None");
     });
 
     it("keeps the shortcut when Escape cancels the recording", async () => {
       await record("Command palette", "{Escape}");
       expect(recorder("Command palette")).toHaveTextContent("⌘K");
-      expect(mocked.setKeybindings).not.toHaveBeenCalled();
+      expect(mocked.editKeybinding).not.toHaveBeenCalled();
     });
 
-    it("drops the override when the command's own default key is recorded again", async () => {
-      await record("Command palette", freeKey);
+    it("resets the command when its own default key is recorded again", async () => {
+      stored({ "palette.open": "Ctrl+Alt+J" });
       await record("Command palette", "{Meta>}k{/Meta}");
-      expect(lastSaved()).toEqual({});
+      expect(mocked.editKeybinding).toHaveBeenLastCalledWith({ action: "reset", command: "palette.open", takenFrom: [] });
       expect(recorder("Command palette")).toHaveTextContent("⌘K");
     });
 
@@ -88,9 +96,10 @@ describe("ShortcutsPage", () => {
   });
 
   describe("remove and reset", () => {
-    it("saves null when the shortcut is removed", async () => {
+    it("clears the command's shortcut when it is removed", async () => {
+      mocked.editKeybinding.mockResolvedValueOnce({ "palette.open": null });
       await userEvent.click(screen.getByRole("button", { name: "Remove shortcut for Command palette" }));
-      expect(mocked.setKeybindings).toHaveBeenLastCalledWith({ "palette.open": null });
+      expect(mocked.editKeybinding).toHaveBeenLastCalledWith({ action: "clear", command: "palette.open" });
       expect(recorder("Command palette")).toHaveTextContent("None");
     });
 
@@ -98,18 +107,24 @@ describe("ShortcutsPage", () => {
       expect(screen.queryByRole("button", { name: "Reset Command palette" })).not.toBeInTheDocument();
     });
 
-    it("restores the default through Reset once the key differs", async () => {
-      await record("Command palette", freeKey);
+    it.each([
+      ["rebound", "Ctrl+Alt+J"],
+      ["removed", null],
+    ])("restores the default of a %s shortcut through Reset", async (_case, binding) => {
+      stored({ "palette.open": binding });
       await userEvent.click(screen.getByRole("button", { name: "Reset Command palette" }));
-      expect(lastSaved()).toEqual({});
+      expect(mocked.editKeybinding).toHaveBeenLastCalledWith({ action: "reset", command: "palette.open", takenFrom: [] });
       expect(recorder("Command palette")).toHaveTextContent("⌘K");
       expect(screen.queryByRole("button", { name: "Reset Command palette" })).not.toBeInTheDocument();
     });
 
-    it("offers a reset for a removed shortcut", async () => {
-      await userEvent.click(screen.getByRole("button", { name: "Remove shortcut for Command palette" }));
+    it("asks before Reset takes the default key back and names the command that loses it", async () => {
+      stored({ "palette.open": null, "view.zoomIn": "Mod+K" });
       await userEvent.click(screen.getByRole("button", { name: "Reset Command palette" }));
-      expect(lastSaved()).toEqual({});
+      await screen.findByRole("alertdialog", { name: "⌘K is used by “Zoom in”" });
+      expect(mocked.editKeybinding).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole("button", { name: "Reassign" }));
+      expect(mocked.editKeybinding).toHaveBeenLastCalledWith({ action: "reset", command: "palette.open", takenFrom: ["view.zoomIn"] });
     });
   });
 
@@ -120,22 +135,23 @@ describe("ShortcutsPage", () => {
       await takeZoomInKey();
       const dialog = await screen.findByRole("alertdialog", { name: "⌘K is used by “Command palette”" });
       expect(dialog).toHaveTextContent("Reassign it to “Zoom in”? “Command palette” will have no shortcut.");
-      expect(mocked.setKeybindings).not.toHaveBeenCalled();
+      expect(mocked.editKeybinding).not.toHaveBeenCalled();
     });
 
     it("saves nothing on Cancel and keeps both shortcuts", async () => {
       await takeZoomInKey();
       await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-      expect(mocked.setKeybindings).not.toHaveBeenCalled();
+      expect(mocked.editKeybinding).not.toHaveBeenCalled();
       expect(recorder("Command palette")).toHaveTextContent("⌘K");
       expect(recorder("Zoom in")).toHaveTextContent("⌘=");
     });
 
-    it("saves the new key and unbinds the holder in one save on Reassign", async () => {
+    it("sets the new key and names the holder in the same edit on Reassign", async () => {
+      mocked.editKeybinding.mockResolvedValueOnce({ "palette.open": null, "view.zoomIn": "Mod+K" });
       await takeZoomInKey();
       await userEvent.click(await screen.findByRole("button", { name: "Reassign" }));
-      expect(mocked.setKeybindings.mock.calls).toEqual([[{ "palette.open": null, "view.zoomIn": "Mod+K" }]]);
+      expect(mocked.editKeybinding).toHaveBeenLastCalledWith({ action: "set", command: "view.zoomIn", binding: "Mod+K", takenFrom: ["palette.open"] });
       expect(recorder("Zoom in")).toHaveTextContent("⌘K");
       expect(recorder("Command palette")).toHaveTextContent("None");
     });
@@ -148,7 +164,15 @@ describe("ShortcutsPage", () => {
       mocked.checkShortcut.mockResolvedValueOnce(reason);
       await record("Command palette", "{Meta>}q{/Meta}");
       expect(await row("Command palette").findByRole("alert")).toHaveTextContent(reason);
-      expect(mocked.setKeybindings).not.toHaveBeenCalled();
+      expect(mocked.editKeybinding).not.toHaveBeenCalled();
+      expect(recorder("Command palette")).toHaveTextContent("⌘K");
+    });
+
+    it("says the shortcut could not be checked and saves nothing when the check fails", async () => {
+      mocked.checkShortcut.mockRejectedValueOnce({ kind: "io", message: "no menu", code: null });
+      await record("Command palette", freeKey);
+      expect(await row("Command palette").findByRole("alert")).toHaveTextContent("Could not check this shortcut.");
+      expect(mocked.editKeybinding).not.toHaveBeenCalled();
       expect(recorder("Command palette")).toHaveTextContent("⌘K");
     });
 
@@ -163,7 +187,7 @@ describe("ShortcutsPage", () => {
       await row("Command palette").findByRole("alert");
       await record("Command palette", freeKey);
       await waitFor(() => expect(row("Command palette").queryByRole("alert")).not.toBeInTheDocument());
-      expect(lastSaved()).toEqual({ "palette.open": "Ctrl+Alt+J" });
+      expect(mocked.editKeybinding).toHaveBeenLastCalledWith({ action: "set", command: "palette.open", binding: "Ctrl+Alt+J", takenFrom: [] });
     });
   });
 

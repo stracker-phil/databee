@@ -630,7 +630,7 @@ mod tests {
         assert_eq!(read_only.kind(), ErrorKind::Io);
         assert_eq!(
             read_only.to_string(),
-            "File error: /tmp/demo/settings.json is open read-only"
+            "File error: settings.json is open read-only"
         );
         assert_eq!(no_command.kind(), ErrorKind::InvalidInput);
         assert_eq!(no_command.to_string(), KeyError::NoCommand.to_string());

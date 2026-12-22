@@ -11,8 +11,9 @@
 .popup-button--plain { height: auto; padding: 0; border: none; background: none; color: inherit; }
 .popup-button--plain:focus-visible { outline: none; box-shadow: none; text-decoration: underline; text-decoration-color: var(--accent); }
 
-/* Toasts are Burrow's; the stack sits above the status bar. */
-.toasts { right: 1.231rem; bottom: 2.769rem; }
+/* Toasts are Burrow's; the stack sits above the status bar where a tab shows one. */
+:root { --toasts-inset: 1.231rem; }
+:root:has(.statusbar) { --toasts-lift: 1.538rem; }
 
 .spin { animation: spin var(--motion-spin) linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

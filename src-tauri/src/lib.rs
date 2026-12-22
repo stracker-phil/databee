@@ -94,10 +94,9 @@ pub(crate) fn fail(message: &str) -> ! {
 }
 
 /// Burrow's log plugin; sqlx logs statements at info, and SQL text must not reach the log by default.
-fn log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
-    burrow_tauri::log::log_builder()
-        .level_for("sqlx", log::LevelFilter::Warn)
-        .build()
+fn log_plugin(level: log::LevelFilter) -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    let builder = burrow_tauri::log::log_builder().level_for("sqlx", log::LevelFilter::Warn);
+    burrow_tauri::log::plugin_with(builder, level)
 }
 
 /// The debug build starts with the demo connections (their passwords are in `secrets::app_store`).
@@ -227,14 +226,12 @@ fn start_app(
     stored_level: LogLevel,
     hidden: bool,
 ) {
+    let log_level = log_override.unwrap_or(stored_level).into();
+    burrow_tauri::log::start(log_level);
     let listener = ipc::bind(socket, instance_lock);
     tauri::Builder::default()
         .manage(remote::Bridge::default())
-        .plugin(burrow_tauri::log::private_log_dir())
-        .plugin(log_plugin())
-        .plugin(burrow_tauri::log::init_logging(
-            log_override.unwrap_or(stored_level).into(),
-        ))
+        .plugin(log_plugin(log_level))
         .plugin(open_state(config_dir.clone(), log_override))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -243,6 +240,7 @@ fn start_app(
         .plugin(stage::init(&config_dir))
         .on_menu_event(|app, event| bus::run_from_menu(app, event.id().as_ref()))
         .on_window_event(|window, event| {
+            menu::wake_keys_on(window.app_handle(), event);
             if let tauri::WindowEvent::CloseRequested { api, .. } = event
                 && window::hide_instead_of_close(window.app_handle(), window.label())
             {
@@ -274,7 +272,7 @@ fn start_app(
             usage::usage_record,
             commands::update_settings,
             commands::get_keybindings,
-            commands::set_keybindings,
+            commands::edit_keybinding,
             menu::pause_menu_keys,
             menu::check_shortcut,
             commands::get_ui_state,

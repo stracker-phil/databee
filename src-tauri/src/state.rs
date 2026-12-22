@@ -11,6 +11,7 @@ use crate::db::{Connector, MySqlConnector};
 use crate::error::AppResult;
 use crate::launch::LaunchQueue;
 use crate::rules::effective::RuleSources;
+use crate::rules::project::LostProjects;
 use crate::rules::{PresetCatalog, ProjectsStore};
 use crate::save_paths::ChosenSavePaths;
 use crate::saved::migrate::migrate_favorites;
@@ -43,6 +44,8 @@ pub struct LostFile {
     pub backup: String,
     /// What the owner has instead, e.g. "the saved connections start empty".
     pub instead: String,
+    /// Only some entries were left out: the file still loads, `backup` is a copy of the original.
+    pub partly: bool,
 }
 
 pub struct AppState {
@@ -80,7 +83,12 @@ impl AppState {
         let (settings, lost_settings) = SettingsStore::open_reported(config_dir);
         let (keybindings, lost_keybindings) = KeybindingsStore::open(config_dir);
         let (recents, lost_recents) = RecentsStore::open_reported(config_dir);
-        let lost_files = [
+        let (lost_projects, partly_lost_projects) = match lost_projects {
+            Some(LostProjects::All { backup }) => (Some(backup), None),
+            Some(LostProjects::Some { backup }) => (None, Some(backup)),
+            None => (None, None),
+        };
+        let mut lost_files: Vec<LostFile> = [
             (
                 "connections.json",
                 lost_recents,
@@ -108,9 +116,16 @@ impl AppState {
                 file: file.into(),
                 backup,
                 instead: instead.into(),
+                partly: false,
             })
         })
         .collect();
+        lost_files.extend(partly_lost_projects.map(|backup| LostFile {
+            file: "projects.json".into(),
+            backup,
+            instead: "the other projects and saved queries are kept".into(),
+            partly: true,
+        }));
         Self {
             settings,
             keybindings,
@@ -287,7 +302,30 @@ mod tests {
             assert!(file.backup.starts_with(&file.file), "{file:?}");
             assert!(dir.path().join(&file.backup).exists(), "{file:?}");
             assert!(!file.instead.is_empty(), "{file:?}");
+            assert!(!file.partly, "{file:?}");
         }
+        assert!(state.take_lost_files().is_empty());
+    }
+
+    #[test]
+    fn a_single_broken_project_is_reported_once_as_a_partial_loss() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("projects.json"),
+            r#"{"projects": {
+                "demo/shop": {"connection": "demo", "database": "shop"},
+                "demo/blog": {"connection": "demo", "database": "blog", "references": 5}
+            }}"#,
+        )
+        .unwrap();
+
+        let state = AppState::open(dir.path(), Arc::new(MemorySecrets::default()));
+        let lost = state.take_lost_files();
+
+        assert_eq!(lost.len(), 1, "{lost:?}");
+        assert_eq!(lost[0].file, "projects.json");
+        assert!(lost[0].partly);
+        assert!(dir.path().join(&lost[0].backup).exists(), "{lost:?}");
         assert!(state.take_lost_files().is_empty());
     }
 

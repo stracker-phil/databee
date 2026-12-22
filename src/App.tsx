@@ -9,7 +9,7 @@ import { TableFocus } from "./components/TableFocus";
 import { TabBar, TabPanels } from "./components/Tabs";
 import { Toolbar } from "./components/Toolbar";
 import { CommandPalette } from "./components/CommandPalette";
-import { installCommands, runMenuCommand } from "./commands";
+import { installCommands, runNamedCommand } from "./commands";
 import { answerRemote } from "./commands/remote";
 import { PendingTray } from "./components/PendingTray";
 import { PeekOverlay } from "./components/value/Peek";
@@ -42,13 +42,16 @@ function useBackendEvents() {
     void loadSettings().then(() => (installCommands(), drainLaunches()));
     void loadAccents();
     void api.takeLostFiles().then((lost) => {
-      for (const { file, backup, instead } of lost) toast("error", `${file} could not be read and was moved to ${backup}; ${instead}`);
+      for (const { file, backup, instead, partly } of lost) {
+        const what = partly ? `Parts of ${file} could not be read; the original was copied to ${backup}` : `${file} could not be read and was moved to ${backup}`;
+        toast("error", `${what}; ${instead}`);
+      }
     });
     const reloadSettings = () => void loadSettings();
     const unlisten = [
       api.onSettingsChanged(reloadSettings),
       api.onSettingsShown(useStore.getState().setSettingsShown),
-      api.onLaunch(() => void drainLaunches()), api.onPageCommand((id) => void runVia(null, () => runMenuCommand(id))), api.onRemote((e) => void answerRemote(e)), api.onSessionHealth(setHealth)];
+      api.onLaunch(() => void drainLaunches()), api.onPageCommand((id) => void runVia(null, () => runNamedCommand(id))), api.onRemote((e) => void answerRemote(e)), api.onSessionHealth(setHealth)];
 
     // Coming back to the window, often right after starting the container again, retries once.
     const onFocus = () => retryLostSessions();

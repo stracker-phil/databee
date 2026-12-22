@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { UsageEvent } from "@burrow/ui";
+import type { ShortcutEdit, UsageEvent } from "@burrow/ui";
 import type {
   AppliedBatch,
   AppStatus,
@@ -71,7 +71,8 @@ export const api = {
   getSettings: () => invoke<Settings>("get_settings"),
   updateSettings: (settings: Settings) => invoke<Settings>("update_settings", { settings }),
   getKeybindings: () => invoke<Keybindings>("get_keybindings"),
-  setKeybindings: (bindings: Keybindings) => invoke<Keybindings>("set_keybindings", { bindings }),
+  /** Applies one edit of Settings → Shortcuts and returns the overrides after it. */
+  editKeybinding: (edit: ShortcutEdit) => invoke<Keybindings>("edit_keybinding", { edit }),
   /** Rests the menu's keys while Settings records a shortcut, so a key the menu holds reaches the recorder. */
   pauseMenuKeys: (recording: boolean) => invoke<void>("pause_menu_keys", { recording }),
   /** Why `command` can't have `binding` (a native menu item holds it), or null. */

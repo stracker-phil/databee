@@ -12,7 +12,7 @@ const mocked = vi.mocked(api, true);
 
 /** jsdom's PointerEvent may drop coordinates, so these are MouseEvents with a pointer event's type. */
 function pointer(handle: HTMLElement, type: "pointerdown" | "pointermove" | "pointerup", y: number) {
-  fireEvent(handle, new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientY: y }));
+  fireEvent(handle, new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons: type === "pointerup" ? 0 : 1, clientY: y }));
 }
 
 function drag(handle: HTMLElement, from: number, to: number) {

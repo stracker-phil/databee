@@ -43,7 +43,7 @@ These rules hold everywhere in the code. Keep them when you change things.
 
 ## Burrow
 
-DataBee builds on Burrow, the family's shared code, pinned by one release tag (`v0.13.0`): `@burrow/ui` in
+DataBee builds on Burrow, the family's shared code, pinned by one release tag (`v0.14.1`): `@burrow/ui` in
 `package.json` and `burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml`. Burrow's `docs/ui.md` and
 `docs/crates.md` say what each export does; moving to a newer tag is the blueprint's `upgrade` mode. The app
 keeps its domain, its `AppError`, its schemes and its texts.
@@ -145,7 +145,8 @@ Every interval, poll and debounce, in Rust and in the page. A hidden window stop
 DataBee's own data is JSON files in the config dir (connections, history, projects, settings, keybindings,
 view state, Stage settings, snapshots); passwords are in the Keychain (debug builds: in memory). Each store is
 a `JsonStore` over a `JsonFile`: atomic writes with a random temp name, 0600 in a 0700 dir, defaults for
-missing files, unparsable files moved aside by the app's own process only; `databee mcp` and `databee query`
+missing files, unparsable files moved aside by the app's own process only, fields that do not fit left out after a
+`.dropped` copy; `databee mcp` and `databee query`
 open them read-only. Writes go through the store's `update_async`, which saves before it swaps the value in.
 The usage log (`<log folder>/usage/`, ADR 0058) records ids and kinds of what the owner does, never content.
 The databases the user connects to are not DataBee's data: it writes to them only through plan, review and
@@ -333,7 +334,7 @@ WordPress, WooCommerce and Action Scheduler are preset files ([presets.md](prese
   mtimes change; `requires_order` resolves `requires`.
 - `prefix.rs`: `suggest_prefix`, the shortest prefix under which a preset's marker tables exist.
 - `project/`, `project_change/`: `Project` per connection slug and database (`project/mod.rs`) in `ProjectsStore`
-  (`project/store.rs`, `projects.json`, in `AppState`), edited by `ProjectChange`s that are checked against the
+  (`project/store.rs`, `projects.json`, in `AppState`; `project/file.rs` reads the file entry by entry), edited by `ProjectChange`s that are checked against the
   schema cache (`project_change/checks.rs`);
   `Project::export` writes it as a preset file.
 - `applied.rs`: `Applied`, which presets apply and the prefix and network prefix their table names

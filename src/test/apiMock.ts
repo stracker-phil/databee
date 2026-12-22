@@ -172,7 +172,7 @@ export function createApiMock() {
     getKeybindings: async () => ({}),
     getUiState: async () => EMPTY_UI_STATE,
     setUiState: async (_i, ui) => ui,
-    setKeybindings: async (b) => b,
+    editKeybinding: async () => ({}),
     pauseMenuKeys: async () => undefined,
     checkShortcut: async () => null,
   });

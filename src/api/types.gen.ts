@@ -644,7 +644,11 @@ export type LostFile = { file: string, backup: string,
 /**
  * What the owner has instead, e.g. "the saved connections start empty".
  */
-instead: string, };
+instead: string, 
+/**
+ * Only some entries were left out: the file still loads, `backup` is a copy of the original.
+ */
+partly: boolean, };
 
 /**
  * How one column's value must look: `"x"` (=), `["a", "b"]` (IN), `{ glob }`, `{ like }`,

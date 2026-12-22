@@ -186,10 +186,10 @@ export function runCommand(id: string): boolean {
 
 /**
  * Runs a menu item or `databee command` id: the command, or the one sharing its menu item, in an active scope.
- * Both are deliberate, so an open overlay does not hold it back (`fromMenuBar`).
+ * A menu click waits behind an open sheet as a key does; `databee command` asks for `aboveOverlays`.
  */
-export function runMenuCommand(id: string): boolean {
-  const target = listPageCommands().find((c) => (c.id === id || menuItemOf(c.id) === id) && canRunPageCommand(c.id, { fromMenuBar: true }));
-  return !!target && runPageCommand(target.id, { fromMenuBar: true });
+export function runNamedCommand(id: string, { aboveOverlays = false } = {}): boolean {
+  const options = { fromMenuBar: aboveOverlays };
+  const target = listPageCommands().find((c) => (c.id === id || menuItemOf(c.id) === id) && canRunPageCommand(c.id, options));
+  return !!target && runPageCommand(target.id, options);
 }
-

@@ -3,7 +3,7 @@
 use burrow_core::bus::CommandStatus;
 use burrow_core::keys::{binding_label, normalize};
 use burrow_tauri::menu::{
-    Entry, Item, KeyOverrides, KeyRefusal, MenuBar, MenuSpec, Native, Plan, PlanOptions, plan_with,
+    Entry, Item, KeyOverrides, KeyRefusal, MenuBar, MenuSpec, Native, PlanOptions, plan_with,
 };
 use tauri::{AppHandle, Manager};
 
@@ -167,19 +167,15 @@ fn menus() -> Vec<MenuSpec> {
     vec![app, file, edit, view, data, go, window, help]
 }
 
-fn plan(overrides: &KeyOverrides, options: PlanOptions) -> Plan {
-    plan_with(&menus(), &Catalog, overrides, options)
-}
-
 fn show(app: &AppHandle, bar: &MenuBar) {
     let turn = bar.begin();
-    let overrides = app.state::<AppState>().keybindings.get();
-    bar.show(app, turn, plan(&overrides, bar.options()));
+    bar.show(app, turn, bar.plan(&menus(), &Catalog));
 }
 
 /// Puts the menu bar up; called once from `setup`, on the main thread.
 pub fn show_first(app: &AppHandle) {
-    let bar = MenuBar::new();
+    let keys = app.clone();
+    let bar = MenuBar::new().with_keys(move || keys.state::<AppState>().keybindings.get());
     show(app, &bar);
     app.manage(bar);
 }
@@ -194,6 +190,16 @@ pub fn refresh(app: &AppHandle) {
 pub fn pause_menu_keys(app: AppHandle, recording: bool) {
     if app.state::<MenuBar>().pause_keys(recording) {
         refresh(&app);
+    }
+}
+
+/// Wakes resting keys when the recording window goes away without saying that it stopped recording.
+pub fn wake_keys_on(app: &AppHandle, event: &tauri::WindowEvent) {
+    // The bar exists only after `setup`.
+    if let Some(bar) = app.try_state::<MenuBar>()
+        && bar.wake_keys_on(event)
+    {
+        refresh(app);
     }
 }
 
@@ -227,7 +233,14 @@ pub fn shortcut_refusal(command: &str, binding: &str) -> Option<String> {
             binding_label(&stored)
         ));
     }
-    match plan(&KeyOverrides::new(), PlanOptions::default()).check_key(command, &stored) {
+    match plan_with(
+        &menus(),
+        &Catalog,
+        &KeyOverrides::new(),
+        PlanOptions::default(),
+    )
+    .check_key(command, &stored)
+    {
         Ok(_) | Err(KeyRefusal::NotOnMenu(_)) => None,
         Err(refusal) => Some(refusal.to_string()),
     }
@@ -241,14 +254,14 @@ pub fn check_shortcut(command: String, binding: String) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use burrow_tauri::menu::PlannedItem;
+    use burrow_tauri::menu::{Plan, PlannedItem};
 
     fn planned(overrides: &[(&str, Option<&str>)], keys_paused: bool) -> Plan {
         let overrides = overrides
             .iter()
             .map(|(id, binding)| (id.to_string(), binding.map(String::from)))
             .collect();
-        plan(&overrides, PlanOptions { keys_paused })
+        plan_with(&menus(), &Catalog, &overrides, PlanOptions { keys_paused })
     }
 
     fn shown(plan: &Plan, id: &str) -> (String, Option<String>) {

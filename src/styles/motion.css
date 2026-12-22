@@ -21,6 +21,3 @@
   }
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
-
-/* A container that shows a new state at once where a glide would mislead. */
-.motion-off, .motion-off * { transition: none !important; }

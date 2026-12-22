@@ -17,7 +17,7 @@ anchors through which Stage drives the page ([ADR 0010](0010-inline-tauri-plugin
 ## Decision
 
 Components, hooks and helpers import from `@burrow/ui` directly (`SegmentedControl`, `Splitter`, `KeyCaps`,
-`InlineText`, `useBinding`, `useBindingLabel`, `withBinding`, `bindingOf`, `chordLabel`, the Settings blocks and fields, the hosts in
+`InlineText`, `useBinding`, `useBindingLabel`, `bindingOf`, `chordLabel`, the Settings blocks and fields, the hosts in
 `App.tsx` and `windows/settings/SettingsApp.tsx`). A wrapper exists only where DataBee adds something, and then
 every caller uses it:
 

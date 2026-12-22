@@ -83,8 +83,8 @@ duration appears anywhere else (`src/styles/motion.test.ts` scans the CSS and th
 | `--motion-pulse` | 1400ms | one breath of a skeleton's bars |
 
 Easing is `--ease-out` (things arriving) or `--ease-in-out` (things moving). With macOS's Reduce motion, movement
-becomes instant, fades shorten to 80ms and the spinner slows down. A container with `.motion-off` shows a new
-state at once where a glide would mislead. A view switch is instant.
+becomes instant, fades shorten to 80ms and the spinner slows down. A container with Burrow's
+`data-motion-off` shows a new state at once where a glide would mislead. A view switch is instant.
 
 The family's popovers rise in and fade out (`usePresence`, inert while leaving), and expand and collapse
 animate height (`useHeightGlide`) while what is below glides. Menus, questions,
@@ -205,7 +205,7 @@ Derived design tokens in `src/styles/theme.css`, the same for every scheme:
 
 | Token | Value | Role |
 |---|---|---|
-| `--accent` | `var(--accent-hue-<choice>)` via `[data-accent]` on `<html>`: the open database's own accent, else the setting; the Settings window always uses the setting; `--accent-hue-graphite` in either window while it is in the background (`window-blurred`) | interactive things only |
+| `--accent` | `var(--accent-hue-<choice>)` via `[data-accent]` on `<html>`: the open database's own accent, else the setting; the Settings window always uses the setting; `--accent-hue-graphite` in either window while it is in the background (`data-window-blurred`) | interactive things only |
 | `--text-secondary`, `--text-muted` | `--text` at 62% and 40% | secondary and tertiary text (see opacity levels) |
 | `--cell` | `--accent` at 24% | linked table highlight, a changed value's flash |
 | `--sel` | `--accent` at 20% | selected row or sidebar entry |
@@ -430,9 +430,9 @@ starts its time again; the time runs only while the window shows, so a toast fro
 the owner. An error toast reads "Something went wrong" with the message under Details, and is written to the log
 (`state/slices/ui.ts` `toast`).
 
-**Sheets** (`Modal`, `confirm`, `prompt`) take Esc first, trap Tab and return the focus to the opener. A press on
-the scrim cancels a sheet, as Cancel and Esc do; no DataBee sheet holds out for an answer
-(`dismissOnScrim={false}`). A question that loses something says what goes in its text: removing a recent
+**Sheets** (`Modal`, `confirm`, `prompt`) take Esc first, trap Tab and return the focus to the opener. A press
+beside a sheet does nothing, so a stray click never throws away what was typed; a button or Esc closes it. The
+palette, menus and popovers close on an outside press. A question that loses something says what goes in its text: removing a recent
 connection that owns project rules, snapshots or recent objects lists them ("Its project rules and 2 snapshots
 go too."; one that owns nothing goes without asking), reassigning a shortcut names the command that loses its
 key, and a destructive statement shows Rust's reason. A question that loses the owner's setup also says what
@@ -518,7 +518,7 @@ same page.
   reassigning a taken shortcut. Removing a connection lives on the connect screen and asks the same way.
 - **Text size** is two pixel fields (UI size and Data size, also ⌘= / ⌘- / ⌘0), not the family's
   Small/Medium/Large: a data tool sets the grid and the chrome apart ([ADR 0044](adr/0044-text-size-stays-two-pixel-sizes.md)).
-- While the window is in the background, its accent turns graphite (`window-blurred`), like the main window's and
+- While the window is in the background, its accent turns graphite (`data-window-blurred`), like the main window's and
   an inactive macOS window's.
 
 ### Shortcuts
@@ -876,8 +876,8 @@ Page keys run on Burrow's registry (`handlePageKeydown`, `keyVerdict`), which de
 
 - **Window keys rest under an overlay.** While a sheet, popover, menu or the palette is open, only Settings, the
   shortcut overview and zoom run (`ABOVE_OVERLAYS` in `commands/index.ts`); every other key belongs to the
-  overlay. Native menu items and `databee command` are deliberate and run under an overlay too
-  (`runMenuCommand`, `fromMenuBar`).
+  overlay. Native menu items follow the same rule; `databee command` is deliberate and runs under an
+  overlay too (`runNamedCommand`).
 - **A held key never repeats a write.** Auto-repeat runs only the commands in `REPEATABLE` (zoom, back and
   forward, next and previous tab, the column stack's moves); for any other command the repeats are swallowed.
 - **Return that confirms composed text is not a command.** A key press during IME composition is the input

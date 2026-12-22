@@ -17,7 +17,7 @@ schemes the meta text fell to 1.7:1.
 
 - **Durations are tokens** in `src/styles/motion.css` (`--motion-fast` 120ms, `--motion-base` 150ms,
   `--motion-slow` 200ms, `--motion-highlight` 1600ms, `--motion-spin` 900ms, `--ease-out`, `--ease-in-out`),
-  with a `prefers-reduced-motion` block and `.motion-off`. `src/styles/motion.test.ts` fails on a literal
+  with a `prefers-reduced-motion` block and Burrow's `data-motion-off`. `src/styles/motion.test.ts` fails on a literal
   duration anywhere else. The glide helpers of `src/lib/motion.ts` are ported when a change first needs one.
 - **Text keeps its contrast in every scheme**: each scheme sets `--o2-mix` and `--o3-mix` (68% and 52% by
   default, more in Ayu Light, Catppuccin Latte, Nord and Solarized), and `src/styles/contrast.test.ts` checks

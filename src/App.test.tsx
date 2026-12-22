@@ -81,7 +81,7 @@ describe("App", () => {
     connectedStore();
     render(<App />);
     await screen.findByText("wp_options");
-    await useStore.getState().saveKeybindings({ "palette.open": "Mod+J" });
+    act(() => useStore.setState({ keybindings: { "palette.open": "Mod+J" } }));
     await userEvent.keyboard("{Meta>}k{/Meta}");
     expect(screen.queryByLabelText("Search everything")).not.toBeInTheDocument();
     await userEvent.keyboard("{Meta>}j{/Meta}");
@@ -109,8 +109,8 @@ describe("App", () => {
   it("shows one error toast per file that could not be read", async () => {
     vi.clearAllMocks();
     mocked.takeLostFiles.mockResolvedValueOnce([
-      { file: "connections.json", backup: "connections.json.20261201T100000.corrupt", instead: "the saved connections start empty" },
-      { file: "keybindings.json", backup: "keybindings.json.20261201T100000.corrupt", instead: "the shortcuts are back to their defaults" },
+      { file: "connections.json", backup: "connections.json.20261201T100000.corrupt", instead: "the saved connections start empty", partly: false },
+      { file: "keybindings.json", backup: "keybindings.json.20261201T100000.corrupt", instead: "the shortcuts are back to their defaults", partly: false },
     ]);
     render(<App />);
     expect(
@@ -121,6 +121,19 @@ describe("App", () => {
     expect(
       await screen.findByText(
         "keybindings.json could not be read and was moved to keybindings.json.20261201T100000.corrupt; the shortcuts are back to their defaults",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says where the original was copied when only parts of a file could not be read", async () => {
+    vi.clearAllMocks();
+    mocked.takeLostFiles.mockResolvedValueOnce([
+      { file: "projects.json", backup: "projects.json.20261201T100000.corrupt", instead: "the unreadable projects are left out", partly: true },
+    ]);
+    render(<App />);
+    expect(
+      await screen.findByText(
+        "Parts of projects.json could not be read; the original was copied to projects.json.20261201T100000.corrupt; the unreadable projects are left out",
       ),
     ).toBeInTheDocument();
   });
@@ -167,7 +180,7 @@ describe("App", () => {
   });
 
   describe("window focus", () => {
-    const blurred = () => document.documentElement.classList.contains("window-blurred");
+    const blurred = () => document.documentElement.hasAttribute("data-window-blurred");
     let hasFocus: MockInstance<() => boolean>;
 
     beforeEach(() => {

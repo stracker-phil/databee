@@ -214,12 +214,26 @@ describe("Modal", () => {
     });
   });
 
-  it("closes when the backdrop is pressed", async () => {
-    const onClose = vi.fn();
-    render(<Sheet onClose={onClose} />);
-    await userEvent.click(screen.getByRole("dialog", { name: "Sheet" }));
-    expect(onClose).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("dialog", { name: "Sheet" }).parentElement!);
-    expect(onClose).toHaveBeenCalled();
+  describe("a press on the backdrop", () => {
+    it("leaves the sheet open and keeps the focus inside it", async () => {
+      const onClose = vi.fn();
+      render(<Sheet onClose={onClose} />);
+      await userEvent.click(screen.getByRole("dialog", { name: "Sheet" }).parentElement!);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "First" })).toHaveFocus();
+    });
+
+    it("closes a sheet with dismissOnScrim, while a press inside it does not", async () => {
+      const onClose = vi.fn();
+      render(
+        <Modal onClose={onClose} label="Sheet" dismissOnScrim>
+          <button>First</button>
+        </Modal>,
+      );
+      await userEvent.click(screen.getByRole("dialog", { name: "Sheet" }));
+      expect(onClose).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole("dialog", { name: "Sheet" }).parentElement!);
+      expect(onClose).toHaveBeenCalled();
+    });
   });
 });
