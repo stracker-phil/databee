@@ -134,7 +134,6 @@ async fn fetch_meta(
         Ok(found) => Some(found),
         Err(e) => {
             log::warn!("Group columns not read: {}", e.log_summary());
-            log::debug!("Group columns from {} not read: {e}", meta.table);
             None
         }
     }

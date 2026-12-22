@@ -22,6 +22,7 @@ const LEGACY_FILE: &str = "settings.json";
 #[ts(export, export_to = "src/stage/types.gen.ts")]
 #[serde(default, rename_all = "camelCase")]
 pub struct StageSettings {
+    #[serde(default = "enabled_when_stored")]
     pub enabled: bool,
     pub port: u16,
     /// Registered with Stage by the user, never in the log.
@@ -31,11 +32,16 @@ pub struct StageSettings {
 impl Default for StageSettings {
     fn default() -> Self {
         Self {
-            enabled: true,
+            enabled: false,
             port: STAGE_PORT,
             token: String::new(),
         }
     }
+}
+
+/// Settings stored without the field come from a version whose server was on.
+fn enabled_when_stored() -> bool {
+    true
 }
 
 impl std::fmt::Debug for StageSettings {
@@ -93,7 +99,7 @@ impl StageStore {
         if token_is_new
             && let Err(e) = store.update(initial).and_then(|_| Ok(store.store.save()?))
         {
-            log::warn!("Cannot save the Stage settings: {e}");
+            log::warn!("Cannot save the Stage settings: {}", e.log_summary());
         }
         store
     }
@@ -162,10 +168,39 @@ mod tests {
     fn opening_an_empty_config_dir_creates_stage_json_with_defaults() {
         let dir = tempfile::tempdir().unwrap();
         let settings = StageStore::open(dir.path()).get();
-        assert!(settings.enabled);
+        assert!(!settings.enabled);
         assert_eq!(settings.port, STAGE_PORT);
         assert!(is_lower_hex_64(&settings.token), "{}", settings.token.len());
         assert_eq!(read_stage_file(dir.path()), settings);
+    }
+
+    #[test]
+    fn stored_settings_are_on_unless_they_say_otherwise() {
+        for (file, stored, expected) in [
+            (FILE_NAME, r#"{"enabled":true,"token":"mine"}"#, true),
+            (FILE_NAME, r#"{"port":30000,"token":"mine"}"#, true),
+            (FILE_NAME, r#"{"enabled":false,"token":"mine"}"#, false),
+            (LEGACY_FILE, r#"{"stage":{"token":"mine"}}"#, true),
+            (
+                LEGACY_FILE,
+                r#"{"stage":{"enabled":false,"token":"mine"}}"#,
+                false,
+            ),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::write(dir.path().join(file), stored).unwrap();
+
+            assert_eq!(
+                StageStore::open(dir.path()).get().enabled,
+                expected,
+                "{file}: {stored}"
+            );
+            assert_eq!(
+                StageStore::open(dir.path()).get().enabled,
+                expected,
+                "reopened {file}: {stored}"
+            );
+        }
     }
 
     #[test]
@@ -309,7 +344,7 @@ mod tests {
         let store = StageStore::open(dir.path());
         let before = store.get();
         let next = StageSettings {
-            enabled: false,
+            enabled: true,
             port: 30001,
             token: " new ".to_string(),
         };
@@ -317,7 +352,7 @@ mod tests {
         let (previous, saved) = store.update(next).unwrap();
 
         assert_eq!(previous, before);
-        assert!(!saved.enabled);
+        assert!(saved.enabled);
         assert_eq!(saved.port, 30001);
         assert_eq!(saved.token, "new");
         assert_eq!(read_stage_file(dir.path()), saved);

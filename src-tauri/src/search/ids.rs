@@ -14,13 +14,14 @@ pub async fn search(ctx: &Ctx<'_>, id: &str) -> Vec<PaletteHit> {
     let tables = tables(ctx);
     let addresses: Vec<_> = tables.iter().map(|t| ctx.row_address(t, id)).collect();
     let loaded = join_all(addresses.iter().map(|a| document::resolve(ctx, a))).await;
-    let found: Vec<Own> = tables
-        .iter()
-        .zip(loaded)
-        .filter_map(|(table, loaded)| {
+    let found: Vec<Own> = loaded
+        .into_iter()
+        .filter_map(|loaded| {
             loaded
                 .map(|(own, _)| own)
-                .map_err(|e| log::debug!("`#{id}` skipped `{table}`: {e}"))
+                .map_err(|e| {
+                    log::debug!("A table was skipped in the id search: {}", e.log_summary())
+                })
                 .ok()
         })
         .collect();

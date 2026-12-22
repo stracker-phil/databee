@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ConfirmHost, handlePageKeydown, MenuHost, PromptHost, Toasts, TooltipHost, runVia, trackWindowFocus, useRecordedOverlays, useRecordedView, useWindowErrors } from "@burrow/ui";
-import { api, toAppError } from "./api";
+import { api } from "./api";
 import { ConnectScreen } from "./components/ConnectScreen";
 import { Dialogs } from "./components/Dialogs";
 import { Sidebar } from "./components/Sidebar";
@@ -15,7 +15,7 @@ import { PendingTray } from "./components/PendingTray";
 import { PeekOverlay } from "./components/value/Peek";
 import { useValueHover } from "./components/value/useValueHover";
 import { useSettingsLook } from "./lib/theme";
-import { flushUiState, selectActiveTab, selectEffectiveAccent, selectSidebarHidden, useStore } from "./state/store";
+import { fail, flushUiState, reportUncaught, selectActiveTab, selectEffectiveAccent, selectSidebarHidden, useStore } from "./state/store";
 import "./styles/layers.css";
 import "./styles/fonts.css";
 import "./styles/schemes/ayu-mirage.css";
@@ -30,13 +30,11 @@ import "@burrow/ui/styles.css";
 import "./styles/theme.css";
 import "./styles/app.css";
 
-const reportUnexpected = (error: unknown) => useStore.getState().toast("error", `Unexpected error: ${toAppError(error).message}`);
-
 function useBackendEvents() {
   useEffect(() => {
     const { loadSettings, loadAccents, handleLaunchEvents, toast, setHealth, retryLostSessions } = useStore.getState();
     const drainLaunches = () =>
-      api.takeLaunchEvents().then(handleLaunchEvents, (e) => toast("error", `Launch request failed: ${toAppError(e).message}`));
+      api.takeLaunchEvents().then(handleLaunchEvents, (e) => fail(e, "Launch request failed"));
 
     // Re-installing applies the user's keybinding overrides, which arrive with the settings.
     void loadSettings().then(() => (installCommands(), drainLaunches()));
@@ -116,7 +114,7 @@ export default function App() {
   const settings = useStore((s) => s.settings);
   const accent = useStore(selectEffectiveAccent);
   useBackendEvents();
-  useWindowErrors(reportUnexpected);
+  useWindowErrors(reportUncaught);
   useSettingsLook(settings, accent);
   useEffect(trackWindowFocus, []);
 

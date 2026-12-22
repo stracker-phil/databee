@@ -53,7 +53,7 @@ function ReferenceLine({ row, coverage, ctx }: { row: ReferenceRow; coverage: Co
   const label = referenceLabel(row);
   const id = row.id;
   const toggle = (on: boolean) => {
-    if (id) void send(ctx, { op: on ? "enable" : "disable", id }, `Could not switch ${label}`);
+    if (id) void send(ctx, { op: on ? "enable" : "disable", id }, "Could not switch the reference");
   };
   return (
     <div className={rowClass(row)} data-off={row.disabled || undefined} role="row" aria-label={label} data-stage={anchor} data-stage-label={columnsText(row.from)} data-stage-list="references">

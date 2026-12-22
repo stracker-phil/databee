@@ -33,7 +33,7 @@ export async function runTableAction(address: Address, name: string) {
     if (action) s.openDialog({ type: "action", address, action });
     else s.toast("error", `${address.target.table} has no action ${name}`);
   } catch (e) {
-    fail(e, `Cannot open ${name}`);
+    fail(e, "Could not open the action");
   }
 }
 

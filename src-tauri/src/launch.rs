@@ -1,6 +1,6 @@
 use std::collections::HashMap;
-use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use burrow_core::lock::MutexExt;
 use serde::Serialize;
@@ -45,7 +45,7 @@ pub enum LaunchEvent {
 
 pub struct LaunchQueue {
     events: Mutex<Vec<LaunchEvent>>,
-    passwords: Mutex<HashMap<String, (Secret, Instant)>>,
+    passwords: Arc<Mutex<HashMap<String, Secret>>>,
     password_ttl: Duration,
 }
 
@@ -59,14 +59,13 @@ impl LaunchQueue {
     pub(crate) fn with_password_ttl(password_ttl: Duration) -> Self {
         Self {
             events: Mutex::default(),
-            passwords: Mutex::default(),
+            passwords: Arc::default(),
             password_ttl,
         }
     }
 
     /// Returns true when the message produced an event for the UI.
     pub fn push(&self, message: IpcMessage) -> bool {
-        self.prune();
         let event = match message {
             IpcMessage::Error { message } => LaunchEvent::Error { message },
             IpcMessage::Launch {
@@ -97,9 +96,7 @@ impl LaunchQueue {
         let request_id = uuid::Uuid::new_v4().to_string();
         let has_password = password.is_some();
         if let Some(password) = password {
-            self.passwords
-                .lock_unpoisoned()
-                .insert(request_id.clone(), (password, Instant::now()));
+            self.keep_password(request_id.clone(), password);
         }
         LaunchEvent::Connect {
             request_id,
@@ -113,29 +110,26 @@ impl LaunchQueue {
         std::mem::take(&mut *self.events.lock_unpoisoned())
     }
 
-    /// The request's password, kept for another attempt until `take_password`.
+    /// The request's password, kept for another attempt until `take_password` or the end of its time.
     pub fn peek_password(&self, request_id: &str) -> Option<Secret> {
-        self.prune();
-        self.passwords
-            .lock_unpoisoned()
-            .get(request_id)
-            .map(|(secret, _)| secret.clone())
+        self.passwords.lock_unpoisoned().get(request_id).cloned()
     }
 
     /// Hands out a request's password once.
     pub fn take_password(&self, request_id: &str) -> Option<Secret> {
-        self.prune();
-        self.passwords
-            .lock_unpoisoned()
-            .remove(request_id)
-            .map(|(secret, _)| secret)
+        self.passwords.lock_unpoisoned().remove(request_id)
     }
 
-    fn prune(&self) {
-        let ttl = self.password_ttl;
+    fn keep_password(&self, request_id: String, password: Secret) {
         self.passwords
             .lock_unpoisoned()
-            .retain(|_, (_, added)| added.elapsed() < ttl);
+            .insert(request_id.clone(), password);
+        let passwords = Arc::clone(&self.passwords);
+        let ttl = self.password_ttl;
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(ttl).await;
+            passwords.lock_unpoisoned().remove(&request_id);
+        });
     }
 }
 
@@ -336,12 +330,39 @@ mod tests {
     }
 
     #[test]
-    fn expired_password_is_gone() {
-        let queue = LaunchQueue::with_password_ttl(Duration::ZERO);
+    fn an_expired_password_is_dropped_without_anyone_asking_for_it() {
+        let queue = LaunchQueue::with_password_ttl(Duration::from_millis(200));
         queue.push(launch_message(Some("pw")));
         let id = request_id(&queue.take_events()[0]);
+        assert_eq!(queue.peek_password(&id), Some(Secret::new("pw")));
+
+        let deadline = std::time::Instant::now() + Duration::from_secs(2);
+        while !queue.passwords.lock_unpoisoned().is_empty() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the password is still held"
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+
         assert_eq!(queue.peek_password(&id), None);
         assert_eq!(queue.take_password(&id), None);
+    }
+
+    #[test]
+    fn a_password_taken_in_time_is_handed_out_once_and_its_timer_does_no_harm() {
+        let queue = LaunchQueue::with_password_ttl(Duration::from_millis(200));
+        queue.push(launch_message(Some("pw")));
+        let id = request_id(&queue.take_events()[0]);
+        assert_eq!(queue.take_password(&id), Some(Secret::new("pw")));
+        assert_eq!(queue.take_password(&id), None);
+
+        std::thread::sleep(Duration::from_millis(300));
+
+        assert_eq!(queue.take_password(&id), None);
+        queue.push(launch_message(Some("next")));
+        let next = request_id(&queue.take_events()[0]);
+        assert_eq!(queue.take_password(&next), Some(Secret::new("next")));
     }
 
     #[test]

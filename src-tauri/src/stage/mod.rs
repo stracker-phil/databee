@@ -257,7 +257,7 @@ impl Stage {
                 } else {
                     e.to_string()
                 };
-                log::warn!("The Stage API couldn't start: {message}");
+                log::warn!("The Stage API couldn't start: {:?}", e.kind());
                 server.error = Some(message);
                 return;
             }
@@ -267,7 +267,7 @@ impl Stage {
         server.task = Some(tauri::async_runtime::spawn(async move {
             match tokio::net::TcpListener::from_std(listener) {
                 Ok(listener) => http::serve(listener, token, hub).await,
-                Err(e) => log::warn!("The Stage API couldn't listen: {e}"),
+                Err(e) => log::warn!("The Stage API couldn't listen: {:?}", e.kind()),
             }
         }));
         log::info!("Stage API listening on {}", stage_url(settings.port));

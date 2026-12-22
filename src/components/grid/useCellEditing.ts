@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { toAppError, type Cell } from "../../api";
+import type { Cell } from "../../api";
 import { fullCellText, type CellSource } from "../../lib/cells";
 import { cellText } from "../../lib/format";
-import { useStore } from "../../state/store";
+import { fail } from "../../state/store";
 import type { CellPos } from "../gridHooks";
 
 /** The inline editor of a grid; closed whenever `rows` changes identity. */
 export function useCellEditing(rows: Cell[][], source: CellSource, onEditCell: ((row: number, col: number, value: string | null) => void) | undefined) {
-  const toast = useStore((s) => s.toast);
   const [editing, setEditing] = useState<(CellPos & { text: string }) | null>(null);
   const [editRows, setEditRows] = useState(rows);
   // An edit pre-filled from `fetchCell` must not open on rows that replaced the ones it was for.
@@ -27,7 +26,7 @@ export function useCellEditing(rows: Cell[][], source: CellSource, onEditCell: (
   const withFullText = ({ row, col }: CellPos, apply: (text: string) => void) => {
     const cell = rows[row][col];
     if (cell.t !== "longText") return apply(cellText(cell));
-    fullCellText(cell, source, row, col).then(apply, (e) => toast("error", `Could not load the value: ${toAppError(e).message}`));
+    fullCellText(cell, source, row, col).then(apply, (e) => fail(e, "Could not load the value"));
   };
 
   const startEdit = ({ row, col }: CellPos) => {

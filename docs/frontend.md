@@ -151,9 +151,10 @@ Conventions:
   with `useShallow`). `state/store` also re-exports slice selectors: `selectEffectiveAccent`,
   `selectDatabaseAccent` (`project`), `selectChangeTarget`, `selectActiveLive`, `selectCanDismissMarks` (`live`).
 - Toasts are Burrow's (`Toasts` in `App.tsx` and `SettingsApp.tsx`; its time runs only while the window shows).
-  The store's `toast(kind, message)` (`ui` slice) writes an error to the Rust log and calls Burrow's `toast()`.
-- Store actions wrap API errors in `fail(e, context)`, which shows an error toast and writes the message to
-  the Rust log; a `connection_lost` error becomes a short `info` toast (`<context>: connection lost`)
+  The store's `toast(kind, message)` (`ui` slice) calls Burrow's `toast()`.
+- Store actions wrap API errors in `fail(e, context)` (`state/requests.ts`, on Burrow's `createErrorReporting`),
+  which shows an error toast and writes `context (kind)` to the Rust log, never the message; so `context` names
+  no table, value or address. A `connection_lost` error becomes a short `info` toast (`<context>: connection lost`)
   instead. Components that call `api` directly use the exported `fail` too, and update the UI only
   after the call succeeded (removing a recent connection, clearing history). A list whose rows the page removes
   (watched values, snapshots, recent connections) shows them through `useGoneRows(items, keyOf)`

@@ -107,7 +107,7 @@ fn seed_demo(state: &AppState) {
     }
     for (spec, _) in test_support::demo_connections() {
         if let Err(e) = tauri::async_runtime::block_on(state.touch_connection(&spec)) {
-            log::warn!("Could not add the demo connection: {e}");
+            log::warn!("Could not add the demo connection: {}", e.log_summary());
         }
     }
 }
@@ -117,7 +117,7 @@ fn start_ipc(handle: AppHandle, listener: std::io::Result<UnixListener>) {
     let listener = match listener {
         Ok(listener) => listener,
         Err(e) => {
-            log::warn!("Cannot listen on the IPC socket: {e}");
+            log::warn!("Cannot listen on the IPC socket: {:?}", e.kind());
             return;
         }
     };
@@ -254,7 +254,7 @@ fn start_app(
                 state.report_lost(LostFile::moved(
                     "stage.json",
                     backup,
-                    "Stage needs the new token from Settings → Presentations",
+                    "presentations are off; switch them on in Settings → Presentations and give Stage the new token",
                 ));
             }
             let how = usage::launch_how(&initial, hidden);
@@ -376,7 +376,7 @@ fn start_app(
             tauri::RunEvent::Reopen { .. } => window::bring_to_front(app),
             tauri::RunEvent::Exit => {
                 if let Err(e) = app.state::<AppState>().history.flush() {
-                    log::warn!("Could not save the query history: {e}");
+                    log::warn!("Could not save the query history: {}", e.log_summary());
                 }
                 usage::record(app, usage::UsageEvent::Quit);
                 usage::close(app);

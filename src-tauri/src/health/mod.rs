@@ -186,7 +186,6 @@ impl SessionHealth {
             self.session_id,
             error.log_summary()
         );
-        log::debug!("Connection error of session {}: {error}", self.session_id);
         inner.failed_retries = 0;
         self.mark_down(&mut inner, unix_ms(), &error, now);
     }

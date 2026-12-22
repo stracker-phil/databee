@@ -128,8 +128,6 @@ pub async fn run_query(
         return Err(AppError::ConfirmationRequired(reason));
     }
     let session = state.sessions.get(session_id)?;
-    log::debug!("Executing query on {}", session.spec.identity());
-    log::trace!("SQL: {sql}");
     let database = session.db.current_database();
     let started = Instant::now();
     let response = session
@@ -147,9 +145,7 @@ pub async fn run_query(
             r.elapsed_ms
         }
         Err(e) => {
-            // The message may quote the SQL, which stays out of the log by default.
-            log::info!("Query failed: kind={:?} code={:?}", e.kind(), e.code());
-            log::debug!("Query error: {e}");
+            log::info!("Query failed: {}", e.log_summary());
             started.elapsed().as_millis() as u64
         }
     };

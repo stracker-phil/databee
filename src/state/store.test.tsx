@@ -61,17 +61,13 @@ describe("store behavior", () => {
   });
 
   describe("toast", () => {
-    it("shows an error toast and writes its message to the log", () => {
-      useStore.getState().toast("error", "Could not save the note");
+    it.each([
+      ["error", "Could not save the note"],
+      ["info", "Lost the connection to Shop"],
+    ] as const)("shows an %s toast and writes nothing to the log", (kind, message) => {
+      useStore.getState().toast(kind, message);
 
-      expect(shownToasts()).toEqual([expect.objectContaining({ kind: "error", message: "Could not save the note" })]);
-      expect(mocked.logError).toHaveBeenCalledWith("Could not save the note");
-    });
-
-    it("shows an info toast without logging it", () => {
-      useStore.getState().toast("info", "Lost the connection to Shop");
-
-      expect(shownToasts()).toEqual([expect.objectContaining({ kind: "info", message: "Lost the connection to Shop" })]);
+      expect(shownToasts()).toEqual([expect.objectContaining({ kind, message })]);
       expect(mocked.logError).not.toHaveBeenCalled();
     });
   });

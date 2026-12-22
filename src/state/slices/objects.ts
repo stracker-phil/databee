@@ -117,7 +117,7 @@ export const objectsSlice: Slice<ObjectsSlice> = {
         get().openObject(document.address);
         set((s) => remembered(s, { sessionId: session.id, kind: "entity", entity, id, title: `${entity} #${id}` }));
       } catch (e) {
-        fail(e, `Could not open ${entity} #${id}`);
+        fail(e, "Could not open the object");
       }
     },
 

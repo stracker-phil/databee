@@ -16,6 +16,7 @@ use super::protocol::{Params, StageError, StageResult};
 const MAX_BODY_BYTES: usize = 16 * 1024;
 const MAX_HEAD_BYTES: usize = 8 * 1024;
 const READ_TIMEOUT: Duration = Duration::from_secs(10);
+const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
 /// Connections served at once; more are dropped, so idle sockets can't use up the app's file
 /// descriptors before the token is checked.
@@ -269,11 +270,14 @@ async fn handle(mut stream: TcpStream, token: Arc<str>, hub: Arc<Hub>) {
     if let Err(e) = &result
         && e.status >= 500
     {
-        log::warn!("Stage request failed: {}", e.message);
+        log::warn!("Stage request failed: status={}", e.status);
     }
     let raw = response(result);
-    let _ = stream.write_all(&raw).await;
-    let _ = stream.shutdown().await;
+    let _ = tokio::time::timeout(WRITE_TIMEOUT, async {
+        stream.write_all(&raw).await?;
+        stream.shutdown().await
+    })
+    .await;
 }
 
 pub async fn serve(listener: TcpListener, token: Arc<str>, hub: Arc<Hub>) {
@@ -291,7 +295,7 @@ pub async fn serve(listener: TcpListener, token: Arc<str>, hub: Arc<Hub>) {
                 });
             }
             Err(e) => {
-                log::warn!("Stage API accept failed: {e}");
+                log::warn!("Stage API accept failed: {:?}", e.kind());
                 // Errors like EMFILE persist for a moment; retrying at once would spin.
                 tokio::time::sleep(ACCEPT_BACKOFF).await;
             }

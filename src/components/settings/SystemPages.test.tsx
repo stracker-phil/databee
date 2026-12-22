@@ -158,17 +158,6 @@ describe("Status page", () => {
       expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ logLevel: "debug" }));
     });
 
-    it("warns that trace logging records SQL", () => {
-      resetStore({ settings: settings({ logLevel: "trace" }) });
-      renderPage("status");
-      expect(screen.getByText(/Trace logs include the SQL text of every query/)).toBeInTheDocument();
-    });
-
-    it("does not give the trace warning for another level", () => {
-      renderPage("status");
-      expect(screen.queryByText(/include the SQL text/)).not.toBeInTheDocument();
-    });
-
     it("notes the level in effect when --log-level sets it for this run", async () => {
       mocked.appStatus.mockResolvedValue(status({ logLevel: "debug", logLevelFromCli: true }));
       renderPage("status");

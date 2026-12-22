@@ -46,16 +46,11 @@ fn auth_error(source: &PasswordSource, account: String, message: String) -> AppE
 
 /// Connects with the best password at hand and registers the session.
 pub async fn open(state: &AppState, args: OpenArgs) -> AppResult<Arc<Session>> {
-    let identity = args.spec.identity();
-    log::debug!("Connecting to {identity}");
     let (db, source) = connect(state, &args).await.inspect_err(|e| match e {
         AppError::LoginFailed { .. } | AppError::PasswordRequired(_) => {
             log::warn!("Authentication failed")
         }
-        e => {
-            log::warn!("Connection failed: {}", e.log_summary());
-            log::debug!("Connection to {identity} failed: {e}");
-        }
+        e => log::warn!("Connection failed: {}", e.log_summary()),
     })?;
     if let (true, PasswordSource::Provided(secret)) = (args.save_password, &source) {
         save_password(state.secrets.clone(), args.spec.account(), secret.clone()).await;
@@ -64,12 +59,11 @@ pub async fn open(state: &AppState, args: OpenArgs) -> AppResult<Arc<Session>> {
     let slug = match state.touch_connection(&args.spec).await {
         Ok(slug) => slug,
         Err(e) => {
-            log::warn!("Could not update recent connections: {e}");
+            log::warn!("Could not update recent connections: {}", e.log_summary());
             default_slug(&args.spec)
         }
     };
     log::info!("Connected ({})", db.server_version());
-    log::debug!("Connected to {identity}");
     let id = uuid::Uuid::new_v4().to_string();
     Ok(state.sessions.insert(Session::new(id, args.spec, slug, db)))
 }
@@ -149,14 +143,11 @@ async fn password_source(
 }
 
 async fn save_password(secrets: Arc<dyn SecretStore>, account: String, secret: Secret) {
-    let label = account.clone();
     let saved = tokio::task::spawn_blocking(move || secrets.set(&account, &secret))
         .await
-        .map_err(|e| e.to_string())
-        .and_then(|result| result.map_err(|e| e.to_string()));
-    match saved {
-        Ok(()) => log::debug!("Saved password for {label} to Keychain"),
-        Err(e) => log::warn!("Could not save password: {e}"),
+        .is_ok_and(|result| result.is_ok());
+    if !saved {
+        log::warn!("Could not save the password to the Keychain");
     }
 }
 
@@ -164,7 +155,6 @@ async fn save_password(secrets: Arc<dyn SecretStore>, account: String, secret: S
 pub async fn close(state: &AppState, session_id: &str) {
     if let Some(session) = state.sessions.remove(session_id) {
         session.db.close().await;
-        log::debug!("Disconnected from {}", session.spec.identity());
     }
 }
 

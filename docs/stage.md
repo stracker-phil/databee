@@ -5,8 +5,8 @@ shows captions, moves a drawn cursor, and clicks, types and runs commands. DataB
 protocol 1, revision 2026-10-16, with every optional feature: `reveal visible sections ui type.append
 keys.window scroll wait`.
 
-The hook does nothing without a presenter. If you don't use Stage, you can ignore this page, or turn the hook
-off under Settings → Presentations.
+The hook is off on a new install: turn it on under Settings → Presentations. If you don't use Stage, you can
+ignore this page.
 
 **Remove Stage**: both halves are modules, so nothing else refers to Stage; the steps are in [adapting.md](adapting.md#removing-stage).
 
@@ -46,7 +46,7 @@ api act '{"kind":"keys","keys":"Enter","window":"palette"}'
 | `verbs/` | The verbs, keeping the protocol's status codes (400, 404, 409, 500) and messages; answers are `Serialize` structs. `mod.rs`: `run`, `describe`, `state` (`Describe`) and the shared page errors; `window.rs`: `window` (`main_window_action` or `sheet_action`); `act.rs`: `act` (by `ActKind`: anchor acts, `wait`, `keys`, `command`; `ActResult`). |
 | `test_host.rs` | Tests only: `FakePage`, a host whose page answers like `hooks.ts`, and `hub_with` |
 | `mod.rs` | `init(config_dir)`, the inline Tauri plugin ([ADR 0010](adr/0010-inline-tauri-plugins.md)): commands, managed `Stage`, start on setup, stop on exit. `Stage`: start, stop and restart from its settings, `update_settings`, `rotate_token`, status for the settings page (including the register command), last request time |
-| `settings.rs` | `StageSettings` (enabled, port, token; `Debug` redacts the token) in `<config>/stage.json` through `StageStore` ([ADR 0016](adr/0016-module-settings-files.md)). `sanitized()` clamps the port and generates a token when it is empty (`new_token`: 32 random bytes as hex). `StageStore::open` takes the `stage` object of a legacy `settings.json` once, so a registered token survives the upgrade; it never writes `settings.json`. |
+| `settings.rs` | `StageSettings` (enabled, port, token; `Debug` redacts the token) in `<config>/stage.json` through `StageStore` ([ADR 0016](adr/0016-module-settings-files.md)). `sanitized()` clamps the port and generates a token when it is empty (`new_token`: 32 random bytes as hex). `StageStore::open` takes the `stage` object of a legacy `settings.json` once, so a registered token survives the upgrade; it never writes `settings.json`. A new install starts with the server off; stored settings keep it as it was. |
 | `commands.rs` | The plugin's commands (`plugin:stage|…`): `stage_anchors`, `stage_done`, `stage_info` (the page's replies), `stage_status`, `stage_settings`, `stage_update_settings`, `stage_new_token` (async, on a blocking thread: the save syncs the file and a restart may retry the bind). `COMMANDS` must match `STAGE_COMMANDS` in `build.rs` (a test checks it); `capabilities/stage.json` grants them to the main and the Settings window. |
 
 The page side lives in `src/stage/`:

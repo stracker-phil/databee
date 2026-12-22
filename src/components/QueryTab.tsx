@@ -32,7 +32,7 @@ function useCompletionSchema(sessionId: string, database: string | null) {
   const key = database ? JSON.stringify([sessionId, database, tablesKey]) : null;
   const { data } = useApiResult(key, () => api.completionSchema(sessionId, database ?? ""), {
     keepData: true,
-    onError: (e) => void api.logError(`Completion schema for ${database}: ${e.message}`).catch(() => {}),
+    onError: (e) => void api.logError(`Completion schema not loaded (${e.kind})`).catch(() => {}),
   });
   return data ?? NO_SCHEMA;
 }

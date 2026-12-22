@@ -293,7 +293,6 @@ async fn read_meta(ctx: &Ctx<'_>, meta: &MetaRef, ids: &[&str], keys: &[String])
         Ok(rows) => Some(rows),
         Err(e) => {
             log::warn!("Summary meta keys not read: {}", e.log_summary());
-            log::debug!("Summary meta keys of {} not read: {e}", meta.table);
             None
         }
     }
@@ -323,7 +322,7 @@ pub async fn entities(ctx: &Ctx<'_>, rows: &Rows) -> Vec<Option<AppliedEntity>> 
     let mut result = match ctx.fetch(&sql).await {
         Ok(result) => result,
         Err(e) => {
-            log::debug!("Entities of `{}` not tested: {e}", rows.table);
+            log::debug!("Entities not tested: {}", e.log_summary());
             return fallback;
         }
     };
@@ -350,7 +349,7 @@ pub async fn of_keys(ctx: &Ctx<'_>, table: &str, keys: &[RowKey]) -> HashMap<Row
     let (rows, entities) = match selection.run(ctx).await {
         Ok(found) => found,
         Err(e) => {
-            log::debug!("Summaries of `{table}` not read: {e}");
+            log::debug!("Summaries not read: {}", e.log_summary());
             return HashMap::new();
         }
     };

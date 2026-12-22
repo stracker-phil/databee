@@ -34,7 +34,6 @@ pub fn annotate_browse(
                 "Schema not loaded, browsing without references: {}",
                 e.log_summary()
             );
-            log::debug!("Schema of {database} not loaded: {e}");
             page.result.kinds = type_kinds(&page.result.columns);
             return;
         }
@@ -147,7 +146,7 @@ async fn load(
     match for_database(session, database, rules).await {
         Ok(lens) => Some(Arc::from(lens)),
         Err(e) => {
-            log::debug!("Schema of {database} not loaded for result kinds: {e}");
+            log::debug!("Schema not loaded for result kinds: {}", e.log_summary());
             None
         }
     }

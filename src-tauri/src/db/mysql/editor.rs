@@ -87,13 +87,19 @@ impl EditorConnection {
     /// Ends a running query, then closes the connection; later calls fail.
     pub async fn close(&self) {
         if let Err(e) = self.kill_query().await {
-            log::debug!("Could not interrupt the editor connection before closing: {e}");
+            log::debug!(
+                "Could not interrupt the editor connection before closing: {}",
+                e.log_summary()
+            );
         }
         let Some(conn) = self.conn.lock().await.take() else {
             return;
         };
         if let Err(e) = sqlx::Connection::close(conn).await {
-            log::debug!("Could not close the editor connection cleanly: {e}");
+            log::debug!(
+                "Could not close the editor connection cleanly: {}",
+                AppError::from(e).log_summary()
+            );
         }
     }
 
@@ -169,7 +175,10 @@ async fn restore(
             current
         }
         Err(e) => {
-            log::warn!("Could not restore the session variables after reconnecting: {e}");
+            log::warn!(
+                "Could not restore the session variables after reconnecting: {}",
+                e.log_summary()
+            );
             opened.clone()
         }
     }

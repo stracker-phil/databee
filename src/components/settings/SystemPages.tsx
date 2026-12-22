@@ -67,9 +67,8 @@ const diagnosticGroup = (group: StatusGroup, reload: () => void): DiagnosticGrou
 function LogLevelRow({ s, set, status }: Pick<SettingsForm, "s" | "set"> & { status: AppStatus | null }) {
   const id = useId();
   const fromCli = status?.logLevelFromCli ? ` This run uses ${status.logLevel} from --log-level.` : "";
-  const detail = s.logLevel === "trace" ? "Trace logs include the SQL text of every query." : "Higher levels write more detail.";
   return (
-    <Row label="Log level" htmlFor={id} anchor="status-log-level" description={detail + fromCli}>
+    <Row label="Log level" htmlFor={id} anchor="status-log-level" description={`Higher levels write more detail.${fromCli}`}>
       <PopUpButton<LogLevel>
         id={id}
         className="input"

@@ -192,10 +192,6 @@ impl Session {
             .flat_map(|(_, plan)| plan.statements.iter().cloned())
             .collect();
         log::info!("Applying {} statements", statements.len());
-        log::debug!("Applying on {}", self.spec.identity());
-        for write in &statements {
-            log::trace!("SQL: {}", write.sql);
-        }
         let affected = self.db.apply(&statements, timeout).await?;
         let batch = self.plans.record_applied(&plans.used());
         Ok(AppliedBatchInfo {

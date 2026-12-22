@@ -23,7 +23,7 @@ function StyleLine({ row, ctx }: { row: StyleRow; ctx: ProjectContext }) {
   const own = row.origin.kind === "project" || row.edited;
   const anchor = `style:${row.id}`;
   const label = `${scopeText(rule)} ${styleMatchText(rule)}`;
-  const toggle = (on: boolean) => void send(ctx, { op: on ? "enableStyle" : "disableStyle", id: row.id }, `Could not switch the value style ${row.id}`);
+  const toggle = (on: boolean) => void send(ctx, { op: on ? "enableStyle" : "disableStyle", id: row.id }, "Could not switch the value style");
   return (
     <div className={own ? "row styles" : "row styles o2"} data-off={row.disabled || undefined} role="row" aria-label={label} data-stage={anchor} data-stage-list="styles">
       <span className="src">{scopeText(rule)}</span>

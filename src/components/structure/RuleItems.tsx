@@ -92,7 +92,7 @@ export function ReferenceItem({ row, coverage, ctx, shows, onOpenTable }: Refere
   const anchor = `structure:reference:${referenceKey(row)}`;
   const id = row.id;
   const toggle = (on: boolean) => {
-    if (ctx && id) void send(ctx, { op: on ? "enable" : "disable", id }, `Could not switch ${label}`);
+    if (ctx && id) void send(ctx, { op: on ? "enable" : "disable", id }, "Could not switch the reference");
   };
   return (
     <div className="rule-item" data-off={row.disabled || undefined} role="group" aria-label={label} data-stage={anchor} data-stage-label={label}>
@@ -151,7 +151,7 @@ export function StyleItem({ row, pattern, ctx }: { row: StyleRow; pattern?: stri
   const label = `style ${match} ${rule.color}`;
   const anchor = `structure:style:${row.id}`;
   const toggle = (on: boolean) => {
-    if (ctx) void send(ctx, { op: on ? "enableStyle" : "disableStyle", id: row.id }, `Could not switch the value style ${row.id}`);
+    if (ctx) void send(ctx, { op: on ? "enableStyle" : "disableStyle", id: row.id }, "Could not switch the value style");
   };
   return (
     <div className="rule-item" data-off={row.disabled || undefined} role="group" aria-label={label} data-stage={anchor}>

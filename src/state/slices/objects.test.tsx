@@ -170,7 +170,7 @@ describe("object tabs", () => {
       mocked.document.mockRejectedValue({ kind: "invalid_input", message: "No order 9999", code: null });
       await store().openEntity("order", "9999");
       expect(store().tabs).toEqual([]);
-      expect(shownToasts().at(-1)?.message).toContain("Could not open order #9999: No order 9999");
+      expect(shownToasts().at(-1)?.message).toContain("Could not open the object: No order 9999");
     });
   });
 

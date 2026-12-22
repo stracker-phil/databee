@@ -102,7 +102,10 @@ impl MySqlSession {
                 database
             }
             Err(e) => {
-                log::warn!("Could not read the session state after a query: {e}");
+                log::warn!(
+                    "Could not read the session state after a query: {}",
+                    e.log_summary()
+                );
                 self.current_database()
             }
         }

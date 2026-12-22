@@ -133,7 +133,6 @@ async fn fetch(ctx: &Ctx<'_>, table: &str, lookups: &[Lookup]) -> Option<ResultS
         Ok(result) => Some(result),
         Err(e) => {
             log::warn!("Reference targets not checked: {}", e.log_summary());
-            log::debug!("Reference targets in {table} not checked: {e}");
             None
         }
     }

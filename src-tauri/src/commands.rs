@@ -3,7 +3,6 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 use burrow_core::keybindings::KeyEdit;
-use burrow_core::log_text::sanitize_log_text;
 
 use crate::error::{AppError, AppResult};
 use crate::folders;
@@ -218,7 +217,7 @@ pub async fn clear_history(state: State<'_, AppState>, account: String) -> AppRe
 
 #[tauri::command]
 pub fn log_frontend_error(message: String) {
-    log::error!(target: "frontend", "{}", sanitize_log_text(&message));
+    burrow_tauri::log::page_error(&message);
 }
 
 #[cfg(test)]

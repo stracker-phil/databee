@@ -27,8 +27,7 @@ every caller uses it:
 | `lib/questions.ts` (`askConfirm`, `askPrompt`) | `confirm`, `prompt` | Stage's `dialog` anchor on the sheet and `dialog:cancel` / `dialog:confirm` on its buttons |
 | `components/ErrorBoundary.tsx` | `ErrorBoundary` | the crash written to DataBee's log, Open log folder |
 | `components/ContextMenu.tsx` (`showContextMenu`) | `openMenu` | DataBee's menu entries, a command's key only while its scope is active |
-| `state/slices/ui.ts` (`toast`) | `toast` | an error toast is also logged |
-| `state/requests.ts` (`fail`) | `createRequestHelpers` | DataBee's `AppError` messages; a lost connection is an info toast |
+| `state/requests.ts` (`fail`) | `createErrorReporting` | returns DataBee's `AppError`; a lost connection is an info toast |
 | `lib/useApiResult.ts` | `useApiResult` | `toAppError` as `toError` |
 | `components/useStoredPaneSize.ts` | `usePaneSize` | the size stored per connection in the UI state |
 | `components/settings/SettingsWindow.tsx` | `SettingsWindow` | the registered pages, reveal per request, waits for loaded settings |
@@ -49,7 +48,7 @@ as `overlay`), `lib/format.ts` relative times (U7,
 ## Consequences
 
 - An upgrade that changes a prop of a directly imported piece touches its callers; tsc finds them.
-- A new caller of a wrapped piece uses the wrapper; importing `Modal`, `confirm`, `prompt`, `ErrorBoundary`
-  or `toast` from `@burrow/ui` outside the wrapper loses an anchor or a log line.
+- A new caller of a wrapped piece uses the wrapper; importing `Modal`, `confirm`, `prompt` or
+  `ErrorBoundary` from `@burrow/ui` outside the wrapper loses an anchor or a log line.
 - When Burrow closes a gap, the own component is swapped and its row here goes.
 - Adding a second language would bring a wrapper per piece with visible text.

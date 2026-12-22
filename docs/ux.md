@@ -427,8 +427,8 @@ and close them with ←; no DataBee menu needs one: every menu is short, and the
 **Toasts** (Burrow's `Toasts`, one stack per window, bottom right, newest on top) dismiss themselves: success
 after 2.5 s, info 4 s, error 8 s, one with an action 10 s. The same message while it shows counts up (×3) and
 starts its time again; the time runs only while the window shows, so a toast from a CLI or MCP call waits for
-the owner. An error toast reads "Something went wrong" with the message under Details, and is written to the log
-(`state/slices/ui.ts` `toast`).
+the owner. An error toast reads "Something went wrong" with the message under Details; a failed call's label
+and kind go to the log (`state/requests.ts` `fail`).
 
 **Sheets** (`Modal`, `confirm`, `prompt`) take Esc first, trap Tab and return the focus to the opener. A press
 beside a sheet does nothing, so a stray click never throws away what was typed; a button or Esc closes it. The

@@ -222,12 +222,14 @@ describe("connection health", () => {
 
       expect(err.kind).toBe("connection_lost");
       expect(toasts()).toEqual([{ kind: "info", message: "Could not list databases: connection lost", count: 1 }]);
+      expect(mocked.logError).not.toHaveBeenCalled();
     });
 
-    it("keeps the message of other errors in an error toast", () => {
-      fail({ kind: "database", message: "Table is locked", code: "1205" }, "Could not list databases");
+    it("shows the message of other errors in the toast and sends only the label and kind to the log", () => {
+      fail({ kind: "database", message: "Table 'wp_posts' is locked", code: "1205" }, "Could not list databases");
 
-      expect(toasts()).toEqual([{ kind: "error", message: "Could not list databases: Table is locked", count: 1 }]);
+      expect(toasts()).toEqual([{ kind: "error", message: "Could not list databases: Table 'wp_posts' is locked", count: 1 }]);
+      expect(mocked.logError.mock.calls).toEqual([["Could not list databases (database)"]]);
     });
   });
 

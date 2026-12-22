@@ -56,7 +56,7 @@ pub fn resolve_password(
         Ok(Some(secret)) => PasswordSource::Stored(secret),
         Ok(None) => PasswordSource::None,
         Err(e) => {
-            log::warn!("Keychain lookup failed: {e}");
+            log::warn!("Keychain lookup failed");
             PasswordSource::Unavailable(e.to_string())
         }
     }

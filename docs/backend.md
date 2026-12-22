@@ -122,7 +122,7 @@ the stores and open sessions.
 | `projects` | `ProjectsStore` | `projects.json` (rules per connection slug and database, [presets.md](presets.md#projects)) |
 | `recent_objects` | `RecentObjectsStore` | `recent_objects.json` (rows opened per project, for the readout) |
 | `snapshots` | `SnapshotStore` | `snapshots/v2/` (snapshots of rows and saved queries, see [Watches and snapshots](#watches-and-snapshots)) |
-| `launches` | `LaunchQueue` | pending launch events and one-shot passwords by request id |
+| `launches` | `LaunchQueue` | pending launch events and one-shot passwords by request id; a password nobody took is dropped after 5 minutes |
 | `secrets` | `Arc<dyn SecretStore>` | shared into blocking tasks (the Keychain may block on a dialog); `secrets::app_store()`: `Keychain` in release builds, `MemorySecrets` with the demo passwords in debug builds; tests pass a `MemorySecrets` |
 | `sessions` | `Sessions` | open database sessions (`RwLock<HashMap<id, Arc<Session>>>`) and the `broadcast` channel of their health changes (`health_events`) |
 | `connector` | `Arc<dyn db::Connector>` | opens database connections for `session::open`; `MySqlConnector` in the app, tests replace it |
@@ -624,11 +624,11 @@ Burrow's text as the message.
 ts-rs generates `AppError` and `AppErrorField` from `ErrorJson` and `FieldJson` into `src/api/types.gen.ts`;
 `src/api/types.ts` only re-exports them.
 
-Logging of failures: a failed query logs `kind` and `code` at Info and the message (which may quote SQL) at
-Debug; the SQL itself only at Trace. Every other server error at Info or Warn (document reads, the schema, the
-health check, menu commands, connecting) logs `AppError::log_summary` (kind and code) and its message only at
-Debug; the connection's `user@host:port/database` is logged at Debug only. Text from `log_frontend_error` is cut to 4 KiB and its `\n`/`\r` are
-escaped, so the page cannot forge log lines.
+Logging of failures: at every level a line carries kinds, ids and counts only. An `AppError` logs its
+`log_summary` (kind and code), never its message, which can quote SQL or a value; a connection, table, preset
+or path is not named. `log_frontend_error` is `burrow_tauri::log::page_error`: cut to 4 KiB with `\n`/`\r`
+escaped, so the page cannot forge log lines; the page sends a label and the error's kind. A render crash is the exception: its report (message and
+component stack, from Burrow's crash screen) is logged, as nothing else records where it happened.
 
 ## Windows and quitting
 

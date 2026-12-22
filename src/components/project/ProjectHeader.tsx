@@ -45,7 +45,7 @@ function nextPresets(presets: PresetRow[], name: string, on: boolean): string[] 
 function PresetSwitch({ preset, ctx }: { preset: PresetRow; ctx: ProjectContext }) {
   const toggle = async (on: boolean) => {
     const failed = await ctx.change({ op: "setPresets", presets: nextPresets(ctx.rules.presets, preset.name, on) });
-    if (failed) fail(failed, `Could not switch ${preset.name}`);
+    if (failed) fail(failed, "Could not switch the preset");
   };
   const markers = preset.markerTables.length ? `marker tables ${preset.markerTables.join(", ")}` : "no marker tables";
   return (

@@ -27,7 +27,7 @@ describe("handleLaunchEvents open", () => {
   it("toasts the reason when the address names a connection that is not open", async () => {
     await act(() => useStore.getState().handleLaunchEvents([{ type: "open", address: "databee://ghost/db/wp_posts", connection: null }]));
     expect(useStore.getState().tabs).toEqual([]);
-    expect(shownToasts()).toEqual([expect.objectContaining({ kind: "error", message: "No open connection is named ghost" })]);
+    expect(shownToasts()).toEqual([expect.objectContaining({ kind: "error", message: "Could not open the address: No open connection is named ghost" })]);
     expect(mocked.document).not.toHaveBeenCalled();
   });
 });

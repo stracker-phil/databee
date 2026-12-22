@@ -187,7 +187,7 @@ async fn write_when_changed(shared: Arc<Shared>) {
             .await
             .unwrap_or_else(|e| Err(AppError::Io(e.to_string())));
         if let Err(e) = written {
-            log::warn!("Could not save the query history: {e}");
+            log::warn!("Could not save the query history: {}", e.log_summary());
         }
     }
 }

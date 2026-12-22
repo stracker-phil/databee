@@ -47,7 +47,7 @@ export interface UiSlice {
   recentNav: RecentNav[];
   /** Shown in the status bar instead of the address while set. */
   hover: ValueHover;
-  /** Shows a Burrow toast; an error also goes to the log. */
+  /** Shows a Burrow toast; a failed call goes through `fail` instead, which also logs its kind. */
   toast: (kind: ToastKind, message: string) => void;
   openDialog: (dialog: Dialog) => void;
   /** Opens the Settings window at a page or section, else where it was. */
@@ -82,7 +82,6 @@ export const uiSlice: Slice<UiSlice> = {
     hover: NO_HOVER,
 
     toast(kind, message) {
-      if (kind === "error") void api.logError(message).catch(() => {});
       showToast(kind, message);
     },
 

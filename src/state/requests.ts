@@ -1,20 +1,20 @@
-import { createRequestHelpers, recordUsage } from "@burrow/ui";
-import { toAppError } from "../api";
+import { createErrorReporting, recordUsage } from "@burrow/ui";
+import { api, toAppError } from "../api";
 import { useStore } from "./store";
 
-const helpers = createRequestHelpers({
-  messageOf: (e) => toAppError(e).message,
-  report: (text) => useStore.getState().toast("error", text),
-});
+const reporting = createErrorReporting({ readError: toAppError, log: api.logError });
+
+export const { reportUncaught } = reporting;
 
 /**
- * Shows an error toast (which also logs it) and returns the error. A call refused because the connection is
- * lost gets a short note instead: the toolbar already says why and offers Retry.
+ * Shows an error toast and returns the error; for a lost connection only a short note, as the toolbar offers
+ * Retry. `context` goes to the log, so it names no table, value or address.
  */
 export function fail(e: unknown, context: string) {
   const err = toAppError(e);
-  recordUsage({ event: "error", kind: err.kind });
-  if (err.kind === "connection_lost") useStore.getState().toast("info", `${context}: connection lost`);
-  else helpers.fail(err, context);
+  if (err.kind === "connection_lost") {
+    recordUsage({ event: "error", kind: err.kind });
+    useStore.getState().toast("info", `${context}: connection lost`);
+  } else reporting.showError(err, context);
   return err;
 }

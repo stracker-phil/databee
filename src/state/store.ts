@@ -16,7 +16,7 @@ import { tabsSlice, type TabsSlice } from "./slices/tabs";
 import { uiSlice, type UiSlice } from "./slices/ui";
 import { viewStateSlice, type ViewStateSlice } from "./slices/viewState";
 
-export { fail } from "./requests";
+export { fail, reportUncaught } from "./requests";
 export { NO_HOVER } from "./slices/ui";
 export { flushUiState } from "./slices/viewState";
 export {

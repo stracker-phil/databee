@@ -98,7 +98,6 @@ pub fn run_from_menu(app: &AppHandle, id: &str) {
             tauri::async_runtime::spawn(async move {
                 if let Err(e) = run_in_rust(&app, id).await {
                     log::warn!("Menu command {id} failed: {}", e.log_summary());
-                    log::debug!("Menu command {id} error: {e}");
                 }
             });
         }

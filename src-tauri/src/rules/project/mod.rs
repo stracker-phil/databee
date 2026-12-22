@@ -122,8 +122,8 @@ where
     Ok(match raw {
         serde_json::Value::String(name) if is_accent(&name) => Some(name),
         serde_json::Value::Null => None,
-        other => {
-            log::warn!("Ignoring the unknown project accent {other}");
+        _ => {
+            log::warn!("Ignoring an unknown project accent");
             None
         }
     })

@@ -110,8 +110,8 @@ impl EffectiveRules {
             condition::compile(&rule.to_when),
         ) {
             (Ok(when), Ok(to_when)) => (when, to_when),
-            (Err(e), _) | (_, Err(e)) => {
-                log::warn!("Reference {} skipped: {e}", rule.id);
+            (Err(_), _) | (_, Err(_)) => {
+                log::warn!("Skipped a reference whose condition does not compile");
                 return None;
             }
         };
@@ -241,8 +241,8 @@ impl EffectiveRules {
         };
         let when = match condition::compile(&action.when) {
             Ok(conditions) => conditions,
-            Err(e) => {
-                log::warn!("Action {} skipped: {e}", action.name);
+            Err(_) => {
+                log::warn!("Skipped an action whose condition does not compile");
                 return;
             }
         };
@@ -265,8 +265,8 @@ impl EffectiveRules {
         };
         let owner_when = match condition::compile(&pattern.owner_when) {
             Ok(conditions) => conditions,
-            Err(e) => {
-                log::warn!("Pattern {} skipped: {e}", pattern.name);
+            Err(_) => {
+                log::warn!("Skipped a pattern whose condition does not compile");
                 return;
             }
         };
@@ -297,8 +297,8 @@ fn to_rule_style(rule: &StyleRule) -> Option<RuleStyle> {
             rule: rule.clone(),
             matcher,
         }),
-        Err(e) => {
-            log::warn!("Value style skipped: {e}");
+        Err(_) => {
+            log::warn!("Skipped a value style whose pattern does not compile");
             None
         }
     }

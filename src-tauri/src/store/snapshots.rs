@@ -12,7 +12,7 @@ use ts_rs::TS;
 use burrow_core::json_file::JsonFile;
 use burrow_core::json_store::JsonStore;
 
-use super::{file_name, moved_aside};
+use super::moved_aside;
 use crate::address::Address;
 use crate::document::diff::FlatDocument;
 use crate::error::{AppError, AppResult};
@@ -215,14 +215,14 @@ impl SnapshotStore {
                 if let Err(e) = fs::remove_file(path)
                     && e.kind() != std::io::ErrorKind::NotFound
                 {
-                    log::warn!("Could not remove {}: {e}", file_name(path));
+                    log::warn!("Could not remove a snapshot file: {:?}", e.kind());
                 }
             }
             Ok(())
         })
         .await;
         if let Err(e) = removed {
-            log::warn!("Could not remove snapshot files: {e}");
+            log::warn!("Could not remove snapshot files: {}", e.log_summary());
         }
     }
 }

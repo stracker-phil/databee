@@ -84,12 +84,15 @@ pub struct AppState {
 impl AppState {
     pub fn open(config_dir: &Path, secrets: Arc<dyn SecretStore>) -> Self {
         if let Err(e) = migrate_favorites(config_dir) {
-            log::warn!("Favorites were not moved to saved queries: {e}");
+            log::warn!(
+                "Favorites were not moved to saved queries: {}",
+                e.log_summary()
+            );
         }
         let presets = PresetCatalog::open(config_dir);
         let (projects, lost_projects) = ProjectsStore::open_reported(config_dir);
         if let Err(e) = projects.migrate_styles(&presets.presets()) {
-            log::warn!("Value styles were not given ids: {e}");
+            log::warn!("Value styles were not given ids: {}", e.log_summary());
         }
         let (settings, lost_settings) = SettingsStore::open_reported(config_dir);
         let (keybindings, lost_keybindings) = KeybindingsStore::open(config_dir);
@@ -242,7 +245,10 @@ impl AppState {
         ];
         for (store, removed) in removals {
             if let Err(e) = removed {
-                log::warn!("The {store} of the removed connection were not deleted: {e}");
+                log::warn!(
+                    "The {store} of the removed connection were not deleted: {}",
+                    e.log_summary()
+                );
             }
         }
         Ok(())
@@ -270,7 +276,10 @@ impl AppState {
         ];
         for (store, moved) in moves {
             if let Err(e) = moved {
-                log::warn!("The {store} were not moved to the renamed connection: {e}");
+                log::warn!(
+                    "The {store} were not moved to the renamed connection: {}",
+                    e.log_summary()
+                );
             }
         }
         Ok(())

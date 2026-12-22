@@ -132,7 +132,7 @@ impl Hub {
                 }),
                 None => serde_json::to_value(Request { request }),
             }
-            .inspect_err(|e| log::warn!("Stage couldn't encode {event}: {e}"))?;
+            .inspect_err(|e| log::warn!("Stage couldn't encode {event}: {:?}", e.classify()))?;
             self.host.emit(event, payload);
             Ok::<_, serde_json::Error>(())
         });

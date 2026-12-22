@@ -154,7 +154,7 @@ fn ordered(loaded: &[Arc<Preset>], wanted: &[String]) -> Vec<Arc<Preset>> {
                     }
                 }
             }
-            Err(e) => log::warn!("Preset {name} does not apply: {e}"),
+            Err(_) => log::warn!("A preset does not apply: its requirements are not met"),
         }
     }
     out

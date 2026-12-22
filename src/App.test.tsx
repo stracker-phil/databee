@@ -96,13 +96,14 @@ describe("App", () => {
     expect(screen.queryByText(/\[object Object\]/)).not.toBeInTheDocument();
   });
 
-  it("toasts an uncaught error as an unexpected error, except the ResizeObserver loop notice", async () => {
+  it("toasts the message of an uncaught error alone, except the ResizeObserver loop notice", async () => {
     render(<App />);
     act(() => {
       window.dispatchEvent(new ErrorEvent("error", { message: "ResizeObserver loop completed with undelivered notifications." }));
       window.dispatchEvent(new ErrorEvent("error", { message: "x is not a function" }));
     });
     expect(await screen.findByRole("alert")).toHaveTextContent("x is not a function");
+    expect(screen.queryByText(/Unexpected error/)).not.toBeInTheDocument();
     expect(screen.queryByText(/ResizeObserver loop/)).not.toBeInTheDocument();
   });
 

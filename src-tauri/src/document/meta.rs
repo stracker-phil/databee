@@ -70,7 +70,6 @@ async fn needed_rows(
         Ok(rows) => Some(rows),
         Err(e) => {
             log::warn!("Meta keys beyond the cap not read: {}", e.log_summary());
-            log::debug!("Meta keys of {} beyond the cap not read: {e}", meta.table);
             None
         }
     }

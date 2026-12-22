@@ -121,7 +121,7 @@ async fn entity_hits(
             Ok((rows, entities)) => {
                 out.extend(hits::from_rows(ctx, &rows, Some(entities), section, None).await);
             }
-            Err(e) => log::debug!("Search in `{}` skipped: {e}", entity.table),
+            Err(e) => log::debug!("Search in an entity skipped: {}", e.log_summary()),
         }
     }
     out
@@ -217,7 +217,7 @@ async fn external_ids(ctx: &Ctx<'_>, text: &str) -> Vec<PaletteHit> {
         let (rows, entities) = match result {
             Ok(found) => found,
             Err(e) => {
-                log::debug!("External ids in `{table}` skipped: {e}");
+                log::debug!("External ids skipped: {}", e.log_summary());
                 continue;
             }
         };

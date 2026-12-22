@@ -60,7 +60,7 @@ export const sessionSlice: Slice<SessionSlice> = {
           get().toast("error", event.message);
         } else if (event.type === "open") {
           if (!connected) continue;
-          await openFromOutside(get, event.address, event.connection).catch((e) => get().toast("error", toAppError(e).message));
+          await openFromOutside(get, event.address, event.connection).catch((e) => fail(e, "Could not open the address"));
         } else {
           connected = await get().connect({
             spec: event.spec,
@@ -130,7 +130,7 @@ export const sessionSlice: Slice<SessionSlice> = {
         get().openReadout({ sessionId, database, activate: false });
         void get().loadTables(sessionId, database);
       } catch (e) {
-        fail(e, `Cannot switch to ${database}`);
+        fail(e, "Could not switch the database");
       }
     },
 
@@ -163,7 +163,7 @@ export const sessionSlice: Slice<SessionSlice> = {
           };
         });
       } catch (e) {
-        fail(e, `Could not list tables of ${database}`);
+        fail(e, "Could not list the tables");
       }
     },
 

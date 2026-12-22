@@ -242,7 +242,10 @@ async fn recover_empty_columns(conn: &mut MySqlConnection, sql: &str, results: &
         let prepared = AssertSqlSafe(statement.to_string()).into_sql_str();
         match conn.prepare(prepared).await {
             Ok(stmt) => result.columns = stmt.columns().iter().map(column_meta).collect(),
-            Err(e) => log::debug!("Could not recover the columns of an empty result: {e}"),
+            Err(e) => log::debug!(
+                "Could not recover the columns of an empty result: {}",
+                AppError::from(e).log_summary()
+            ),
         }
     }
 }

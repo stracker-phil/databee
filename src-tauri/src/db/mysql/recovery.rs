@@ -23,7 +23,10 @@ impl MySqlSession {
         match error {
             AppError::Timeout { limit, .. } => {
                 if let Err(e) = self.editor.kill_connection().await {
-                    log::warn!("Could not kill the timed-out editor thread: {e}");
+                    log::warn!(
+                        "Could not kill the timed-out editor thread: {}",
+                        e.log_summary()
+                    );
                 }
                 AppError::Timeout {
                     limit,
@@ -86,7 +89,10 @@ impl MySqlSession {
                 true
             }
             Err(e) => {
-                log::warn!("Could not reconnect the editor connection: {e}");
+                log::warn!(
+                    "Could not reconnect the editor connection: {}",
+                    e.log_summary()
+                );
                 false
             }
         }

@@ -51,7 +51,10 @@ impl Killer {
         let killer = self.clone();
         tokio::spawn(async move {
             if let Err(e) = killer.kill(KillTarget::Query, thread_id).await {
-                log::warn!("Could not kill the timed-out query on thread {thread_id}: {e}");
+                log::warn!(
+                    "Could not kill the timed-out query on thread {thread_id}: {}",
+                    e.log_summary()
+                );
             }
         });
     }
