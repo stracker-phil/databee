@@ -4,7 +4,7 @@
 
 Accepted (2026-11-03), implemented. Adopted from Taskboard (its ADRs 0012 and 0043), owner's decision.
 Updated [0015](0015-frontend-registries.md): command metadata no longer lives in the page's registry.
-Shortcut editing, the Help menu and the Settings commands are in [0042](0042-settings-is-a-searchable-window-one-key-per-command.md).
+Shortcut editing, the Help menu and the Settings commands are in [0052](0052-settings-is-a-searchable-window-one-key-per-command.md).
 
 ## Context
 

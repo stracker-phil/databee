@@ -103,7 +103,7 @@ it directly; a wrapper exists only where DataBee adds its log, its store, its er
 ```
 
 - **Two windows.** `main` is declared in `tauri.conf.json`; Settings is built on first use by `window/settings.rs`
-  from `src/windows/settings/index.html` ([ADR 0042](adr/0042-settings-is-a-searchable-window-one-key-per-command.md)). Closing
+  from `src/windows/settings/index.html` ([ADR 0052](adr/0052-settings-is-a-searchable-window-one-key-per-command.md)). Closing
   either hides it; only Quit ends the app ([ADR 0037](adr/0037-closing-the-window-keeps-the-app-running.md)).
 - **Two builds.** The debug build is a separate app ("DataBee (Debug)", its own identifier, config dir, socket,
   link scheme and Stage port) that starts on demo data with passwords in memory

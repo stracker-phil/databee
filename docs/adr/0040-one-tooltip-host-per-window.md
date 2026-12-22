@@ -15,7 +15,7 @@ them wrong. The other apps of the family show tooltips through one host per wind
 
 ## Decision
 
-- **One `TooltipHost` per window** (`src/components/TooltipHost.tsx`, mounted in `App.tsx` and
+- **One `TooltipHost` per window** (Burrow's, mounted in `App.tsx` and
   `SettingsApp.tsx`) draws one styled bubble for every `data-tooltip`. Components write `data-tooltip`
   instead of `title`, so React keeps it current; a `title` that still appears is moved to `data-tooltip` when
   the pointer reaches it, so the native tooltip never shows. It shows after 450 ms, at once within 600 ms of

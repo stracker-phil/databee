@@ -103,6 +103,17 @@ The setup, mocking and fixtures are described in [frontend.md](frontend.md#tests
 - They mock the `src/api` module with `createApiMock()` (over Burrow's `mockApi`).
 - They use Testing Library queries by role or text.
 
+## Demo data
+
+Tests, the debug app and the screenshots use made-up data only ([`demo-data.md`](../.claude/rules/demo-data.md)):
+the Docker fixtures above and the builders in `src-tauri/src/test_support.rs`. The debug app starts with
+connections to the fixtures and keeps its passwords in memory
+([ADR 0028](adr/0028-debug-build-is-a-separate-app-with-demo-data.md)).
+
+Starting over with fresh demo data: quit the debug app and delete its data folder
+(`~/Library/Application Support/com.philippstracker.databee.debug/`); the next launch adds the fixture
+connections again ([ADR 0046](adr/0046-the-debug-seed-runs-once.md)).
+
 ## Driving the app
 
 The dev scripts work without stealing focus, so the app can run on a second screen while you or an agent
@@ -112,8 +123,6 @@ keep typing in the terminal. They are macOS-only (zsh, Swift, `screencapture`, a
 |---|---|
 | `bun run build:app` | builds the debug bundle `DataBee (Debug).app` (`tauri.debug.conf.json`): a second app with its own name, bundle id, `databee-debug` scheme, config folder, socket and Stage port; passwords stay in memory and its first launch adds the Docker fixtures as connections ([ADR 0028](adr/0028-debug-build-is-a-separate-app-with-demo-data.md)) |
 | `scripts/dev/launch.sh [cli args]` | quits a running debug app (`scripts/stop-app.sh`, through `databee quit`; the release app and `databee mcp` keep running) and starts the debug build next to the terminal window, without focus. It refuses a bundle older than the code (run `bun run build:app` first). The log goes to `$TMPDIR/databee-dev.log`. The terminal app is set by `DATABEE_DEV_TERMINAL` (default `Terminal`). A check ends by quitting the debug app: `scripts/stop-app.sh` with the debug CLI path (`DataBee (Debug).app/Contents/MacOS/databee`). |
-| `scripts/sign-app.sh <app> <identifier>` | signs a bundle with the hardened runtime; `launch.sh` and `install.sh` call it. It uses `$DATABEE_SIGN_IDENTITY`, else a valid "Apple Development" certificate (by hash), else the "DataBee Local Signing" certificate, else signs ad hoc ([ADR 0029](adr/0029-builds-are-signed-with-an-apple-development-certificate.md)) |
-| `scripts/create-signing-cert.sh` | the fallback for a Mac without an Apple Development certificate: adds the self-signed "DataBee Local Signing" certificate to the login keychain and lets codesign use its key without asking (a second run repeats that step). With it, each new release build still asks once before it reads a saved password |
 | `scripts/clean-build.sh` | removes the app's own build artifacts (`cargo clean --package databee`; each test rebuild leaves a copy in `target/debug/deps`) and the incremental caches (`target/*/incremental`); compiled dependencies stay, so the next build takes about a minute. `bun run release` runs it after the commit and tag. The dev profile keeps only line tables and dependencies no debug info (`src-tauri/Cargo.toml`), so `target/` stays small |
 | `scripts/dev/js.sh '<js>'` | runs JavaScript in the running debug app over the IPC socket, in the main window or, with a first line `@<label>`, in another (`$'@settings\n…'`). It is fire-and-forget: there is no return value, and top-level `const` declarations collide across calls, so wrap them in an IIFE. |
 | `scripts/dev/screenshot.sh out.png` | captures the debug app's window (never the release app), also while it is in the background or on another Space |
@@ -130,9 +139,18 @@ scripts/dev/js.sh 'databee.getState().openSettings("shortcuts")'
 scripts/dev/js.sh 'databee.getState().openTableTab("wp_test", "wp_options")'
 ```
 
-Starting over with fresh demo data: quit the debug app and delete its data folder
-(`~/Library/Application Support/com.philippstracker.databee.debug/`); the next launch adds the fixture
-connections again ([ADR 0046](adr/0046-the-debug-seed-runs-once.md)).
-
 `launch.sh` sets `DATABEE_WINDOW_FRAME` and `DATABEE_BACKGROUND=1`. Rust reads both through `dev.rs`
 (`burrow_tauri::dev` with the prefix `DATABEE`), a module compiled into debug builds only. JavaScript eval over the socket is compiled out of release builds as well.
+
+## Signing
+
+`scripts/sign-app.sh <app> <identifier>` signs a bundle with the hardened runtime
+([ADR 0030](adr/0030-hardened-runtime-strict-csp-no-navigation.md)); `launch.sh` and `install.sh` call it. It uses
+`$DATABEE_SIGN_IDENTITY`, else a valid "Apple Development" certificate (by hash), else the "DataBee Local
+Signing" certificate, else signs ad hoc
+([ADR 0029](adr/0029-builds-are-signed-with-an-apple-development-certificate.md)).
+
+`scripts/create-signing-cert.sh` is the fallback for a Mac without an Apple Development certificate: it adds the
+self-signed "DataBee Local Signing" certificate to the login keychain and lets codesign use its key without
+asking (a second run repeats that step). With it, each new release build still asks once before it reads a saved
+password.

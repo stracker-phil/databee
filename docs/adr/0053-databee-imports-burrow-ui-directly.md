@@ -31,7 +31,7 @@ every caller uses it:
 | `lib/useApiResult.ts` | `useApiResult` | `toAppError` as `toError` |
 | `components/useStoredPaneSize.ts` | `usePaneSize` | the size stored per connection in the UI state |
 | `components/settings/SettingsWindow.tsx` | `SettingsWindow` | the registered pages, reveal per request, waits for loaded settings |
-| `components/settings/ShortcutsPage.tsx` | `ShortcutsPage` | the catalog's commands, the store's keybindings, Rust's refusal ([0052](0052-the-shortcuts-page-filters-removes-and-refuses.md)) |
+| `components/settings/ShortcutsPage.tsx` | `ShortcutsPage` | the catalog's commands, the store's keybindings, Rust's refusal ([0052](0052-settings-is-a-searchable-window-one-key-per-command.md)) |
 | `components/settings/SystemPages.tsx` | `DiagnosticsGroups`, `AboutPage`, `DataFolderRow`, `LogFolderRow` | Rust's status, the group anchors, the connections group's empty text and Refresh |
 | `lib/theme.ts` | `applyAppearance`, `applyTextSize`, `resolveScheme` | the free UI and data sizes, the open database's accent |
 

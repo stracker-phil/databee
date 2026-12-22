@@ -1,5 +1,5 @@
 //! The Settings window on Burrow's `SettingsWindow`: built on first use and hidden on close, so it reopens on
-//! the page it showed (docs/adr/0042).
+//! the page it showed (docs/adr/0052).
 
 use std::sync::LazyLock;
 

@@ -49,7 +49,7 @@ when behavior, commands, files or extension points change. Document by file and 
 - Frontend state: zustand store in `src/state/store.ts`; components in `src/components/`.
 - Errors cross the boundary as `{ kind, message, code }` (`error.rs`); passwords use the redacting `Secret` type.
 - Commands live in a Rust catalog (`bus/catalog.rs`, ADR 0036); menus, keys, palette, CLI and MCP run them by id,
-  links only the ones that navigate (a saved query from outside runs unasked only when read-only, ADR 0049;
+  links only the ones that navigate (a saved query from outside opens but never runs, ADR 0049;
   `.claude/rules/robustness.md` → Outside).
 - The CLI is the same binary and asks the running app over a Unix socket (ADR 0005).
 - No color literal outside `src/styles/schemes/` (ADR 0024); durations are `src/styles/motion.css` tokens

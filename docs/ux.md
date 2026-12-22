@@ -523,7 +523,7 @@ same page.
 
 ### Shortcuts
 
-Burrow's `ShortcutsPage` ([ADR 0052](adr/0052-the-shortcuts-page-filters-removes-and-refuses.md)). One key per
+Burrow's `ShortcutsPage` ([ADR 0052](adr/0052-settings-is-a-searchable-window-one-key-per-command.md)). One key per
 command. A filter on top narrows the rows by title and group without reordering them. Rows are grouped by where
 the key works: Everywhere, With a database open, In a table tab, In the SQL editor, In an object tab (module
 scopes follow under their own label). Recording a key another command in an overlapping scope holds asks first

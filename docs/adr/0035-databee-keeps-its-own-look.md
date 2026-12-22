@@ -17,7 +17,7 @@ and JetBrains Mono, offers editor color schemes with accents
 
 Keep the bundled fonts, the color schemes and the accents. Adopt only the native parts that don't change the
 look: macOS overlay scrollbars ([ADR 0032](0032-native-overlay-scrollbars.md)) and Settings as a window of
-its own ([ADR 0042](0042-settings-is-a-searchable-window-one-key-per-command.md)).
+its own ([ADR 0052](0052-settings-is-a-searchable-window-one-key-per-command.md)).
 
 Rejected:
 - The system font for chrome and data: DataBee is a data tool; mono for every value is a principle

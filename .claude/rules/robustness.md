@@ -28,8 +28,8 @@ those rules of the template are left out until it has one.
   when a row count or an old value doesn't match. DataBee's own data is JSON files.
 
 ## Outside
-- Links navigate and prefill; they never write, delete or quit. A saved query from a link runs unasked only
-  when it is read-only (ADR 0049); anything else asks first.
+- Links navigate and prefill; they never write, delete or quit. A saved query from a link opens in its tab
+  and never runs on its own (ADR 0049).
 - A command takes the narrowest argument that does its job: a path the native panel returned, never one
   the page names; one URL check per app. Every registered command has a caller.
 - Content of a folder the owner did not write is untrusted: regular files with a size cap, real paths, and

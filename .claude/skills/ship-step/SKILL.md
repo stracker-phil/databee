@@ -3,7 +3,8 @@ name: ship-step
 description: Finish a development step in DataBee - clean up and review the code, run tests and lint through the ci agent, build and launch the app, then commit. Use at the end of every feature or change.
 ---
 
-1. Run the `burrow:clean-up-code` skill on the uncommitted changes.
+1. Run the `burrow:clean-up-code` skill on the uncommitted changes; before a release, on the diff since the last
+   one (scope: the last tag, `git describe --tags --abbrev=0`; it includes the uncommitted changes).
 2. Spawn one `review-code-cleanliness` agent per changed source file (`review CHANGES in <file>`), in
    parallel. Apply the findings that hold; weigh the `Consider` questions and mention open ones in the report.
    Read the diff once against `.claude/rules/robustness.md`: a new command (async when it does I/O?), a new

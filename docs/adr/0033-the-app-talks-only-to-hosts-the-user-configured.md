@@ -3,6 +3,7 @@
 ## Status
 
 Accepted (2026-11-03). Adopted from Taskboard (its ADR 0013, inherited from Daybook).
+2026-12-22: records what a host other than this Mac gets (app-blueprint: network-policy).
 
 ## Context
 
@@ -14,6 +15,8 @@ not written down anywhere.
 
 - The only outgoing connections are the database connections the user configured (`sqlx` MySQL, host and
   port from the connection, `db/mysql/`). There is no HTTP client in the crate.
+- A host other than this Mac is connected like a local one, without required TLS and without a warning: DataBee
+  is made for local databases with dummy data, and Docker or a VM may sit behind any address.
 - The only listening socket on the network stack is the Stage API, bound to `127.0.0.1` only
   (`stage/mod.rs` `bind`). The single-instance socket is a Unix socket in the config dir; the MCP server
   speaks over stdio.
@@ -25,6 +28,8 @@ not written down anywhere.
 - A new host or listener needs an ADR and a row in `docs/adapting.md` → Network.
 
 Rejected:
+- Requiring TLS or warning for a host that is not loopback: local servers rarely have a certificate, and a
+  notice on every VM address would be clicked away.
 - An allow-list in code like Taskboard's `net.rs` `HOSTS`: DataBee's hosts are whatever the user types into
   a connection; there is no fixed list to check against.
 - An update check or crash reporting: DataBee is one developer's tool built from source; both would be the

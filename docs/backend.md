@@ -95,7 +95,7 @@ and Settings both reload them.
 The main window is declared in `tauri.conf.json`: label `main`, overlay title bar, transparent background
 with the `sidebar` vibrancy effect. The Settings window (label `settings`) is built in Rust on first use
 (`window/settings.rs` over `burrow_tauri::settings_window::SettingsWindow`: `src/windows/settings/index.html?page=…`, created hidden,
-overlay title bar, [ADR 0042](adr/0042-settings-is-a-searchable-window-one-key-per-command.md)); `settings::open` shows it at a
+overlay title bar, [ADR 0052](adr/0052-settings-is-a-searchable-window-one-key-per-command.md)); `settings::open` shows it at a
 page (emitting `open_settings` to an open window) and `settings::hide` hides it and brings `main` forward.
 Both tell the main page `settings_shown` (`true` or `false`), for the Stage hook. `capabilities/default.json`
 and `capabilities/stage.json` grant both windows their permissions.

@@ -36,5 +36,6 @@ The rules in [`.claude/rules/`](../.claude/rules/) are binding for changes:
 - [`stable-controls.md`](../.claude/rules/stable-controls.md)
 - [`robustness.md`](../.claude/rules/robustness.md)
 - [`plan.md`](../.claude/rules/plan.md)
+- [`agents.md`](../.claude/rules/agents.md)
 - [`rust-test-conventions.md`](../.claude/rules/rust-test-conventions.md)
 - [`ts-test-conventions.md`](../.claude/rules/ts-test-conventions.md)

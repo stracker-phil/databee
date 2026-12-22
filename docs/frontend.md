@@ -286,7 +286,7 @@ bindings are listed in [ux.md](ux.md#keys).
   `Digit1` → `1`, `Minus` → `-`), so ⌥⌘K records as `Mod+Alt+K`; ⇧ with ⌘ or ⌃ on a digit keeps the digit
   (`Mod+Shift+1`).
 - **Overrides** come from `keybindings.json` (`null` unbinds). Settings → Shortcuts is Burrow's `ShortcutsPage`
-  ([ADR 0052](adr/0052-the-shortcuts-page-filters-removes-and-refuses.md)): a filter on top, a recorder per
+  ([ADR 0052](adr/0052-settings-is-a-searchable-window-one-key-per-command.md)): a filter on top, a recorder per
   command with Reset and Remove in fixed slots, a key another command holds in an overlapping scope
   (`bindingHolders`) moves only after Reassign, in one edit (`api.editKeybinding`, applied in Rust), and a key a native menu item holds is refused with
   the reason on the row (`api.checkShortcut`, Rust's `menu::shortcut_refusal`). While a key is recorded the menu's
@@ -417,7 +417,7 @@ the header's point, placed again when the counts arrive; closing it keeps the la
 
 ### Settings pages
 
-Settings is a window of its own ([ADR 0042](adr/0042-settings-is-a-searchable-window-one-key-per-command.md)):
+Settings is a window of its own ([ADR 0052](adr/0052-settings-is-a-searchable-window-one-key-per-command.md)):
 `src/windows/settings/` (`index.html`, `main.tsx`, `SettingsApp.tsx`, the second Vite input) renders
 `components/settings/SettingsWindow.tsx`, a thin wrapper over Burrow's `SettingsWindow` (the page list with its
 search, the title strip, the page). `src/registry/settingsPages.ts` holds the pages in Burrow's `SettingsPage`

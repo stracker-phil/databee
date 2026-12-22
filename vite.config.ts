@@ -22,9 +22,14 @@ export default defineConfig(() => ({
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
     globals: false,
+    // React's production build has no `act`; a shell exporting NODE_ENV=production would load it.
+    env: { NODE_ENV: "test" },
     // Agent worktrees under .claude/ hold their own copies of the tests.
     exclude: [...configDefaults.exclude, ".claude/**"],
     // @burrow/ui ships TypeScript source: Vitest transforms it instead of loading it as Node code.
     server: { deps: { inline: ["@burrow/ui"] } },
+    // The heavy view and drag tests render whole views; under a full parallel run they need more time and fewer peers.
+    testTimeout: 10_000,
+    maxWorkers: "50%",
   },
 }));
