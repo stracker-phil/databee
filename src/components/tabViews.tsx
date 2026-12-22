@@ -1,11 +1,10 @@
 /** How each tab kind looks: its icon, tooltip, Stage id and panel. What it does in the store is in `state/tabKinds.ts`. */
-import { Splitter } from "@burrow/ui";
+import { Splitter, formatCount, useWindowSize, plural } from "@burrow/ui";
 import type { ReactNode } from "react";
 import { FileCode2, FileText, Home, Loader2, SlidersHorizontal } from "lucide-react";
 import { useStore, type QueryTab as QueryTabState, type Tab, type TableTab as TableTabState } from "../state/store";
 import type { TabOfKind } from "../state/slices/tabs";
 import { formatAddress } from "../lib/address";
-import { formatCount } from "../lib/format";
 import { columnLabel, objectColumnAt } from "../lib/columns";
 import { documentText } from "../lib/document";
 import { ObjectPanel } from "./object/ObjectPanel";
@@ -16,7 +15,6 @@ import { Readout } from "./readout/Readout";
 import { TableTab } from "./TableTab";
 import { ValueColumnView } from "./value/ValueColumnView";
 import { useStoredPaneSize } from "./useStoredPaneSize";
-import { useWindowSize } from "./useWindowSize";
 
 interface TabView<T extends Tab = Tab> {
   icon: (tab: T) => ReactNode;
@@ -79,7 +77,7 @@ function QuerySummary({ tab }: { tab: QueryTabState }) {
         <span data-truncated={r.truncated || undefined}>
           {r.truncated
             ? `Showing ${formatCount(r.rows.length)} of ${formatCount(r.totalRows)} rows (row limit ${formatCount(rowLimit)})`
-            : `${formatCount(r.rows.length)} ${r.rows.length === 1 ? "row" : "rows"}`}
+            : plural(r.rows.length, "row", "rows")}
         </span>
       )}
       <span>{formatCount(tab.response.elapsedMs)} ms</span>

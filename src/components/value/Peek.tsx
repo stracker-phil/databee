@@ -1,4 +1,5 @@
 /** Holding ⌥ peeks the hovered, else the focused, reference (docs/ux.md, Peek); ↩ opens it. */
+import { Skeleton } from "@burrow/ui";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { api, type Address, type Peek, type PeekMatch, type Summary } from "../../api";
 import { formatAddress, parseAddress } from "../../lib/address";
@@ -10,7 +11,6 @@ import { openTarget, type ColumnPlace } from "./open";
 import { SummaryLine } from "./SummaryLine";
 import { Value } from "./Value";
 import { openQuestion } from "../../lib/questions";
-import { Loading } from "../Loading";
 
 export interface PeekTarget {
   address: string;
@@ -255,7 +255,7 @@ export function PeekCard({ target, onClose }: { target: PeekTarget; onClose?: ()
         <PeekTitle address={address} />
         <span className="o3">⌥ peek · ↩ open</span>
       </div>
-      {loaded.state === "loading" && <Loading compact lines={2} />}
+      {loaded.state === "loading" && <Skeleton compact lines={2} />}
       {loaded.state === "failed" && <div className="peek-row o3">{loaded.error.message}</div>}
       {loaded.state === "loaded" && <PeekBody data={loaded.data} target={target} onOpen={open} />}
       <div className="peek-foot">{footer}</div>

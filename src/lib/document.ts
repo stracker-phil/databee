@@ -1,6 +1,6 @@
+import { formatCount, plural } from "@burrow/ui";
 import type { Address, Document, Group, GroupRow, Provenance, Value } from "../api";
 import { formatAddress } from "./address";
-import { formatCount, plural } from "./format";
 import { bySourceText } from "./provenance";
 
 export type ObjectView = "document" | "rows";

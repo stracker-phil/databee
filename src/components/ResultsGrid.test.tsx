@@ -62,6 +62,12 @@ describe("ResultsGrid editing", () => {
     expect(remove).toHaveBeenCalled();
   });
 
+  it("says so when the result has no columns", () => {
+    render(<ResultsGrid columns={[]} rows={[]} source={source} />);
+    expect(screen.getByText("No columns")).toBeInTheDocument();
+    expect(screen.queryByRole("grid")).not.toBeInTheDocument();
+  });
+
   it("is read-only without an edit handler", async () => {
     const rs = resultSet();
     render(<ResultsGrid columns={rs.columns} rows={rs.rows} source={source} />);

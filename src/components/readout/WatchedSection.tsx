@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { InlineText } from "@burrow/ui";
+import { InlineText, plural } from "@burrow/ui";
 import { Pencil, X } from "lucide-react";
 import type { Part, WatchedLine } from "../../api";
 import { watchValue } from "../../commands/values";
-import { plural } from "../../lib/format";
 import { useGoneRows } from "../../lib/useGoneRows";
 import { sourceText } from "../../lib/provenance";
 import { useStore, type ReadoutTab } from "../../state/store";

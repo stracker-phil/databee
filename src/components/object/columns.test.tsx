@@ -585,7 +585,14 @@ describe("column stack", () => {
     it("lists Open in new tab and Close pane after the actions on a drilled pane", async () => {
       await drilled();
       fireEvent.contextMenu(headerOf(userColumn()));
-      expect(labels()).toEqual([expect.stringMatching(/^Run mark-completed/), "Open in new tab", "Close pane"]);
+      expect(labels()).toEqual([expect.stringMatching(/^Run mark-completed/), expect.stringMatching(/^Open in new tab/), expect.stringMatching(/^Close pane/)]);
+    });
+
+    it("shows the key of each pane command", async () => {
+      await drilled();
+      fireEvent.contextMenu(headerOf(userColumn()));
+      expect(screen.getByRole("menuitem", { name: "Open in new tab" })).toHaveAttribute("aria-keyshortcuts", "Alt+Meta+Enter");
+      expect(screen.getByRole("menuitem", { name: "Close pane" })).toHaveAttribute("aria-keyshortcuts", "Shift+Meta+W");
     });
 
     it("opens the pane's row in a new tab from Open in new tab", async () => {

@@ -15,7 +15,5 @@
 :root { --toasts-inset: 1.231rem; }
 :root:has(.statusbar) { --toasts-lift: 1.538rem; }
 
-.spin { animation: spin var(--motion-spin) linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: scale(0.97); } }

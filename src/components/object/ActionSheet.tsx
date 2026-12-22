@@ -1,9 +1,8 @@
 import { useId, useState } from "react";
 import { api, type ActionParam, type ActionPreview, type Address, type ObjectAction, type PreviewRow } from "../../api";
-import { bindingOf, chordLabel } from "@burrow/ui";
+import { bindingOf, chordLabel, plural } from "@burrow/ui";
 import { formatAddress } from "../../lib/address";
 import { objectTitle } from "../../lib/document";
-import { plural } from "../../lib/format";
 import { useApiResult } from "../../lib/useApiResult";
 import { selectSessionBySlug, useStore } from "../../state/store";
 import { Modal } from "../Modal";

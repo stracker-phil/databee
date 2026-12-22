@@ -1,7 +1,6 @@
 import type { Cell, Provenance } from "../../api";
-import { useBindingLabel } from "@burrow/ui";
+import { useBindingLabel, formatCount } from "@burrow/ui";
 import { clockTime, sinceText, type ChangeLine, type ChangeMarks } from "../../lib/diff";
-import { formatCount } from "../../lib/format";
 import { oldText } from "./groups";
 import { WideTable } from "./WideTable";
 

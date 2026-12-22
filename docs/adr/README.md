@@ -67,7 +67,7 @@ Daybook, TimeTracker, Launcher) names the app and its record. The numbers in thi
 | [0053](0053-databee-imports-burrow-ui-directly.md) | DataBee imports `@burrow/ui` directly | Accepted (2026-12-09) |
 | [0054](0054-appearance-keeps-a-scheme-pop-up-and-no-system-accent.md) | Appearance keeps a scheme pop-up and no System accent | Accepted (2026-12-09) |
 | [0055](0055-there-is-no-privacy-and-data-page.md) | There is no Privacy & Data page | Accepted (2026-12-09) |
-| [0056](0056-the-page-formats-database-times-itself.md) | The page formats database times itself | Accepted (2026-12-09) |
+| [0056](0056-the-page-formats-database-times-itself.md) | The page formats database times itself | Accepted (2026-12-22) |
 | [0057](0057-the-sidebar-is-tinted-yellow.md) | The sidebar is tinted yellow | Accepted (2026-12-15) |
 | [0058](0058-a-usage-log-from-burrow.md) | A usage log from Burrow | Accepted (2026-12-15) |
 | [0059](0059-app-data-is-json-files.md) | App data is JSON files | Accepted (2026-12-22) |

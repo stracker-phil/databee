@@ -1,8 +1,9 @@
 /** "Changes since snapshot…": the snapshots of a row or saved query, newest first; one opens its change marks. */
+import { formatCount } from "@burrow/ui";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { api, type SnapshotInfo } from "../api";
-import { formatCount, relativeTime } from "../lib/format";
+import { relativeTime } from "../lib/format";
 import { useGoneRows } from "../lib/useGoneRows";
 import { fail, useStore } from "../state/store";
 import { Modal } from "./Modal";

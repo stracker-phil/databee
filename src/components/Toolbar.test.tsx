@@ -8,6 +8,7 @@ vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await impo
 import { api } from "../api";
 import { installCommands } from "../commands";
 import { address } from "../lib/address";
+import { findAnchor } from "../stage/anchors";
 import { useStore } from "../state/store";
 import { connectedStore, tableTab } from "../test/fixtures";
 import { CommandPalette } from "./CommandPalette";
@@ -79,14 +80,14 @@ describe("Toolbar", () => {
       useStore.setState({ accents: { "shop/db": "purple" } });
       render(<Toolbar />);
       expect(connection()).toHaveAttribute("data-tooltip", expect.stringContaining("accent purple"));
-      expect(connection().querySelector("[data-accent]")).toHaveAttribute("data-accent", "purple");
+      expect(connection().querySelector(".accent-dot")).toHaveAttribute("style", expect.stringContaining("--accent-hue-purple"));
     });
 
     it("shows no dot and no accent in the title without one", () => {
       useStore.setState({ accents: { "shop/other": "purple" } });
       render(<Toolbar />);
       expect(connection()).not.toHaveAttribute("data-tooltip", expect.stringContaining("accent"));
-      expect(connection().querySelector("[data-accent]")).not.toBeInTheDocument();
+      expect(connection().querySelector(".accent-dot")).not.toBeInTheDocument();
     });
   });
 
@@ -104,6 +105,15 @@ describe("Toolbar", () => {
       render(<Toolbar />);
       expect(screen.getByRole("button", { name: "Back" })).toBeDisabled();
       expect(screen.getByRole("button", { name: "Forward" })).toBeDisabled();
+    });
+
+    it("keep their Stage anchors", () => {
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, width: 28, height: 24, top: 0, left: 0, right: 28, bottom: 24, toJSON: () => ({}) });
+      connectedStore({ tabs: [tableTab()] });
+      render(<Toolbar />);
+      expect(findAnchor("toolbar:back")).toBe(screen.getByRole("button", { name: "Back" }));
+      expect(findAnchor("toolbar:forward")).toBe(screen.getByRole("button", { name: "Forward" }));
+      vi.restoreAllMocks();
     });
 
     it("go back to the table and forward to the row of an object tab", async () => {

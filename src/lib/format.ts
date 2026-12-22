@@ -1,23 +1,5 @@
+import { formatBytes, formatCount, timeFromNow } from "@burrow/ui";
 import type { Cell } from "../api";
-
-export function formatBytes(bytes: number | null): string {
-  if (bytes == null) return "";
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-  return `${unit === 0 ? value : value.toFixed(1)} ${units[unit]}`;
-}
-
-/** `12,345`: one grouping style everywhere, whatever the system locale. */
-export function formatCount(n: number): string {
-  return n.toLocaleString("en-US");
-}
-
-export const plural = (n: number, one: string, many: string) => `${formatCount(n)} ${n === 1 ? one : many}`;
 
 /** `950`, `1.2k`, `12k`, `3.4M` for tight spots (table sizes, chart labels). */
 export function compactCount(n: number): string {
@@ -71,26 +53,12 @@ export function rowsToJson(columns: string[], rows: Cell[][]): string {
   return JSON.stringify(objects, null, 2);
 }
 
-const MINUTE = 60;
-const HOUR = 3600;
-const DAY = 86400;
-
-/** "2 h ago" or "in 3 d" for an ISO date or a unix timestamp in seconds. */
 /** Unix seconds as `2026-10-20 14:03:09 UTC`. */
 export function isoUtc(seconds: number): string {
   return `${new Date(seconds * 1000).toISOString().slice(0, 19).replace("T", " ")} UTC`;
 }
 
+/** "2 h ago" or "in 3 d" for an ISO date or a unix timestamp in seconds. */
 export function relativeTime(when: string | number, now = Date.now()): string {
-  const ms = typeof when === "number" ? when * 1000 : new Date(when).getTime();
-  const diff = Math.round((ms - now) / 1000);
-  const abs = Math.abs(diff);
-  if (abs < 45) return "just now";
-  let text: string;
-  if (abs < HOUR) text = `${Math.round(abs / MINUTE)} min`;
-  else if (abs < DAY) text = `${Math.round(abs / HOUR)} h`;
-  else if (abs < DAY * 45) text = `${Math.round(abs / DAY)} d`;
-  else if (abs < DAY * 365) text = `${Math.round(abs / (DAY * 30))} mo`;
-  else text = `${(abs / (DAY * 365)).toFixed(1).replace(/\.0$/, "")} y`;
-  return diff > 0 ? `in ${text}` : `${text} ago`;
+  return timeFromNow(typeof when === "number" ? new Date(when * 1000) : when, { now: new Date(now) });
 }

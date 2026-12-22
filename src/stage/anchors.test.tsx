@@ -71,6 +71,19 @@ describe("anchors", () => {
       expect(findAnchor("dialog:confirm")).toBe(screen.getByRole("button", { name: "Remove" }));
     });
 
+    it("gives the buttons the list their host names in data-stage-list", () => {
+      render(
+        <div data-stage-buttons="swatch:red swatch:blue" data-stage-list="swatch">
+          <button data-rect="0,0,10,10" aria-label="Red" />
+          <button data-rect="10,0,10,10" aria-label="Blue" />
+        </div>,
+      );
+      expect(collectAnchors()).toMatchObject([
+        { id: "swatch:red", label: "Red", role: "item", list: "swatch" },
+        { id: "swatch:blue", label: "Blue", role: "item", list: "swatch" },
+      ]);
+    });
+
     it("reports no button anchors once the question is answered", async () => {
       await openQuestion();
       await userEvent.click(screen.getByRole("button", { name: "Cancel" }));

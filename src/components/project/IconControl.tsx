@@ -1,11 +1,10 @@
 /** A table's icon rule with its origin, and the picker that stores a project icon (`setIcon`, `removeIcon`). */
-import { useState, type KeyboardEvent } from "react";
-import { Search } from "lucide-react";
+import { SearchField } from "@burrow/ui";
+import { useEffect, useRef, useState } from "react";
 import type { IconRow, ProjectChange, TableIcon as IconName } from "../../api";
 import { ruleOriginText } from "../../lib/ruleForms";
 import { fail } from "../../state/store";
 import { Modal } from "../Modal";
-import { InsetField } from "../Field";
 import { DEFAULT_ICON, ICON_NAMES, IconGlyph } from "../TableIcon";
 import type { ProjectContext } from "./context";
 
@@ -31,9 +30,8 @@ function IconPicker({ table, ruleName, icon, ctx, onClose }: Props & { ruleName:
   const shown = icon?.icon ?? DEFAULT_ICON;
   const needle = query.trim().toLowerCase();
   const matches = ICON_NAMES.filter((name) => name.includes(needle));
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === "Enter" && !e.nativeEvent.isComposing && matches.length > 0) set(matches[0]);
-  };
+  const filter = useRef<HTMLInputElement>(null);
+  useEffect(() => filter.current?.focus(), []);
   return (
     <Modal onClose={onClose} variant="panel" className="palette rule-sheet icon-sheet" label={`Icon for ${table}`}>
       <div className="sheet-head">
@@ -41,9 +39,7 @@ function IconPicker({ table, ruleName, icon, ctx, onClose }: Props & { ruleName:
         <span className="o3">{table}</span>
       </div>
       <div className="icon-filter">
-        <InsetField icon={<Search size="0.846rem" />}>
-          <input autoFocus placeholder="Filter icons" aria-label="Filter icons" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKeyDown} />
-        </InsetField>
+        <SearchField label="Filter icons" value={query} onChange={setQuery} onEnter={() => matches.length > 0 && set(matches[0])} inputRef={filter} />
       </div>
       <div className="icon-grid" role="group" aria-label="Icons">
         {matches.map((name) => (

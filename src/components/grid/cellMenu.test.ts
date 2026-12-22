@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Cell } from "../../api";
 import { installCommands } from "../../commands";
 import { rowsToJson, rowsToTsv } from "../../lib/format";
-import { num, text, value } from "../../test/fixtures";
+import { useStore } from "../../state/store";
+import { columnMeta, connectedStore, num, tableTab, text, value } from "../../test/fixtures";
 import type { MenuEntry } from "../ContextMenu";
 import { cellMenu, type CellMenuContext } from "./cellMenu";
 
@@ -52,6 +53,14 @@ describe("cellMenu", () => {
   it("copies the value through copyValue", () => {
     entry(menu(), "Copy value").action?.();
     expect(copyValue).toHaveBeenCalled();
+  });
+
+  it("runs the copy command on the selected cell without copyValue", async () => {
+    const cell = text("Hello world");
+    connectedStore({ tabs: [tableTab({ id: "posts" })] });
+    useStore.setState({ selectedCell: { tabId: "posts", row: 0, col: 0, column: columnMeta("post_title", "TEXT"), cell, value: value(), source: { sessionId: "s1", resultId: 1 } } });
+    entry(menu({ copyValue: undefined }), "Copy value").action?.();
+    await vi.waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith("Hello world"));
   });
 
   describe("editing", () => {

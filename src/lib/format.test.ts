@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellDisplay, cellText, charWidth, formatBytes, isoUtc, relativeTime, rowsToJson, rowsToTsv } from "./format";
+import { cellDisplay, cellText, charWidth, isoUtc, relativeTime, rowsToJson, rowsToTsv } from "./format";
 import type { Cell } from "../api";
 
 describe("charWidth", () => {
@@ -16,15 +16,6 @@ describe("charWidth", () => {
     expect(charWidth("ID", ["123"])).toBe("5ch");
     expect(charWidth("ID", ["123"], 40, 2.5)).toBe("7.5ch");
     expect(charWidth("a_long_name", ["1"], 40, 2.5)).toBe("13ch");
-  });
-});
-
-describe("formatBytes", () => {
-  it("uses binary units", () => {
-    expect(formatBytes(512)).toBe("512 B");
-    expect(formatBytes(1536)).toBe("1.5 KB");
-    expect(formatBytes(5 * 1024 * 1024)).toBe("5.0 MB");
-    expect(formatBytes(null)).toBe("");
   });
 });
 
@@ -80,6 +71,10 @@ describe("relativeTime", () => {
     expect(relativeTime("2026-10-15T11:59:30Z", now)).toBe("just now");
     expect(relativeTime("2026-10-15T11:00:00Z", now)).toBe("1 h ago");
     expect(relativeTime("2026-10-13T12:00:00Z", now)).toBe("2 d ago");
+  });
+
+  it("rounds 59 min 40 s ago up to the next unit", () => {
+    expect(relativeTime("2026-10-15T11:00:20Z", Date.parse("2026-10-15T12:00:00Z"))).toBe("1 h ago");
   });
 
   describe("for a time in the future", () => {

@@ -10,7 +10,8 @@ export interface CellMenuContext {
   names: string[];
   value: StoredValue | undefined;
   copy: (text: string, what: string) => void;
-  copyValue: () => void;
+  /** Copies the value; without it the command copies the focused one. */
+  copyValue?: () => void;
   /** Present when the grid edits cells. */
   edit?: { start: () => void; setNull: () => void };
   rowActions?: MenuEntry[];
@@ -25,21 +26,25 @@ export interface CellMenuContext {
 export function cellMenu({ row, col, rows, names, value, copy, copyValue, edit, rowActions, commands = "value" }: CellMenuContext): MenuEntry[] {
   const bytes = rows[row][col].t === "bytes";
   const id = (name: string) => `${commands}.${name}`;
-  const rules: MenuEntry[] = bytes ? [] : [commandItem(id("addReference"), "Add reference…"), commandItem(id("setKind"), "Kind…"), commandItem(id("setStyle"), "Style…")];
+  const rules: MenuEntry[] = bytes
+    ? []
+    : [commandItem(id("addReference"), { label: "Add reference…" }), commandItem(id("setKind"), { label: "Kind…" }), commandItem(id("setStyle"), { label: "Style…" })];
+  const all = `Copy all ${rows.length} rows as`;
   return [
-    { label: "Copy value", action: copyValue, command: id("copyRaw") },
-    ...(edit
-      ? ([
-          { label: "Edit value", disabled: bytes, action: edit.start, command: id("edit") },
-          { label: "Set to NULL", action: edit.setNull, command: commands === "value" ? "value.setNull" : undefined },
-        ] as MenuEntry[])
-      : []),
-    ...(value?.source ? (["separator", commandItem(id("watch"), "Watch on readout"), ...rules, "separator"] as MenuEntry[]) : []),
-    { label: "Copy row as TSV", action: () => copy(rowsToTsv(names, [rows[row]]), "row") },
-    { label: "Copy row as JSON", action: () => copy(rowsToJson(names, [rows[row]]), "row as JSON") },
+    commandItem(id("copyRaw"), { action: copyValue }),
+    ...(edit ? [commandItem(id("edit"), { action: edit.start, disabled: bytes }), setNullItem(edit.setNull, commands)] : []),
+    ...(value?.source ? (["separator", commandItem(id("watch"), { label: "Watch on readout" }), ...rules, "separator"] as MenuEntry[]) : []),
+    commandItem("row.copyTsv", { action: () => copy(rowsToTsv(names, [rows[row]]), "row") }),
+    commandItem("row.copyJson", { action: () => copy(rowsToJson(names, [rows[row]]), "row as JSON") }),
     "separator",
-    { label: `Copy all ${rows.length} rows as TSV`, action: () => copy(rowsToTsv(names, rows), `${rows.length} rows`) },
-    { label: `Copy all ${rows.length} rows as JSON`, action: () => copy(rowsToJson(names, rows), `${rows.length} rows as JSON`) },
+    commandItem("grid.copyAllTsv", { label: `${all} TSV`, action: () => copy(rowsToTsv(names, rows), `${rows.length} rows`) }),
+    commandItem("grid.copyAllJson", { label: `${all} JSON`, action: () => copy(rowsToJson(names, rows), `${rows.length} rows as JSON`) }),
     ...(rowActions ? (["separator", ...rowActions] as MenuEntry[]) : []),
   ];
+}
+
+/** The Document view has no command for it. */
+function setNullItem(setNull: () => void, commands: "value" | "object"): MenuEntry {
+  const label = "Set to NULL";
+  return commands === "value" ? commandItem("value.setNull", { label, action: setNull }) : { label, action: setNull };
 }

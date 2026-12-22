@@ -1,4 +1,5 @@
 import { shownToasts } from "@burrow/ui";
+import { choosePopUp, popUpValue } from "@burrow/ui/testing";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +11,7 @@ import { ACCENTS, api, type Coverage, type IconRow, type KindRow, type ProjectRu
 import { installCommands, runCommand } from "../../commands";
 import { referenceFormFor, type ProjectForm, type ReferenceForm } from "../../lib/ruleForms";
 import { resultValueAt } from "../../lib/values";
+import { collectAnchors } from "../../stage/anchors";
 import type { ProjectSection } from "../../state/slices/tabs";
 import { selectActiveTab, useStore, type TableTab } from "../../state/store";
 import { connectedStore, readoutOf, resultSet, table } from "../../test/fixtures";
@@ -20,17 +22,6 @@ import { renderWithHosts } from "../../test/render";
 import { ResultsGrid } from "../ResultsGrid";
 
 const mocked = vi.mocked(api, true);
-
-const chosen = async (popUp: HTMLElement) => {
-  await userEvent.click(popUp);
-  const name = screen.getByRole("menuitemradio", { checked: true }).textContent;
-  await userEvent.keyboard("{Escape}");
-  return name;
-};
-const choose = async (popUp: HTMLElement, option: string | RegExp) => {
-  await userEvent.click(popUp);
-  await userEvent.click(screen.getByRole("menuitemradio", { name: option }));
-};
 
 const tables = ["wp_wc_orders", "wp_wc_orders_meta", "wp_wc_order_addresses", "wp_wc_order_items", "wp_wc_order_coupon_lookup"].map((name) => table(name));
 
@@ -212,28 +203,39 @@ describe("ProjectPanel", () => {
       return within(screen.getByRole("region", { name: "Presets and prefix" }));
     };
     const defaultName = "default (app accent: orange)";
+    const capitalized = (accent: string) => accent[0].toUpperCase() + accent.slice(1);
+    type Header = Awaited<ReturnType<typeof field>>;
+    const swatches = (header: Header) => within(header.getByRole("radiogroup", { name: "Accent" })).getAllByRole("radio");
+    const swatch = (header: Header, name: string) => header.getByRole("radio", { name });
 
-    it("offers a swatch per accent and presses the stored one", async () => {
+    it("offers a swatch per accent and checks the stored one", async () => {
       const header = await field({ "shop/db": "purple" });
-      const swatches = header.getAllByRole("button", { name: /^Accent / });
-      expect(swatches.map((b) => b.getAttribute("aria-label"))).toEqual(ACCENTS.map((a) => `Accent ${a}`));
-      expect(header.getByRole("button", { name: "Accent purple" })).toHaveAttribute("aria-pressed", "true");
-      expect(header.getByRole("button", { name: "Accent gold" })).toHaveAttribute("aria-pressed", "false");
+      expect(swatches(header).map((b) => b.getAttribute("aria-label"))).toEqual(ACCENTS.map(capitalized));
+      expect(swatch(header, "Purple")).toBeChecked();
+      expect(swatch(header, "Gold")).not.toBeChecked();
       expect(header.getByRole("button", { name: defaultName })).toHaveAttribute("aria-pressed", "false");
     });
 
     it("presses the default button, naming the app's accent, when the database has none", async () => {
       const header = await field();
       expect(header.getByRole("button", { name: defaultName })).toHaveAttribute("aria-pressed", "true");
-      expect(header.getAllByRole("button", { name: /^Accent / }).every((b) => b.getAttribute("aria-pressed") === "false")).toBe(true);
+      expect(swatches(header).filter((b) => b.getAttribute("aria-checked") === "true")).toEqual([]);
     });
 
-    it("sends the chosen accent and presses its swatch", async () => {
+    it("sends the chosen accent and checks its swatch", async () => {
       const header = await field();
-      await userEvent.click(header.getByRole("button", { name: "Accent gold" }));
+      await userEvent.click(swatch(header, "Gold"));
       expect(mocked.projectSetAccent).toHaveBeenCalledWith("s1", "db", "gold");
-      await waitFor(() => expect(header.getByRole("button", { name: "Accent gold" })).toHaveAttribute("aria-pressed", "true"));
+      await waitFor(() => expect(swatch(header, "Gold")).toBeChecked());
       expect(header.getByRole("button", { name: defaultName })).toHaveAttribute("aria-pressed", "false");
+    });
+
+    it("keeps a Stage anchor per accent in the list project:accent", async () => {
+      await field();
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, width: 16, height: 16, top: 0, left: 0, right: 16, bottom: 16, toJSON: () => ({}) });
+      const listed = collectAnchors().filter((anchor) => anchor.list === "project:accent");
+      vi.restoreAllMocks();
+      expect(listed.map((anchor) => anchor.id)).toEqual(expect.arrayContaining(ACCENTS.map((accent) => `project:accent:${accent}`)));
     });
 
     it("sends null when the default is chosen and presses it", async () => {
@@ -388,7 +390,7 @@ describe("ProjectPanel", () => {
         await openOverview();
         await userEvent.click(await screen.findByRole("button", { name: "edit" }));
         const dialog = await screen.findByRole("dialog", { name: "edit reference" });
-        expect(await chosen(within(dialog).getByRole("button", { name: "Source table" }))).toBe("wp_wc_order_items");
+        expect(popUpValue("Source table", { inside: dialog })).toBe("wp_wc_order_items");
       });
 
       it("offers no edit when the rule is not among the listed rules or the change has none", async () => {
@@ -686,7 +688,7 @@ describe("ProjectPanel", () => {
       const shown = await showRow(row);
       await userEvent.click(shown.getByRole("button", { name: "edit" }));
       const dialog = await screen.findByRole("dialog", { name: "edit reference" });
-      expect(await chosen(within(dialog).getByRole("button", { name: "Source table" }))).toBe("wp_wc_order_items");
+      expect(popUpValue("Source table", { inside: dialog })).toBe("wp_wc_order_items");
       await userEvent.click(within(dialog).getByRole("button", { name: "Save to project" }));
       expect(mocked.projectUpdate).toHaveBeenCalledWith("s1", "db", { op: "updateReference", id: "p1", reference: expect.objectContaining({ from: "wc_order_items.order_id", to: "wc_orders.id" }) });
     });
@@ -808,7 +810,7 @@ describe("ProjectPanel", () => {
     it("opens as a dialog named after the form", async () => {
       await openProjectPage(form());
       const dialog = await screen.findByRole("dialog", { name: "new reference" });
-      expect(await chosen(within(dialog).getByRole("button", { name: "Target table" }))).toBe("wp_wc_orders");
+      expect(popUpValue("Target table", { inside: dialog })).toBe("wp_wc_orders");
     });
 
     it("saves on ⌘↵ from any field and closes", async () => {
@@ -884,12 +886,12 @@ describe("ProjectPanel", () => {
       const dialog = await screen.findByRole("dialog", { name: "new reference" });
       expect(selectActiveTab(useStore.getState())).toMatchObject({ kind: "project" });
       expect(mocked.ruleDraft).toHaveBeenCalledWith("s1", "db", paidViaSource);
-      expect(await chosen(within(dialog).getByRole("button", { name: "Source table" }))).toBe("wp_wc_orders_meta");
-      expect(await chosen(within(dialog).getByRole("button", { name: "When column" }))).toBe("meta_key");
+      expect(popUpValue("Source table", { inside: dialog })).toBe("wp_wc_orders_meta");
+      expect(popUpValue("When column", { inside: dialog })).toBe("meta_key");
       expect(within(dialog).getByRole("textbox", { name: "When value" })).toHaveValue("_ppcp_paypal_order_id");
 
-      await choose(within(dialog).getByRole("button", { name: "Target table" }), "wp_wc_orders");
-      await waitFor(async () => expect(await chosen(within(dialog).getByRole("button", { name: "Target column" }))).toBe("id (primary key)"));
+      await choosePopUp("Target table", "wp_wc_orders", { inside: dialog });
+      await waitFor(() => expect(popUpValue("Target column", { inside: dialog })).toBe("id (primary key)"));
       await userEvent.click(within(dialog).getByRole("button", { name: "Save to project" }));
 
       expect(mocked.projectUpdate).toHaveBeenCalledWith("s1", "db", {
@@ -1021,7 +1023,7 @@ describe("ProjectPanel", () => {
       const dialog = await screen.findByRole("dialog", { name: "new kind" });
       expect(within(dialog).getByRole("textbox", { name: "meta keys" })).toHaveValue("_paid_via");
       expect(within(dialog).getByRole("textbox", { name: "in meta tables" })).toHaveValue("wc_orders_meta");
-      await choose(within(dialog).getByRole("button", { name: "Kind" }), "secret");
+      await choosePopUp("Kind", "secret", { inside: dialog });
       await userEvent.click(within(dialog).getByRole("button", { name: "Save to project" }));
       expect(mocked.projectUpdate).toHaveBeenCalledWith("s1", "db", { op: "addKind", rule: { columns: [], meta_keys: ["_paid_via"], in: ["wc_orders_meta"], secret: true } });
     });
@@ -1032,7 +1034,7 @@ describe("ProjectPanel", () => {
         await openProjectPage();
         await userEvent.click(within(await screen.findByRole("row", { name: KIND_NAME })).getByRole("button", { name: "edit" }));
         const dialog = await screen.findByRole("dialog", { name: "edit kind" });
-        await choose(within(dialog).getByRole("button", { name: "Kind" }), "number");
+        await choosePopUp("Kind", "number", { inside: dialog });
         await userEvent.click(within(dialog).getByRole("button", { name: "Save to project" }));
         expect(mocked.projectUpdate).toHaveBeenCalledWith("s1", "db", { op: "updateKind", index: 2, rule: expect.objectContaining({ columns: ["wc_orders.status"], number: true }) });
       });
@@ -1103,7 +1105,7 @@ describe("ProjectPanel", () => {
 
     it("focuses the filter and narrows the icons to the typed substring", async () => {
       const sheet = await openPicker(iconRow());
-      const filter = sheet.getByRole("textbox", { name: "Filter icons" });
+      const filter = sheet.getByRole("searchbox", { name: "Filter icons" });
       expect(filter).toHaveFocus();
       await userEvent.type(filter, "user");
       expect(sheet.getByRole("button", { name: "users" })).toBeInTheDocument();
@@ -1113,20 +1115,20 @@ describe("ProjectPanel", () => {
 
     it("says so when no icon matches the filter", async () => {
       const sheet = await openPicker(iconRow());
-      await userEvent.type(sheet.getByRole("textbox", { name: "Filter icons" }), "zzzz");
+      await userEvent.type(sheet.getByRole("searchbox", { name: "Filter icons" }), "zzzz");
       expect(sheet.getByText("No icon matches")).toBeInTheDocument();
       expect(sheet.queryByRole("button", { name: "users" })).not.toBeInTheDocument();
     });
 
     it("stores the first match when Enter is pressed in the filter", async () => {
       const sheet = await openPicker(iconRow());
-      await userEvent.type(sheet.getByRole("textbox", { name: "Filter icons" }), "user{Enter}");
+      await userEvent.type(sheet.getByRole("searchbox", { name: "Filter icons" }), "user{Enter}");
       expect(mocked.projectUpdate).toHaveBeenCalledWith("s1", "db", { op: "setIcon", rule: { table: "wc_order_items", icon: "user" } });
     });
 
     it("stores nothing on an Enter that confirms an input method's composition", async () => {
       const sheet = await openPicker(iconRow());
-      const filter = sheet.getByRole("textbox", { name: "Filter icons" });
+      const filter = sheet.getByRole("searchbox", { name: "Filter icons" });
       await userEvent.type(filter, "user");
       fireEvent.keyDown(filter, { key: "Enter", isComposing: true });
       expect(mocked.projectUpdate).not.toHaveBeenCalled();
@@ -1134,7 +1136,15 @@ describe("ProjectPanel", () => {
 
     it("stores nothing on Enter when no icon matches", async () => {
       const sheet = await openPicker(iconRow());
-      await userEvent.type(sheet.getByRole("textbox", { name: "Filter icons" }), "zzzz{Enter}");
+      await userEvent.type(sheet.getByRole("searchbox", { name: "Filter icons" }), "zzzz{Enter}");
+      expect(mocked.projectUpdate).not.toHaveBeenCalled();
+    });
+
+    it("closes the picker on Escape without storing an icon", async () => {
+      const sheet = await openPicker(iconRow());
+      await userEvent.type(sheet.getByRole("searchbox", { name: "Filter icons" }), "user");
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(mocked.projectUpdate).not.toHaveBeenCalled();
     });
 

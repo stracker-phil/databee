@@ -1,8 +1,9 @@
+import { plural } from "@burrow/ui";
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { CreatedEntity, CreatedItem, RecentlyCreated, Value as StoredValue } from "../../api";
 import { formatAddress } from "../../lib/address";
-import { cellText, plural, relativeTime } from "../../lib/format";
+import { cellText, relativeTime } from "../../lib/format";
 import { sourceText } from "../../lib/provenance";
 import { useStore } from "../../state/store";
 import { TableIcon } from "../TableIcon";

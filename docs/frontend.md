@@ -176,8 +176,8 @@ Conventions:
   column.
 - Clipboard: Burrow's `copyWithToast(text, "Copied {what}")` is the only clipboard writer; it toasts the
   copy or that it failed.
-- Formatting (`lib/format.ts`): `formatCount` for every count shown in full (`12,345`), `compactCount`
-  for tight spots (`1.2k`, `3.4M`), `relativeTime(isoOrUnixSeconds)` for past and future times
+- Formatting: Burrow's `formatCount` for every count shown in full (`12,345`), `plural` for a count with its word
+  and `formatBytes`; `lib/format.ts` has `compactCount` for tight spots (`1.2k`, `3.4M`), `relativeTime(isoOrUnixSeconds)` for past and future times
   ("2 h ago", "in 3 d").
 - Overlays: `Modal` (`Modal.tsx`) wraps Burrow's `Modal`, adding Stage's anchor in its `attributes` (`dialog`, or
   `<window>:sheet` with `data-stage-window` for `stageWindow`). Burrow's sheet portals into `document.body` (so no
@@ -362,9 +362,9 @@ sending its keys to a rendered `<App/>`.
 
 | Area | Components |
 |---|---|
-| Shell | `Toolbar` (with `ConnectionHealth`, see [Connection health](#connection-health)), `StatusBar`, `PendingTray`, Burrow's `Splitter` (resizable panes: the column stack's pane dividers, the SQL editor's height and the value column's width; Stage anchors in `attributes`), `useStoredPaneSize.ts` (Burrow's `usePaneSize`, stored per connection; a double-click on its splitter returns to the default size), `useWindowSize.ts` (`useWindowSize`, the window size for the SQL editor's maximum height and the value column's width), `ErrorBoundary`, `Field` (`InsetField`: the macOS field frame with icon and Burrow's `KeyCaps`, a cap per key, from Burrow's `useBinding`: the shown binding in stored form, re-rendered on rebinding, since `KeyCaps` takes a binding, not a label), `LongList` (see [Rendering](#rendering)) |
+| Shell | `Toolbar` (with `ConnectionHealth`, see [Connection health](#connection-health)), `StatusBar`, `PendingTray`, Burrow's `Splitter` (resizable panes: the column stack's pane dividers, the SQL editor's height and the value column's width; Stage anchors in `attributes`), `useStoredPaneSize.ts` (Burrow's `usePaneSize`, stored per connection; a double-click on its splitter returns to the default size), Burrow's `useWindowSize` (the SQL editor's maximum height and the value column's width), `ErrorBoundary`, `Field` (`InsetField`: the macOS field frame with icon and Burrow's `KeyCaps`, a cap per key, from Burrow's `useBinding`: the shown binding in stored form, re-rendered on rebinding, since `KeyCaps` takes a binding, not a label), `LongList` (see [Rendering](#rendering)) |
 | Connect | `ConnectScreen` / `ConnectForm`: TCP or socket, recent connections; removing one that owns projects, snapshots or recent objects asks first (`askConfirm`, stacked over the form; `api.connectionFootprint` names what goes) |
-| Database workspace | `Sidebar` (on Burrow's `Sidebar`, without drag strip and with its own scrolling per panel; tables tree with filter and arrow-key navigation over a roving `tabIndex`, history reloaded on `historyVersion`; table rows of the current database carry `data-table` and take `data-lit`; a cut-off name shows whole on hover through `OverflowReveal.tsx` `useOverflowReveal(rowSelector, labelSelector)`, a portaled overlay over the row in its font, color, opaque background (from the label on), box shadow and outline), `Tabs`, `tabViews.tsx` (`TAB_VIEWS`; a table or query tab inside `WithValueColumn`, which adds its value column on the right, behind a `Splitter`, without moving the tab in the tree), `QueryTab`, `QueryEditor` (CodeMirror, MySQL dialect, schema completion), `ResultsGrid` (virtualized, resizable, sortable, keyboard navigation, copy as TSV/JSON, inline edit, a column header menu from `columnMenu`, an `empty` node under the header while there are no rows; `grid/`: `useColumnSizing` (measured, saved and dragged widths, auto-fit), `useCellEditing` (the inline editor, full text of `longText` cells) and the pure `cellMenu` (the cell context menu); its other hooks and `fitWidth` in `gridHooks.ts`), `ValueCounts` (the value counts popover, see [Value counts](#value-counts)), `TableTab` (paged browse, smart or SQL filter, column filter chip, `No matching rows` with a `ClearButton` per filter; the Structure view in `structure/`, see [Structure view](#structure-view)), `ErrorPanel` (query and load errors), `Loading` (a first load's skeleton after `--motion-delay`), `ValueTree` (PHP/JSON decode) |
+| Database workspace | `Sidebar` (on Burrow's `Sidebar`, without drag strip and with its own scrolling per panel; tables tree with filter and arrow-key navigation over a roving `tabIndex`, history reloaded on `historyVersion`; table rows of the current database carry `data-table` and take `data-lit`; a cut-off name shows whole on hover through `OverflowReveal.tsx` `useOverflowReveal(rowSelector, labelSelector)`, a portaled overlay over the row in its font, color, opaque background (from the label on), box shadow and outline), `Tabs`, `tabViews.tsx` (`TAB_VIEWS`; a table or query tab inside `WithValueColumn`, which adds its value column on the right, behind a `Splitter`, without moving the tab in the tree), `QueryTab`, `QueryEditor` (CodeMirror, MySQL dialect, schema completion), `ResultsGrid` (virtualized, resizable, sortable, keyboard navigation, copy as TSV/JSON, inline edit, a column header menu from `columnMenu`, an `empty` node under the header while there are no rows; `grid/`: `useColumnSizing` (measured, saved and dragged widths, auto-fit), `useCellEditing` (the inline editor, full text of `longText` cells) and the pure `cellMenu` (the cell context menu); its other hooks and `fitWidth` in `gridHooks.ts`), `ValueCounts` (the value counts popover, see [Value counts](#value-counts)), `TableTab` (paged browse, smart or SQL filter, column filter chip, `No matching rows` with a `ClearButton` per filter; the Structure view in `structure/`, see [Structure view](#structure-view)), `ErrorPanel` (query and load errors), Burrow's `Skeleton` (a first load, after `--motion-delay`) and `EmptyState`, `ValueTree` (PHP/JSON decode) |
 | Values | `value/Value.tsx` (`Value`: one stored value drawn by its kind), `value/useValueHover.ts` (the status bar's hover listener), `value/useOpenValue.tsx` and `value/open.ts` (what a click or Enter on a value opens, `ColumnContext`), `value/ValueColumnView.tsx` (a value column), `value/Peek.tsx` (`PeekOverlay`), `value/altPeek.ts` (`useAltPeek`: whether ⌥ is held alone and the element it peeks, by the ⌥ peek rule in [ux.md](ux.md): `[data-db-change]` first, else `[data-peek]` or `[data-ref]`; one shared set of window listeners, so one peek at a time), see [Values](#values) |
 | Objects | `object/`: `ObjectPanel` (the stack, pane dividers), `Trail`, `PaneMaximize` (`PaneContext`), `useWidth`, `ObjectColumnView`, `ObjectHeader`, `DocumentView`, `RowsView`, `GroupHeader`, `groups`, `fields`, `actions` (`actionMenu`, `objectActionCommands`), `ChangeList`, `CompareView`, `WideTable` (a row table that scrolls sideways in its own box; `pinned` keeps a primary-key first column in view; used by `groups` and `ChangeList`), `useDocument`, `useViewScroll`, `useCollapsedGroups`, see [Object tabs](#object-tabs) and [Column stack](#column-stack) |
 | Project | `project/`: `ProjectPanel`, `ProjectHeader`, `Overview`, `TableSection`, `ReferenceLines`, `RuleSections`, `ReferenceForm`, `KindStyleForms`, `coverage`, `formParts`, see [Project tabs](#project-tabs) |
@@ -495,10 +495,10 @@ is instant: WebKit drops a smooth scroll while the window is in the background, 
 
 - **Toolbar:** `ConnectionText` shows `connection / database` as mono text; each name is a `plain` `PopUpButton`
   (`Connection` only with several sessions, `Database` always) that opens the picker. A database with its
-  own accent gets an `AccentDot` before its name (aria-hidden; the title names the accent). `NavButtons` (back
-  and forward, `toolbar:back`/`toolbar:forward`) show for a table or object tab, run `nav.back`/`nav.forward`
-  through `runCommand`, are disabled while `selectCanNav` finds no history and name the bound key in their
-  title. Nothing between them and the search field: an object tab's place is its trail (see
+  own accent gets an `AccentDot` before its name (aria-hidden; the title names the accent). `NavButtons`
+  (Burrow's `HistoryButtons`, `toolbar:back`/`toolbar:forward`) show for a table or object tab, run
+  `nav.back`/`nav.forward`, are disabled while `selectCanNav` finds no history and name the bound key in their
+  tooltip. Nothing between them and the search field: an object tab's place is its trail (see
   [Column stack](#column-stack)), a table tab's table is its title. `SearchField` is a
   button styled as a field (label "Go to") that opens the palette; its key cap follows `palette.open`.
 - **Status bar:** `SidebarToggle` (▤, `aria-pressed` while the sidebar shows), `Address` (the provenance of
@@ -598,9 +598,11 @@ Bare keys never fire in inputs or the editor (Burrow's `keyVerdict`).
 
 Binary cells offer none of `Y`, `e`, `f` and the rule commands, since their cell holds only a preview. The grid's
 cell menu and the Document view's value menu (right-click) are one `cellMenu` (`grid/cellMenu.ts`; the Document
-view passes `commands: "object"` and the value's group as its rows); it builds "Watch on readout" (any sourced value), "Add
-reference…", "Kind…" and "Style…" from these commands with `commandItem(id, label?)` (`commands/menuItems.ts`),
-so the menu, the key and the palette share one definition. A `MenuItem` with `command` shows that command's key
+view passes `commands: "object"` and the value's group as its rows); it builds its
+items, "Watch on readout" (any sourced value), "Add reference…", "Kind…" and "Style…" among them, with
+`commandItem(id, options?)` (`commands/menuItems.ts`), so the menu, the key and the palette share one definition.
+An item runs its command, or `action` where the menu was opened on something else than the selection; either way
+the usage log records the command as chosen from a context menu, and a failure reaches the command error handler. A `MenuItem` with `command` shows that command's key
 on the right while its scope is active (`ContextMenu`, following the user's rebinding).
 
 **Row commands** (`commands/rows.ts`, `ROW_COMMANDS`) act on the selected grid cell, read from the store
@@ -646,7 +648,7 @@ and opened rows, `go`), `TableSection`; and in `Value` before a reference or a r
 
 `project/IconControl.tsx` shows a table's `IconRow` (`[icon] menu · preset wordpress: *meta`, `· edited in
 project, was …`; without a rule `[icon] table (default)`) and "icon…", which opens `IconPicker` in a `Modal`
-(`rule-sheet icon-sheet`): a filter field ("Filter icons", focused; it keeps the names that contain the typed
+(`rule-sheet icon-sheet`): a filter field (Burrow's `SearchField`, "Filter icons", focused; it keeps the names that contain the typed
 text, ↩ picks the first), a grid of the matching `ICON_NAMES` (the shown one pressed, `table` without a rule;
 "No icon matches" when none does), "Reset to preset" or "Remove <pattern>" for a project rule (`removeIcon` of
 its pattern), Cancel. A choice stores `setIcon { rule: { table: <rule
@@ -1047,7 +1049,7 @@ anchors for the [Stage hook](stage.md). Keep them stable when you change compone
 
 | File | Contents |
 |---|---|
-| `format.ts` | bytes, counts (`formatCount`, `compactCount`), cell text (`cellDisplay` only for `Value`), TSV/JSON export, `relativeTime`, `isoUtc` (`Value`'s `TimeValue` overlay, `.time-peek`) |
+| `format.ts` | `compactCount`, cell text (`cellDisplay` only for `Value`), TSV/JSON export, `relativeTime` (on Burrow's `timeFromNow`), `isoUtc` (`Value`'s `TimeValue` overlay, `.time-peek`) |
 | `values.ts` | `valueAt`, `resultValueAt`, `cellValue` (see [Addresses and history](#addresses-and-history)) |
 | `coverageProblems.ts` | `coverageProblem(coverage)`: the problem text and row filter of a reference's coverage (values that point nowhere; 0 or NULL never count), `unresolvedCount` |
 | `ruleForms.ts` | the Project page's form state (`ReferenceForm`, `KindForm`, `StyleForm`), prefills from a `RuleDraft` or a listed rule, `referenceRule` / `kindRule` / `styleRule`, `fieldError`, display texts (see [Project tabs](#project-tabs)) |
@@ -1294,10 +1296,9 @@ are no CSS modules. Icons come from `lucide-react`. Token names, values and role
   `[data-accent]` element (`Modal`'s optional `accent` sets one on its sheet). The project slice keeps `accents` by `accentKey(slug, database)`
   (`api.projectAccents`, loaded at startup and after `renameConnectionSlug`); every session of a connection
   shares them. `setAccent(sessionId, database, accent)` stores one through `api.projectSetAccent` and patches
-  `accents`; nothing reloads. `selectDatabaseAccent(s, slug, database)` reads one. `components/Accent.tsx` has
-  `AccentSwatches` (the Project header; Stage anchors `<stage>:<accent>` in list `<stage>`; Settings →
-  Appearance uses Burrow's `AccentRow`) and `AccentDot` (toolbar, connection switcher), both colored by
-  `--accent-hue-<accent>`. Old names that older rules in the stylesheets still read remain as aliases
+  `accents`; nothing reloads. `selectDatabaseAccent(s, slug, database)` reads one. Burrow's `AccentSwatches`
+  (the Project header; Settings → Appearance uses `AccentRow`) and `AccentDot` (toolbar, connection switcher)
+  are colored by `--accent-hue-<accent>`. Old names that older rules in the stylesheets still read remain as aliases
   onto scheme tokens; new CSS and components use only the new names.
 - **Sizing.** Chrome is in rem: `html { font-size: var(--ui-font-size) }`, so ⌘= and ⌘- scale it. The row
   anatomy (the 20px line, `--pad`, `--row-gap`, `--row-inset`, `--focus-out`) and the window's own buttons
@@ -1318,11 +1319,9 @@ are no CSS modules. Icons come from `lucide-react`. Token names, values and role
 
 ## Tests
 
-- **Setup.** Vitest with jsdom (`vite.config.ts`). `src/test-setup.ts` loads the jest-dom matchers and stubs
-  `ResizeObserver`, `matchMedia`, Range rects (for CodeMirror) and the clipboard. It also sets
-  `navigator.platform` to Mac and fakes element sizes so virtualized lists render. Before each test it registers
-  the core scopes and Settings pages; after each it resets `@burrow/ui`'s window state (`closeMenu`, `resetToasts`,
-  `resetConfirm`, `resetPrompt`, `resetOverlays`, `resetPageCommands`, `resetFocusFallback`).
+- **Setup.** Vitest with jsdom (`vite.config.ts`). `src/test-setup.ts` loads the jest-dom matchers and stubs what
+  jsdom lacks (Burrow's `installDomStubs`, Range rects for CodeMirror). It also fakes element sizes so virtualized lists render. Before each test it registers
+  the core scopes and Settings pages; after each it resets `@burrow/ui`'s window state (`resetWindowState`).
 - **Mocking.** UI tests mock the `src/api` module:
 
   ```ts

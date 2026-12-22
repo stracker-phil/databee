@@ -1,3 +1,4 @@
+import { Skeleton } from "@burrow/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFoldGlide } from "../../lib/useFoldGlide";
 import {
@@ -21,7 +22,6 @@ import { ErrorPanel } from "../ErrorPanel";
 import { ResultsGrid, type CellPos } from "../ResultsGrid";
 import { GroupHeader } from "./GroupHeader";
 import { useCollapsedGroups } from "./useCollapsedGroups";
-import { Loading } from "../Loading";
 
 const sameKey = (a: RowKey, b: RowKey) =>
   a.length === b.length && a.every((p, i) => p.column.toLowerCase() === b[i].column.toLowerCase() && p.value === b[i].value);
@@ -116,7 +116,7 @@ function GroupGrid({ group, owner, focus }: { group: Group; owner: Address; focu
   if (!sessionId) return null;
   if (!browsed) return <DocumentGrid group={group} sessionId={sessionId} owner={owner} focus={focus} />;
   if (error) return <ErrorPanel message={error.message} code={error.code} />;
-  if (!page) return <Loading compact />;
+  if (!page) return <Skeleton compact />;
   return <BrowsedGrid page={page} sessionId={sessionId} owner={owner} focus={focus} />;
 }
 

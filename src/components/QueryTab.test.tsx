@@ -36,6 +36,12 @@ function renderTab(sql: string, patch: Partial<QueryTabState> = {}) {
 describe("QueryTab", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("says there are no results before the query ran", () => {
+    renderTab("SELECT 1");
+    expect(screen.getByText("No results yet")).toBeInTheDocument();
+    expect(screen.getByText("Run a query to see results here.")).toBeInTheDocument();
+  });
+
   it("runs the query and shows rows with the NULL label", async () => {
     mocked.execute.mockResolvedValue({ results: [resultSet()], elapsedMs: 12, database: "db", failure: null });
     renderTab("SELECT ID, post_title FROM wp_posts");

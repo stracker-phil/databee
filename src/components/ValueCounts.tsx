@@ -1,8 +1,7 @@
 /** "Value counts" of a grid column: each stored value of the column with how often it occurs; a click filters by it.
  *  Burrow's `Popover` at the header's point, placed again when the counts arrive. */
-import { Popover, usePresentValue } from "@burrow/ui";
+import { Popover, usePresentValue, formatCount } from "@burrow/ui";
 import { api, type Cell, type ColumnEquals } from "../api";
-import { formatCount } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";
 import { Value } from "./value/Value";
 

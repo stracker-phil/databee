@@ -1,4 +1,4 @@
-import { copyWithToast } from "@burrow/ui";
+import { copyWithToast, EmptyState } from "@burrow/ui";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp } from "lucide-react";
@@ -206,7 +206,7 @@ export function ResultsGrid({ columns, rows, source, valueAt, sort, onSort, rowA
   const editor = editing && { ...editing, setText, cancel, commit };
 
   if (columns.length === 0) {
-    return <div className="empty-state">No columns</div>;
+    return <EmptyState title="No columns" />;
   }
 
   return (

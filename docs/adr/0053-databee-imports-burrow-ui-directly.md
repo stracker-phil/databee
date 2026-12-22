@@ -37,8 +37,18 @@ every caller uses it:
 
 DataBee keeps its own component where Burrow's cannot do the job yet, each with its gap in the adoption review:
 `CommandPalette` (it fades out on close, which Burrow's `Palette` does not; it would take its preview card
-as `overlay`), `lib/format.ts` relative times (U7,
-[0056](0056-the-page-formats-database-times-itself.md)).
+as `overlay`; it also has the ⌥ peek, ⌘↩, row hits and prefixes of several characters).
+
+It keeps these because its job differs, not because of a gap:
+
+| Own | Because |
+|---|---|
+| the rows of `Sidebar.tsx` | a tree of databases and tables with its ARIA roles and one roving tab stop |
+| `InsetField` (`Field.tsx`) | the filter fields show their key cap, and the WHERE filter holds the smart/SQL button |
+| the toolbar's search button | it opens the palette and takes no text |
+| `useWidth` | a pane counts as wide until it is measured, so columns never fold on the first frame |
+| the form sheets of the Project page | their preview, rule text and anchors sit between the fields and the buttons |
+| `applyMetrics` (`lib/theme.ts`) | the free UI and data sizes and the row padding |
 
 - Rejected: a wrapper for every piece, as the guide's bilingual example has (it would only forward props; an
   upgrade that renames a prop touches the callers either way, and tsc lists them); wrapping nothing and

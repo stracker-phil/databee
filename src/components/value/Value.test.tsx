@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type Address, type DecodedValue, type Provenance, type ReferenceSource, type Value as StoredValue } from "../../api";
+import { installCommands } from "../../commands";
 import { address } from "../../lib/address";
 import { useStore } from "../../state/store";
 import { browsePage, columnMeta, connectedStore, num, resultSet, tableTab, text, value } from "../../test/fixtures";
@@ -519,6 +520,7 @@ describe("Value", () => {
 
       async function expand(source?: Provenance) {
         connectedStore({ tabs: [tableTab()] });
+        installCommands();
         mocked.decodeValue.mockResolvedValue(decoded);
         render(<Value value={value({ raw, kind: { kind: "serialized", format: "php", preview: "a:3:{…}" }, source })} />);
         await userEvent.click(screen.getByRole("button", { name: "Expand a:3:{…}" }));

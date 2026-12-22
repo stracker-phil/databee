@@ -1,4 +1,5 @@
 import { Toasts, type StatusRow } from "@burrow/ui";
+import { choosePopUp, popUpValue } from "@burrow/ui/testing";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -146,7 +147,7 @@ describe("Status page", () => {
     it("shows the saved level on the pop-up button", () => {
       resetStore({ settings: settings({ logLevel: "warn" }) });
       renderPage("status");
-      expect(screen.getByLabelText("Log level")).toHaveTextContent("Warn");
+      expect(popUpValue("Log level")).toBe("Warn");
     });
 
     it("lists every level with the saved one checked", async () => {
@@ -158,7 +159,7 @@ describe("Status page", () => {
 
     it("saves the chosen level in the settings", async () => {
       renderPage("status");
-      await userEvent.click(within(await openMenu()).getByRole("menuitemradio", { name: "Debug" }));
+      await choosePopUp("Log level", "Debug");
       expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ logLevel: "debug" }));
     });
 

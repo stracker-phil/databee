@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, t
 import { ChevronDown, ChevronRight, Filter, History, RefreshCw, Table2, Trash2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { api, type HistoryEntry, type TableInfo } from "../api";
-import { SegmentedControl, Sidebar as BurrowSidebar, useBinding, copyWithToast } from "@burrow/ui";
+import { SegmentedControl, Sidebar as BurrowSidebar, useBinding, copyWithToast, formatBytes, formatCount, plural, Skeleton } from "@burrow/ui";
 import { useFoldGlide } from "../lib/useFoldGlide";
 import { EVENTS } from "../commands";
-import { compactCount, formatBytes, formatCount, relativeTime } from "../lib/format";
+import { compactCount, relativeTime } from "../lib/format";
 import { useApiResult } from "../lib/useApiResult";
 import { fail, selectActiveSession, selectActiveTab, selectVisibleDatabases, useStore, type Tab } from "../state/store";
 import { showContextMenu } from "./ContextMenu";
@@ -13,7 +13,6 @@ import { InsetField } from "./Field";
 import { useOverflowReveal } from "./OverflowReveal";
 import { TableIcon } from "./TableIcon";
 import { ClearButton } from "./ClearButton";
-import { Loading } from "./Loading";
 
 const dbKey = (name: string) => `db:${name}`;
 const tableKey = (db: string, name: string) => `table:${db}.${name}`;
@@ -119,7 +118,7 @@ function TableEntry({ treeProps, sessionId, database, table: t, current, active,
       className="si"
       data-lit={lit || undefined}
       data-table={current ? t.name : undefined}
-      data-tooltip={[t.comment, t.rowsEstimate != null ? `~${formatCount(t.rowsEstimate)} rows` : "", formatBytes(t.sizeBytes)].filter(Boolean).join(" · ")}
+      data-tooltip={[t.comment, t.rowsEstimate != null ? `~${formatCount(t.rowsEstimate)} rows` : "", t.sizeBytes != null && formatBytes(t.sizeBytes)].filter(Boolean).join(" · ")}
       onClick={(e) => onOpen(!e.metaKey)}
       onDoubleClick={onPin}
       onContextMenu={onMenu}
@@ -221,7 +220,7 @@ function TablesPanel() {
       </div>
       {currentTables && (
         <div className="sidebar-caption">
-          {current} · {formatCount(currentTables.length)} {currentTables.length === 1 ? "table" : "tables"}
+          {current} · {plural(currentTables.length, "table", "tables")}
         </div>
       )}
       <div ref={treeRef} className="sidebar-body scroller" role="tree" aria-label="Databases" onMouseOver={reveal.onMouseOver} onMouseLeave={reveal.onMouseLeave}>
@@ -244,7 +243,7 @@ function TablesPanel() {
             </div>
             {row.open && (
               <div className="tree-children" role="group">
-                {!schema?.tables[d.name] && <Loading compact />}
+                {!schema?.tables[d.name] && <Skeleton compact />}
                 {schema?.tables[d.name] && tableRows.length === 0 && (
                   <div className="sidebar-empty">
                     {needle ? (
@@ -305,7 +304,7 @@ function HistoryPanel() {
   return (
     <>
       <div className="sidebar-head">
-        <span className="sidebar-caption">{formatCount(entries.length)} {entries.length === 1 ? "query" : "queries"}</span>
+        <span className="sidebar-caption">{plural(entries.length, "query", "queries")}</span>
         <button className="icon-btn" aria-label="Clear history" data-tooltip="Clear history" disabled={entries.length === 0} onClick={() => void clear()}>
           <Trash2 size="1rem" />
         </button>

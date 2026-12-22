@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { ACCENT_HUES, AccentSwatches } from "@burrow/ui";
+import { useState, type ReactNode, type HTMLAttributes } from "react";
 import { api, type PresetRow } from "../../api";
 import { fail, selectDatabaseAccent, useStore } from "../../state/store";
-import { AccentSwatches } from "../Accent";
 import type { ProjectContext } from "./context";
 
 function PrefixField({ ctx }: { ctx: ProjectContext }) {
@@ -66,6 +66,8 @@ function PresetSwitch({ preset, ctx }: { preset: PresetRow; ctx: ProjectContext 
   );
 }
 
+const SWATCH_ANCHORS = { "data-stage-buttons": ACCENT_HUES.map((hue) => `project:accent:${hue}`).join(" "), "data-stage-list": "project:accent" } as HTMLAttributes<HTMLDivElement>;
+
 /** The database's own accent, which replaces the app's while it is open; personalization, not a rule. */
 function AccentField({ ctx }: { ctx: ProjectContext }) {
   const { tab } = ctx;
@@ -75,7 +77,7 @@ function AccentField({ ctx }: { ctx: ProjectContext }) {
   return (
     <span className="head-field" data-stage="project:accent" data-stage-label="Accent">
       <span className="o2">accent</span>
-      <AccentSwatches value={own} stage="project:accent" small onChange={set} />
+      <AccentSwatches value={own} label="Accent" small onChange={set} attributes={SWATCH_ANCHORS} />
       <button className="act" aria-pressed={!own} data-stage="project:accent:default" onClick={() => set(null)}>
         {appAccent ? `default (app accent: ${appAccent})` : "default"}
       </button>

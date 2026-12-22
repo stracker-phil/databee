@@ -1,5 +1,5 @@
+import { plural } from "@burrow/ui";
 import type { AnomalyLine, Part } from "../../api";
-import { plural } from "../../lib/format";
 import { useStore } from "../../state/store";
 import { runTableAction } from "../object/actions";
 import { OpenHint } from "../value/OpenHint";

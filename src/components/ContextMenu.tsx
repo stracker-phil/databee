@@ -1,4 +1,4 @@
-import { activePageScopes, bindingOf, getPageCommand, openMenu, type MenuEntry as BurrowEntry } from "@burrow/ui";
+import { activePageScopes, bindingOf, getPageCommand, openMenu, runVia, type MenuEntry as BurrowEntry } from "@burrow/ui";
 
 export interface MenuItem {
   label: string;
@@ -28,7 +28,7 @@ function toBurrow(item: MenuEntry): BurrowEntry {
   if (item === "separator") return item;
   return {
     text: item.label,
-    run: item.action,
+    run: () => runVia("context", item.action),
     enabled: !item.disabled,
     title: item.title,
     detail: item.detail,

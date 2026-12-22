@@ -46,6 +46,12 @@ export function isField(element: Element): boolean {
   return element.matches(FIELD) || (element instanceof HTMLElement && element.isContentEditable);
 }
 
+/** `data-stage-list`, on the element or on the component that names it in `data-stage-buttons`. */
+function listOf(element: Element): string | null {
+  const host = element.hasAttribute("data-stage") ? null : element.closest("[data-stage-buttons]");
+  return (host ?? element).getAttribute("data-stage-list");
+}
+
 /** `data-stage-role`, else what the element is: a field, toggle, tab, list row, link or button. */
 function roleOf(element: Element): string {
   const explicit = element.getAttribute("data-stage-role");
@@ -54,7 +60,7 @@ function roleOf(element: Element): string {
   if (isField(element)) return "field";
   if (element.matches("input[type=checkbox], input[type=radio], [aria-pressed]") || role === "switch" || role === "checkbox") return "toggle";
   if (role === "tab") return "tab";
-  if (element.hasAttribute("data-stage-list")) return "item";
+  if (listOf(element)) return "item";
   if (element.matches("a[href]")) return "link";
   if (element.matches("button") || role === "button" || role === "option") return "button";
   return "region";
@@ -69,7 +75,7 @@ function bool(value: string | null): boolean | undefined {
 /** `role`, `list` and the ARIA states Stage can narrate. */
 function detailsOf(element: Element): Pick<PageAnchor, "role" | "list" | "selected" | "checked" | "expanded" | "disabled"> {
   const details: ReturnType<typeof detailsOf> = { role: roleOf(element) };
-  const list = element.getAttribute("data-stage-list");
+  const list = listOf(element);
   if (list) details.list = list;
   const current = element.getAttribute("aria-current");
   const isCurrent = current !== null && current !== "" && current !== "false";

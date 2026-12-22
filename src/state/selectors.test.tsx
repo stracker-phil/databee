@@ -1,5 +1,4 @@
-import { screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { popUpOptions } from "@burrow/ui/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
@@ -10,10 +9,7 @@ import { renderWithHosts as render } from "../test/render";
 import { selectVisibleDatabases } from "./selectors";
 import { useStore } from "./store";
 
-const databaseOptions = async () => {
-  await userEvent.click(screen.getByRole("button", { name: "Database" }));
-  return screen.getAllByRole("menuitemradio").map((o) => o.textContent);
-};
+const databaseOptions = () => popUpOptions("Database");
 
 describe("selectVisibleDatabases", () => {
   beforeEach(() => {

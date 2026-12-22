@@ -2,9 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { EditorView } from "@codemirror/view";
 import { CheckCircle2, Copy, Loader2, Pin, Play, PlayCircle, Save, Square, Trash2 } from "lucide-react";
 import { api, toAppError, type Provenance, type ResultSet } from "../api";
-import { SegmentedControl, Splitter, useBindingLabel } from "@burrow/ui";
+import { SegmentedControl, Splitter, useBindingLabel, useWindowSize, plural, EmptyState } from "@burrow/ui";
 import { EVENTS } from "../commands";
-import { formatCount } from "../lib/format";
 import { pinLabel } from "../lib/pins";
 import { useApiResult } from "../lib/useApiResult";
 import { resultValueAt } from "../lib/values";
@@ -17,7 +16,6 @@ import { ChangeList } from "./object/ChangeList";
 import { currentStatement, QueryEditor } from "./QueryEditor";
 import { ResultsGrid } from "./ResultsGrid";
 import { useStoredPaneSize } from "./useStoredPaneSize";
-import { useWindowSize } from "./useWindowSize";
 import { ValueCountsPopover, type ValueCountsTarget } from "./ValueCounts";
 
 const NO_SCHEMA: Record<string, string[]> = {};
@@ -96,7 +94,7 @@ function ResultView({ tab }: { tab: QueryTabState }) {
     );
   }
   if (tab.error) return <ErrorPanel message={tab.error.message} code={tab.error.code} />;
-  if (!result) return <div className="empty-state">Run a query to see results here.</div>;
+  if (!result) return <EmptyState title="No results yet" text="Run a query to see results here." />;
   if (result.returnsRows) {
     return (
       <>
@@ -114,7 +112,7 @@ function ResultView({ tab }: { tab: QueryTabState }) {
   return (
     <div className="message-panel">
       <CheckCircle2 size="1.538rem" style={{ color: "var(--positive-text)" }} />
-      <div className="big">{formatCount(result.affectedRows)} {result.affectedRows === 1 ? "row" : "rows"} affected</div>
+      <div className="big">{plural(result.affectedRows, "row", "rows")} affected</div>
       {result.lastInsertId != null && <div className="muted">Last insert ID: {result.lastInsertId}</div>}
     </div>
   );

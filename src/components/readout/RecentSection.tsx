@@ -1,6 +1,7 @@
+import { plural } from "@burrow/ui";
 import type { Part, RecentLine } from "../../api";
 import { formatAddress } from "../../lib/address";
-import { plural, relativeTime } from "../../lib/format";
+import { relativeTime } from "../../lib/format";
 import { TableIcon } from "../TableIcon";
 import { SummaryLine } from "../value/SummaryLine";
 import type { OpenValue } from "../value/Value";

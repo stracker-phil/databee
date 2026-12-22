@@ -1,6 +1,6 @@
 import {
   activePageScopes, canRunPageCommand, getPageCommand, listPageCommands, registerPageCommands, registerPageScope,
-  recordCommand, runPageCommand, setBindingOverrides, type PageCommand,
+  recorded, runPageCommand, setBindingOverrides,
 } from "@burrow/ui";
 import { api } from "../api";
 import { selectActivePending, selectActiveSession, selectActiveTab, selectCanNav, selectCanUndo, useStore, type Tab } from "../state/store";
@@ -147,15 +147,6 @@ const ABOVE_OVERLAYS = new Set(["settings.open", "help.shortcuts", "view.zoomIn"
 
 /** Commands that keep firing while their key is held. */
 const REPEATABLE = new Set(["view.zoomIn", "view.zoomOut", "nav.back", "nav.forward", "tabs.next", "tabs.previous", "object.down", "object.downArrow", "object.up", "object.upArrow"]);
-
-/** Running the command records it in the usage log, with where it came from (`runVia`; a key by default). */
-const recorded = (command: PageCommand): PageCommand => ({
-  ...command,
-  run: () => {
-    recordCommand(command.id);
-    return command.run();
-  },
-});
 
 let followsStore = false;
 

@@ -1,9 +1,7 @@
-import { ChevronLeft, ChevronRight, FilePlus2, PlugZap, Search, Settings as SettingsIcon, Unplug } from "lucide-react";
+import { FilePlus2, PlugZap, Search, Settings as SettingsIcon, Unplug } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
-import { KeyCaps, useBinding, PopUpButton } from "@burrow/ui";
-import { runCommand } from "../commands";
+import { KeyCaps, useBinding, PopUpButton, AccentDot, HistoryButtons } from "@burrow/ui";
 import { selectActiveSession, selectActiveTab, selectCanNav, selectDatabaseAccent, selectVisibleDatabases, useStore } from "../state/store";
-import { AccentDot } from "./Accent";
 import { ConnectionHealth } from "./ConnectionHealth";
 
 type Session = NonNullable<ReturnType<typeof selectActiveSession>>;
@@ -31,7 +29,7 @@ function ConnectionText({ session }: { session: Session }) {
         </span>
       )}
       <span className="o3"> / </span>
-      {accent && <AccentDot accent={accent} />}
+      {accent && <AccentDot hue={accent} />}
       <PopUpButton
         plain
         mono
@@ -65,30 +63,19 @@ function SearchField() {
   );
 }
 
-function NavButton({ direction }: { direction: "back" | "forward" }) {
-  const id = direction === "back" ? "nav.back" : "nav.forward";
-  const label = direction === "back" ? "Back" : "Forward";
-  const enabled = useStore((s) => selectCanNav(s, direction));
-  const Icon = direction === "back" ? ChevronLeft : ChevronRight;
-  return (
-    <button data-stage={`toolbar:${direction}`} className="icon-btn" aria-label={label} data-tooltip={label} data-command={id} disabled={!enabled} onClick={() => runCommand(id)}>
-      <Icon size={ICON_SIZE} />
-    </button>
-  );
-}
-
 /** Back and forward through the history of a table or object tab, which move in place. */
 function NavButtons() {
   const shown = useStore((s) => {
     const kind = selectActiveTab(s)?.kind;
     return kind === "table" || kind === "object";
   });
+  const canBack = useStore((s) => selectCanNav(s, "back"));
+  const canForward = useStore((s) => selectCanNav(s, "forward"));
   if (!shown) return null;
   return (
-    <>
-      <NavButton direction="back" />
-      <NavButton direction="forward" />
-    </>
+    <span data-stage-buttons="toolbar:back toolbar:forward">
+      <HistoryButtons back="nav.back" forward="nav.forward" canBack={canBack} canForward={canForward} />
+    </span>
   );
 }
 

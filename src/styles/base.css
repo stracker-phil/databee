@@ -80,7 +80,6 @@ input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
 .mono { font-family: var(--font-mono); }
 .o2 { color: var(--text-secondary); }
 .o3 { color: var(--text-muted); }
-.spacer { flex: 1; }
 
 /* A field-styled track; the selected segment is a rounded tile in the border color, 1px inside the track, its
    label in the strongest text color. A key cap sits `--seg-inset` from the segment's top, bottom and right edge: a

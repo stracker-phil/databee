@@ -2,14 +2,13 @@ import { useEffect, useState } from "react";
 import { Copy, X } from "lucide-react";
 import { api, type ChangeRequest, type NewValue, type Provenance } from "../../api";
 import type { ValueColumn } from "../../lib/columns";
-import { formatCount } from "../../lib/format";
 import { sourceText } from "../../lib/provenance";
 import { watchValue } from "../../commands/values";
 import { fail, useStore } from "../../state/store";
 import { ValueTree } from "../ValueTree";
 import { PaneMaximize } from "../object/PaneMaximize";
 import { useDecoded } from "./useDecoded";
-import { SegmentedControl, copyWithToast } from "@burrow/ui";
+import { SegmentedControl, copyWithToast, formatCount } from "@burrow/ui";
 
 const SHOW_AS = ["tree", "raw"] as const;
 

@@ -84,7 +84,8 @@ One verb, for example `act kind=click anchor=toolbar:settings`:
   open (the sidebar toggles with the `view.sidebar` command). `state.object` is the active column's address
   and view, plus `column n of m` when the stack holds several (and `maximized` while one pane is maximized).
 - **Anchors** are `data-stage` attributes, with optional `-label`, `-role` and `-list`; a shared component that
-  takes attributes only on its outer element names its buttons there, in order, with `data-stage-buttons`. Ids follow the data
+  takes attributes only on its outer element names its buttons there, in order, with `data-stage-buttons`, and
+  their list with `data-stage-list`. Ids follow the data
   where rows have stable ids. The list below names anchor families, not every id; `describe`
   returns the live set with labels. `:a|b` stands for the ids `:a` and `:b`. Key caps are Burrow's `KeyCaps`, a
   cap per key (`⇧`, `⌘`, `K`) on screen; a label read from the text still reads `⇧⌘K`.

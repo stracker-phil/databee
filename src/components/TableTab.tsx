@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight, Columns3, Filter, Hash, Loader2, Plus, RefreshCw, TextSearch, X } from "lucide-react";
 import { api, type AppliedFilter, type BrowsePage, type FilterMode, type TableStructure } from "../api";
-import { SegmentedControl, useBinding } from "@burrow/ui";
+import { SegmentedControl, useBinding, Skeleton } from "@burrow/ui";
 import { commandItem, EVENTS } from "../commands";
 import { DEFAULT_ROW_LIMIT, singleKey } from "../lib/cells";
 import { pendingRowMarks } from "../lib/pendingMarks";
@@ -16,7 +16,6 @@ import { StructureView } from "./structure/StructureView";
 import { TableChangesBar, TableCheckHint, useTableCheck } from "./TableCheck";
 import { ValueCountsPopover, type ValueCountsTarget } from "./ValueCounts";
 import { ClearButton } from "./ClearButton";
-import { Loading } from "./Loading";
 
 const TABLE_VIEWS = ["data", "structure"] as const;
 
@@ -188,7 +187,7 @@ function useRowEditing(tab: TableTabState, page: BrowsePage | null, primaryKey: 
   const rowOf = (row: number) => (primaryKey && page ? singleKey(page.keys[row]) : null);
 
   const rowActions = (row: number): MenuEntry[] =>
-    rowOf(row) ? [commandItem("row.openObject", "Open as object"), commandItem("row.duplicate"), commandItem("row.delete")] : [];
+    rowOf(row) ? [commandItem("row.openObject", { label: "Open as object" }), commandItem("row.duplicate"), commandItem("row.delete")] : [];
 
   const editCell = (row: number, col: number, value: string | null) => {
     const key = rowOf(row);
@@ -328,7 +327,7 @@ function DataView({ tab }: { tab: TableTabState }) {
           empty={<NoMatchingRows tab={tab} />}
         />
       ) : (
-        <Loading lines={6} />
+        <Skeleton lines={6} />
       )}
       <ValueCountsPopover target={counts} onPick={(target, value) => filterRows(tab.id, { column: target.column, value })} onClose={() => setCounts(null)} />
     </>

@@ -12,10 +12,9 @@ import { ReferenceForm } from "./ReferenceForm";
 import { groupName, TableSection } from "./TableSection";
 import type { ProjectContext } from "./context";
 import { useAutoCoverage } from "./coverage";
-import { SegmentedControl } from "@burrow/ui";
+import { SegmentedControl, Skeleton } from "@burrow/ui";
 import { useFoldGlide } from "../../lib/useFoldGlide";
 import { ClearButton } from "../ClearButton";
-import { Loading } from "../Loading";
 
 const PROJECT_SECTIONS: readonly ProjectSection[] = ["overview", "rules"];
 
@@ -83,7 +82,7 @@ export function ProjectPanel({ tab }: { tab: ProjectTab }) {
   const entry = useProjectRules(tab.sessionId, tab.database);
   const rules = entry?.rules;
   if (entry?.error && !rules) return <ErrorPanel message={entry.error.message} code={entry.error.code} />;
-  if (!rules) return <Loading lines={6} />;
+  if (!rules) return <Skeleton lines={6} />;
   const ctx: ProjectContext = {
     tab,
     rules,

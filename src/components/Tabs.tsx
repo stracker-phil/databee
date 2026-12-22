@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef } from "react";
 import { Plus, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
-import { useBindingLabel, revealIn } from "@burrow/ui";
+import { useBindingLabel, revealIn, EmptyState } from "@burrow/ui";
 import { useStore, type Tab } from "../state/store";
 import { isPreviewTab } from "../state/slices/tabs";
 import { tabView } from "./tabViews";
@@ -99,7 +99,7 @@ export function TabPanels() {
   const newTabKey = useBindingLabel("tabs.new");
   if (tabs.length === 0) {
     const newQuery = newTabKey ? `press ${newTabKey}` : "click +";
-    return <div className="empty-state">Open a table from the sidebar or {newQuery} for a new query.</div>;
+    return <EmptyState title="No open tabs" text={`Open a table from the sidebar or ${newQuery} for a new query.`} />;
   }
   return (
     <>

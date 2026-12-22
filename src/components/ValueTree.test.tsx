@@ -1,7 +1,13 @@
 import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
+
 import type { DecodedValue, ValueChild, ValueNode } from "../api";
+import { installCommands } from "../commands";
+import { useStore } from "../state/store";
+import { connectedStore, tableTab } from "../test/fixtures";
 import { renderWithHosts as render } from "../test/render";
 import { ValueTree } from "./ValueTree";
 
@@ -135,6 +141,18 @@ describe("ValueTree small collections", () => {
 
 describe("ValueTree watching", () => {
   const leaf = (key: string, text: string): ValueChild => ({ key, keyKind: "string", node: str(text) });
+
+  beforeEach(() => {
+    connectedStore({ tabs: [tableTab()] });
+    installCommands();
+  });
+
+  it("shows no key on Watch on readout, whose command would watch the selected cell instead", () => {
+    useStore.setState({ keybindings: { "value.watch": "Mod+Shift+X" } });
+    render(<ValueTree value={decoded(str("v"))} onWatch={vi.fn()} />);
+    fireEvent.contextMenu(screen.getByText("v"));
+    expect(screen.getByRole("menuitem", { name: "Watch on readout" })).not.toHaveAttribute("aria-keyshortcuts");
+  });
 
   it("offers Watch on readout on an inline pair with the pair's key as the path", async () => {
     const onWatch = vi.fn();

@@ -18,8 +18,9 @@ describe("TabPanels empty state", () => {
     installCommands();
   });
 
-  it("hints at the default shortcut for a new query tab", () => {
+  it("says no tab is open and hints at the default shortcut for a new query tab", () => {
     render(<TabPanels />);
+    expect(screen.getByText("No open tabs")).toBeInTheDocument();
     expect(screen.getByText(/press ⌘T for a new query/)).toBeInTheDocument();
   });
 

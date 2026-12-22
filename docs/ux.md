@@ -442,7 +442,7 @@ and deleting a saved query says the tab keeps its SQL.
 **Loading** never blanks a view that has content: a table tab keeps its page while the next one loads (the
 Reload button spins), the palette keeps its row hits, the Status page draws its groups before the values
 arrive. A view with nothing to show yet stays blank for `--motion-delay` (250 ms), then a skeleton fades in:
-`--fill-hover` bars of three widths that breathe with `--motion-pulse` (`Loading`, a `status` named "Loading…"),
+`--fill-hover` bars of three widths that breathe with `--motion-pulse` (Burrow's `Skeleton`, a `status` named "Loading…"),
 so a fast load never flashes it. It stands in for a table tab's first page, the readout, the Project page, an
 object, a comparison, the Structure view (six bars), and compact for a database's tables in the sidebar, a Rows
 view group and a peek.

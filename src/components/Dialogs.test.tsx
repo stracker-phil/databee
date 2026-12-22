@@ -1,5 +1,6 @@
 import { shownToasts } from "@burrow/ui";
-import { act, screen, within } from "@testing-library/react";
+import { choosePopUp, popUpOptions } from "@burrow/ui/testing";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -45,11 +46,7 @@ describe("InsertRowDialog", () => {
   });
 
   const field = (name: string) => screen.getByRole("textbox", { name: new RegExp(`^${name}\\b`) });
-  const mode = (name: string) => screen.getByRole("button", { name: `${name} mode` });
-  const setMode = async (name: string, option: string) => {
-    await userEvent.click(mode(name));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: option }));
-  };
+  const setMode = (name: string, option: string) => choosePopUp(`${name} mode`, option);
   const queue = () => userEvent.click(screen.getByRole("button", { name: "Queue insert" }));
 
   it("does not show auto-increment or generated columns", () => {
@@ -66,11 +63,8 @@ describe("InsertRowDialog", () => {
   });
 
   it("offers NULL only for nullable columns", async () => {
-    await userEvent.click(mode("post_excerpt"));
-    expect(within(screen.getByRole("menu")).getByRole("menuitemradio", { name: "NULL" })).toBeInTheDocument();
-    await userEvent.keyboard("{Escape}");
-    await userEvent.click(mode("post_title"));
-    expect(within(screen.getByRole("menu")).queryByRole("menuitemradio", { name: "NULL" })).not.toBeInTheDocument();
+    expect(await popUpOptions("post_excerpt mode")).toContain("NULL");
+    expect(await popUpOptions("post_title mode")).not.toContain("NULL");
   });
 
   it("leaves Default columns out of the INSERT and closes after queueing", async () => {

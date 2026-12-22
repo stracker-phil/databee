@@ -1,7 +1,8 @@
+import { plural } from "@burrow/ui";
 import { useMemo } from "react";
 import type { Part, PinnedLine, PinnedResult, ReadoutRow, Value as StoredValue } from "../../api";
 import { formatAddress } from "../../lib/address";
-import { cellText, charWidth, plural } from "../../lib/format";
+import { cellText, charWidth } from "../../lib/format";
 import { LONG_LIST, LongList } from "../LongList";
 import { OpenHint } from "../value/OpenHint";
 import { Value, type OpenValue } from "../value/Value";

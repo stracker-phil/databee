@@ -1,3 +1,4 @@
+import { choosePopUp } from "@burrow/ui/testing";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Blocks } from "lucide-react";
@@ -407,7 +408,7 @@ describe("SettingsWindow", () => {
         ["Dark scheme", "Nord", "darkScheme", "nord"],
       ])("saves the %s selection %s", async (label, option, key, id) => {
         renderWindow();
-        await userEvent.click(within(await openMenu(label)).getByRole("menuitemradio", { name: option }));
+        await choosePopUp(label, option);
         expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ [key]: id }));
       });
     });

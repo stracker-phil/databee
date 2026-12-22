@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, EMPTY_UI_STATE, type AnomalyLine, type CreatedEntity, type CreatedItem, type DecodedValue, type PinnedLine, type RecentLine, type Summary, type WatchedLine } from "../../api";
+import { installCommands } from "../../commands";
 import { address, formatAddress } from "../../lib/address";
 import { NO_HOVER, selectActiveTab, useStore } from "../../state/store";
 import { connectedStore, readoutOf, readoutTab, text, value } from "../../test/fixtures";
@@ -645,6 +646,8 @@ describe("Readout", () => {
         warning: null,
         error: null,
       };
+
+      beforeEach(installCommands);
 
       it("renders a watched array or object as a tree", async () => {
         await shown(withWatched(watchedLine({ value: null, tree, path: ["opts"] })));

@@ -1,3 +1,4 @@
+import { Skeleton } from "@burrow/ui";
 import { useRef } from "react";
 import { useFoldGlide } from "../../lib/useFoldGlide";
 import type { ReadoutTab } from "../../state/store";
@@ -11,7 +12,6 @@ import { RecentSection } from "./RecentSection";
 import { StatusHeader } from "./StatusHeader";
 import { useReadout } from "./useReadout";
 import { WatchedSection } from "./WatchedSection";
-import { Loading } from "../Loading";
 
 export function Readout({ tab }: { tab: ReadoutTab }) {
   const entry = useReadout(tab);
@@ -21,7 +21,7 @@ export function Readout({ tab }: { tab: ReadoutTab }) {
   useFoldGlide(ref, collapse.keys);
   const readout = entry?.readout;
   if (entry?.error && !readout) return <ErrorPanel message={entry.error.message} code={entry.error.code} />;
-  if (!readout) return <Loading lines={6} />;
+  if (!readout) return <Skeleton lines={6} />;
   return (
     <div ref={ref} className="readout scroller" data-stage="readout" data-stage-label={`readout · ${tab.database}`}>
       <StatusHeader status={readout.status} onOpen={openValue} />

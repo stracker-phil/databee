@@ -1,6 +1,7 @@
 import { useState, type MouseEvent } from "react";
 import { AlertTriangle, ChevronDown, ChevronRight, Pencil } from "lucide-react";
 import type { DecodedValue, NewValue, ValueChild, ValueNode } from "../api";
+import { commandItem } from "../commands";
 import { showContextMenu } from "./ContextMenu";
 
 /** Called with the child-index path of an edited leaf and its new typed value. */
@@ -202,7 +203,7 @@ export function ValueTree({ value, onEdit, onWatch }: { value: DecodedValue; onE
     onWatch &&
     ((labels, e) => {
       e.stopPropagation();
-      showContextMenu(e, [{ label: "Watch on readout", action: () => onWatch(labels) }]);
+      showContextMenu(e, [commandItem("value.watch", { label: "Watch on readout", action: () => onWatch(labels), showKey: false })]);
     });
   return (
     <div className="vt" role="tree" aria-label={`${value.format.toUpperCase()} value`}>

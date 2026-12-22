@@ -1,7 +1,7 @@
+import { plural } from "@burrow/ui";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { MouseEvent } from "react";
 import type { TableRules } from "../../api";
-import { plural } from "../../lib/format";
 import type { useCollapsedGroups } from "../object/useCollapsedGroups";
 import { TableIcon } from "../TableIcon";
 import type { ProjectContext } from "./context";

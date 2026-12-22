@@ -6,14 +6,15 @@ import { collapseKey, documentText, focusOrder, provenanceKey } from "../lib/doc
 import { maximizable, objectColumnAt } from "../lib/columns";
 import { drillable, openValueAt } from "../components/value/open";
 import { hasValueColumn, selectActiveTab, selectCollapsedGroups, selectDocument, selectFocusedValue, selectMaxPanes, useStore, type ObjectTab } from "../state/store";
+import type { MenuItem } from "../components/ContextMenu";
 import type { Handler } from "./catalog";
-import { isTextInput } from "@burrow/ui";
+import { commandItem } from "./menuItems";
+import { isMenuOpen, isTextInput } from "@burrow/ui";
 
 const focused = () => document.activeElement;
 const typing = () => isTextInput(focused());
 const inGrid = () => !!focused()?.closest('[role="grid"]');
 const onDivider = () => !!focused()?.closest('[role="separator"]');
-const menuOpen = () => !!document.querySelector('[role="menu"]');
 
 /** The keyboard focus is in an object tab's stack or its trail, or on nothing in particular (the body, a hidden tab). */
 function inStack(): boolean {
@@ -79,14 +80,14 @@ function canDrill(): boolean {
 /** A column to close: one of several in an object tab, or a table or query tab's value column; or a maximized pane to restore. */
 function canClose(): boolean {
   const tab = selectActiveTab(useStore.getState());
-  if (!tab || typing() || menuOpen()) return false;
+  if (!tab || typing() || isMenuOpen()) return false;
   if (tab.kind === "object") return tab.columns.length > 1 || !!tab.maximized;
   return hasValueColumn(tab);
 }
 
 function canMaximize(): boolean {
   const tab = activeObjectTab();
-  return !!tab && !menuOpen() && maximizable(tab, selectMaxPanes(useStore.getState()));
+  return !!tab && !isMenuOpen() && maximizable(tab, selectMaxPanes(useStore.getState()));
 }
 
 function toggleMaximized() {
@@ -95,7 +96,7 @@ function toggleMaximized() {
 }
 
 /** Pane keys are ⌘ combinations, which fire in inputs too; they wait while text is edited or a menu is open. */
-const canUsePanes = () => !typing() && !menuOpen();
+const canUsePanes = () => !typing() && !isMenuOpen();
 
 const canFocusPane = () => canUsePanes() && (activeObjectTab()?.columns.length ?? 0) > 1;
 
@@ -130,12 +131,8 @@ function openInTab() {
 }
 
 /** The pane commands that apply to the active pane now, for the context menu of its header. */
-export function paneMenu(): { label: string; action: () => void }[] {
-  const entries = [
-    { label: "Open in new tab", applies: canOpenInTab(), action: openInTab },
-    { label: "Close pane", applies: canCloseActive(), action: () => useStore.getState().closeActiveColumn() },
-  ];
-  return entries.filter((e) => e.applies).map(({ label, action }) => ({ label, action }));
+export function paneMenu(): MenuItem[] {
+  return [commandItem("column.openInTab", { label: "Open in new tab" }), commandItem("column.close", { label: "Close pane" })].filter((item) => !item.disabled);
 }
 
 const vertical = (id: string, delta: number): Handler => ({ id, when: canMoveFocus, run: () => moveFocus(delta) });
