@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type Ref } from "react";
-import { ChevronDown, ChevronRight, Filter, History, RefreshCw, Table2, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Filter, History, RefreshCw, Table2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
-import { api, type HistoryEntry, type TableInfo } from "../api";
+import { api, type TableInfo } from "../api";
 import { SegmentedControl, Sidebar as BurrowSidebar, useBinding, copyWithToast, formatBytes, formatCount, plural, Skeleton } from "@burrow/ui";
 import { useFoldGlide } from "../lib/useFoldGlide";
 import { EVENTS } from "../commands";
-import { compactCount, relativeTime } from "../lib/format";
-import { useApiResult } from "../lib/useApiResult";
+import { compactCount } from "../lib/format";
 import { fail, selectActiveSession, selectActiveTab, selectVisibleDatabases, useStore, type Tab } from "../state/store";
 import { showContextMenu } from "./ContextMenu";
 import { InsetField } from "./Field";
+import { HistoryPanel } from "./HistoryPanel";
 import { useOverflowReveal } from "./OverflowReveal";
 import { TableIcon } from "./TableIcon";
 import { ClearButton } from "./ClearButton";
@@ -275,66 +275,6 @@ function TablesPanel() {
         ))}
       </div>
       {reveal.element}
-    </>
-  );
-}
-
-const NO_HISTORY: HistoryEntry[] = [];
-
-function HistoryPanel() {
-  const session = useStore(selectActiveSession);
-  const historyVersion = useStore((s) => s.historyVersion);
-  const openQueryTab = useStore((s) => s.openQueryTab);
-  const account = session?.account ?? null;
-  const key = account ? JSON.stringify([account, historyVersion]) : null;
-  const history = useApiResult(key, () => api.listHistory(account ?? ""), { keepData: true });
-  const entries = history.state === "failed" ? NO_HISTORY : (history.data ?? NO_HISTORY);
-
-  if (!account) return null;
-
-  const clear = async () => {
-    try {
-      await api.clearHistory(account);
-      history.reload();
-    } catch (e) {
-      fail(e, "Could not clear history");
-    }
-  };
-
-  return (
-    <>
-      <div className="sidebar-head">
-        <span className="sidebar-caption">{plural(entries.length, "query", "queries")}</span>
-        <button className="icon-btn" aria-label="Clear history" data-tooltip="Clear history" disabled={entries.length === 0} onClick={() => void clear()}>
-          <Trash2 size="1rem" />
-        </button>
-      </div>
-      <div className="sidebar-body scroller" data-stage="sidebar:history-list" data-stage-label="Query history">
-        {history.error ? (
-          <div className="sidebar-empty" role="alert">
-            Could not load the history: {history.error.message}
-          </div>
-        ) : (
-          entries.length === 0 && <div className="sidebar-empty">Queries you run on this server appear here.</div>
-        )}
-        {entries.map((e, i) => (
-          <div
-            // Entries carry no id, and executedAt + sql can repeat.
-            key={i}
-            className="si history-item"
-            data-failed={!!e.error || undefined}
-            data-tooltip="Double-click to open in a new tab"
-            onDoubleClick={() => openQueryTab(e.sql)}
-          >
-            <div className="sql">{e.sql}</div>
-            <div className="when">
-              <span>{relativeTime(e.executedAt)}</span>
-              {e.database && <span>{e.database}</span>}
-              <span>{e.error ? "failed" : `${e.elapsedMs} ms`}</span>
-            </div>
-          </div>
-        ))}
-      </div>
     </>
   );
 }

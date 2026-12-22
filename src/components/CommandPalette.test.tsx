@@ -111,6 +111,28 @@ describe("CommandPalette", () => {
       expect(scrollIntoView.mock.contexts.at(-1)).toBe(selectedOptions()[0]);
     });
 
+    it("wraps from the first result to the last with ArrowUp and back with ArrowDown", async () => {
+      openPalette();
+      const last = screen.getAllByRole("option").at(-1)!;
+
+      await userEvent.keyboard("{ArrowUp}");
+      expect(selectedOptions()).toEqual([last]);
+
+      await userEvent.keyboard("{ArrowDown}");
+      expect(selectedOptions()[0]).toHaveTextContent("db.wp_posts");
+    });
+
+    it("selects nothing on the arrow keys without results and the first result once there are some", async () => {
+      const input = openPalette();
+      await userEvent.type(input, "t:nothing");
+      await userEvent.keyboard("{ArrowDown}{ArrowUp}");
+      expect(screen.queryAllByRole("option")).toEqual([]);
+
+      await userEvent.clear(input);
+      await userEvent.type(input, "t:wp_");
+      expect(selectedOptions()).toEqual([screen.getAllByRole("option")[0]]);
+    });
+
     it("opens the selected recent table on Enter", async () => {
       openPalette();
       await userEvent.keyboard("{ArrowDown}{Enter}");

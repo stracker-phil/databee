@@ -25,13 +25,12 @@ input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
   border: 1px solid var(--field-line); border-radius: var(--radius-sm);
   background: var(--control); color: inherit; font-size: inherit; cursor: default; white-space: nowrap;
 }
-.btn:hover:not(:disabled) { background: var(--fill-hover); }
 .btn:active:not(:disabled) { background: var(--fill-pressed); }
 .btn:disabled { opacity: 0.45; }
-.btn--primary { background: var(--accent); border-color: transparent; color: var(--text-on-accent); }
+.btn--primary { background: var(--accent); border-color: transparent; color: var(--text-on-accent); font-weight: 500; }
 /* The accent 12% toward black, without a color literal. */
-.btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--shade)); }
-.btn--danger { background: var(--danger-text); border-color: transparent; color: var(--text-on-accent); }
+.btn--primary:active:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--shade)); }
+.btn--danger { color: var(--danger-text); font-weight: 500; }
 .icon-btn {
   display: inline-grid; place-items: center; width: 2rem; height: 2rem; flex: none;
   border: none; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary);

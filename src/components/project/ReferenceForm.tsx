@@ -120,8 +120,12 @@ export function ReferenceForm({ form, ctx }: { form: Form; ctx: ProjectContext }
         <FieldMessage error={error} field="target" />
       </Labeled>
       <Labeled label="label">
-        <input className="input input--mono" aria-label="Label" data-stage="project:form:label" placeholder="names the incoming group" value={form.label} onChange={(e) => update({ label: e.target.value })} />
-        <FieldMessage error={error} field="label" />
+        {(id) => (
+          <>
+            <input id={id} className="input input--mono" data-stage="project:form:label" placeholder="names the incoming group" value={form.label} onChange={(e) => update({ label: e.target.value })} />
+            <FieldMessage error={error} field="label" />
+          </>
+        )}
       </Labeled>
     </FormFrame>
   );

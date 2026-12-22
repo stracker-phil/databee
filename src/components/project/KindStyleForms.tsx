@@ -25,8 +25,12 @@ function useSave(ctx: ProjectContext) {
 function ScopeFields({ scope, error, onChange }: { scope: ScopeDraft; error: FieldError | null; onChange: (scope: ScopeDraft) => void }) {
   const field = (key: keyof ScopeDraft, label: string, placeholder: string) => (
     <Labeled label={label}>
-      <input className="input input--mono" aria-label={label} data-stage={`project:form:${key}`} placeholder={placeholder} value={scope[key]} onChange={(e) => onChange({ ...scope, [key]: e.target.value })} />
-      <FieldMessage error={error} field={key} />
+      {(id) => (
+        <>
+          <input id={id} className="input input--mono" data-stage={`project:form:${key}`} placeholder={placeholder} value={scope[key]} onChange={(e) => onChange({ ...scope, [key]: e.target.value })} />
+          <FieldMessage error={error} field={key} />
+        </>
+      )}
     </Labeled>
   );
   return (
@@ -92,7 +96,7 @@ export function StyleForm({ form, ctx }: { form: SForm; ctx: ProjectContext }) {
         <FieldMessage error={error} field="value" />
       </Labeled>
       <Labeled label="color">
-        <span className="swatches" role="group" aria-label="Color">
+        <span className="swatches">
           {STYLE_COLORS.map((c) => (
             <ColorChoice key={c} color={c} chosen={form.color === c} onPick={() => update({ color: c })} />
           ))}

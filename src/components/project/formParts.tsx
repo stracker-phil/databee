@@ -1,5 +1,5 @@
 import { PopUpButton } from "@burrow/ui";
-import { useEffect, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, type KeyboardEvent, type ReactNode } from "react";
 import type { RuleTable } from "../../api";
 import type { ColumnPick, FieldError, FormField } from "../../lib/ruleForms";
 import { selectStructure, useStore } from "../../state/store";
@@ -75,10 +75,29 @@ export function withCurrent(current: string, choices: string[]): string[] {
   return current && !choices.includes(current) ? [current, ...choices] : choices;
 }
 
-export function Labeled({ label, children }: { label: string; children: ReactNode }) {
+interface LabeledProps {
+  label: string;
+  /** One control, given the id its label points to; or several, which the label names as a group. */
+  children: ReactNode | ((id: string) => ReactNode);
+}
+
+export function Labeled({ label, children }: LabeledProps) {
+  const id = useId();
+  if (typeof children === "function") {
+    return (
+      <div className="form-field">
+        <label className="o3" htmlFor={id}>
+          {label}
+        </label>
+        {children(id)}
+      </div>
+    );
+  }
   return (
-    <div className="form-field">
-      <span className="o3">{label}</span>
+    <div className="form-field" role="group" aria-labelledby={id}>
+      <span id={id} className="o3">
+        {label}
+      </span>
       {children}
     </div>
   );

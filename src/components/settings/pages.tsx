@@ -1,5 +1,5 @@
 /** The core settings pages. Modules register their own pages from their install function. */
-import { AccentRow, AppearanceRow, Group, NumberField, Row, SegmentedControl, SegmentedRow, Switch, TextField, type SettingsRow, PopUpButton } from "@burrow/ui";
+import { AccentRow, AppearanceRow, Group, NumberField, Row, SegmentedControl, SegmentedRow, Switch, TextField, type SettingsRow, PopUpButton, useBindingLabel } from "@burrow/ui";
 import { Activity, Info, Keyboard, Palette, Plug, SquareTerminal, Table2 } from "lucide-react";
 import { useId, type CSSProperties } from "react";
 import { ACCENTS, BUNDLED_FONTS, SCHEMES, SETTINGS_LIMITS, TEXT_SIZES, type SchemeId } from "../../api";
@@ -81,6 +81,7 @@ function DefaultAccentRow({ accent, onChange }: { accent: string; onChange: (acc
 
 function AppearancePage() {
   const { s, set, commit } = useSettingsForm();
+  const zoomKeys = [useBindingLabel("view.zoomIn"), useBindingLabel("view.zoomOut")].filter(Boolean).join(" / ");
   return (
     <>
       <Group title="Look" anchor="appearance-look">
@@ -144,7 +145,7 @@ function AppearancePage() {
         <NumberField
           label="Data size"
           anchor="appearance-data-size"
-          description="Table cells, document values and the SQL editor. ⌘= / ⌘- zoom both."
+          description={`Table cells, document values and the SQL editor.${zoomKeys && ` ${zoomKeys} zoom both.`}`}
           suffix="px"
           value={s.dataFontSize}
           min={TEXT_SIZES.data.min}
@@ -174,11 +175,12 @@ function AppearancePage() {
 
 function QueriesPage() {
   const { s, set, commit } = useSettingsForm();
+  const liveKey = useBindingLabel("object.live");
   return (
     <Group>
       <NumberField anchor="queries-row-limit" label="Row limit" description="Rows fetched per query in the SQL editor." value={s.rowLimit} {...SETTINGS_LIMITS.rowLimit} onCommit={(rowLimit) => commit({ rowLimit })} />
       <NumberField anchor="queries-timeout" label="Query timeout" description="Queries running longer are stopped." suffix="s" value={s.queryTimeoutSecs} {...SETTINGS_LIMITS.queryTimeoutSecs} onCommit={(queryTimeoutSecs) => commit({ queryTimeoutSecs })} />
-      <NumberField anchor="queries-live-interval" label="Live interval" description="How often a live object reads its row again (w)." suffix="s" value={s.liveIntervalSecs} {...SETTINGS_LIMITS.liveIntervalSecs} onCommit={(liveIntervalSecs) => commit({ liveIntervalSecs })} />
+      <NumberField anchor="queries-live-interval" label="Live interval" description={`How often a live object reads its row again${liveKey && ` (${liveKey})`}.`} suffix="s" value={s.liveIntervalSecs} {...SETTINGS_LIMITS.liveIntervalSecs} onCommit={(liveIntervalSecs) => commit({ liveIntervalSecs })} />
       <Switch anchor="queries-live-check" label="Live check in table tabs" description="The active table tab reads the rows it shows again every 4 s and marks those changed in the database." checked={s.tableLiveCheck} onChange={(tableLiveCheck) => set({ tableLiveCheck })} />
       <Switch anchor="queries-confirm-destructive" label="Confirm destructive statements" description="Ask before DROP, TRUNCATE and DELETE/UPDATE without WHERE." checked={s.confirmDestructive} onChange={(confirmDestructive) => set({ confirmDestructive })} />
     </Group>

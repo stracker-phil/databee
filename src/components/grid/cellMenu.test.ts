@@ -146,8 +146,11 @@ describe("cellMenu", () => {
       expect(l.slice(-3)).toEqual(["Copy all 2 rows as JSON", "separator", "Delete row"]);
     });
 
-    it("leave the menu ending with the copy-all JSON entry when absent", () => {
-      expect(labels(menu()).at(-1)).toBe("Copy all 2 rows as JSON");
+    it.each([
+      ["absent", undefined],
+      ["empty", []],
+    ])("leave the menu ending with the copy-all JSON entry when %s", (_case, rowActions) => {
+      expect(labels(menu({ rowActions })).at(-1)).toBe("Copy all 2 rows as JSON");
     });
   });
 });

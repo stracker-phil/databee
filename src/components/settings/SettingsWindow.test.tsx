@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, TEXT_SIZES } from "../../api";
+import { installCommands } from "../../commands";
 import { registerSettingsPage, type RegisteredSettingsPage } from "../../registry/settingsPages";
 import { resetStore, useStore } from "../../state/store";
 import { apiEvents } from "../../test/apiMock";
@@ -278,6 +279,27 @@ describe("SettingsWindow", () => {
           expect(mocked.updateSettings).not.toHaveBeenCalledWith(expect.objectContaining({ rowLimit: partial }));
         }
         expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ rowLimit: 100000 }));
+      });
+
+      it.each([
+        ["the default key", {}, "How often a live object reads its row again (W)."],
+        ["the rebound key", { "object.live": "Mod+Shift+L" }, "How often a live object reads its row again (⇧⌘L)."],
+        ["no key when unbound", { "object.live": null }, "How often a live object reads its row again."],
+      ])("name %s of the live command beside the live interval", (_case, keybindings, description) => {
+        installCommands();
+        renderWindow("queries");
+        act(() => useStore.setState({ keybindings }));
+        expect(screen.getByText(description)).toBeInTheDocument();
+      });
+
+      it.each([
+        ["the rebound keys", { "view.zoomIn": "Mod+Shift+I", "view.zoomOut": "Mod+Shift+O" }, "Table cells, document values and the SQL editor. ⇧⌘I / ⇧⌘O zoom both."],
+        ["no keys when both are unbound", { "view.zoomIn": null, "view.zoomOut": null }, "Table cells, document values and the SQL editor."],
+      ])("name %s of the zoom commands beside the data size", (_case, keybindings, description) => {
+        installCommands();
+        renderWindow();
+        act(() => useStore.setState({ keybindings }));
+        expect(screen.getByText(description)).toBeInTheDocument();
       });
 
       it("save the live interval from the Queries page", async () => {

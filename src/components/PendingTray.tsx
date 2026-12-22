@@ -1,3 +1,4 @@
+import { plural, useBindingLabel } from "@burrow/ui";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Loader2, RotateCcw, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
@@ -12,6 +13,7 @@ export function PendingTray() {
   const { discardChange, discardAll, applyChanges, undoLast, dismissUndo } = useStore.getState();
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const focusRequest = useStore((s) => s.trayFocusRequest);
+  const applyKey = useBindingLabel("changes.apply");
   const applyRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (focusRequest) applyRef.current?.focus();
@@ -21,7 +23,7 @@ export function PendingTray() {
   return (
     <section className="tray scroller" aria-label="Pending changes" data-stage="tray">
       <header className="tray-head">
-        <strong>{pending.length ? `${pending.length} pending ${pending.length === 1 ? "change" : "changes"}` : "No pending changes"}</strong>
+        <strong>{pending.length ? plural(pending.length, "pending change", "pending changes") : "No pending changes"}</strong>
         <span className="muted text-small">Raw SQL writes: no application hooks run.</span>
         <div className="spacer" />
         {canUndo && (
@@ -38,7 +40,7 @@ export function PendingTray() {
           <>
             <button data-stage="tray:discard" className="btn" onClick={() => void discardAll()}>Discard all</button>
             <button ref={applyRef} data-stage="tray:apply" className="btn btn--primary" disabled={applying} aria-busy={applying} onClick={() => void applyChanges()}>
-              {applying && <Loader2 size="0.923rem" className="spin" />} Apply (⌘S)
+              {applying && <Loader2 size="0.923rem" className="spin" />} Apply{applyKey && ` (${applyKey})`}
             </button>
           </>
         )}

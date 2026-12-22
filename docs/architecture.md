@@ -59,7 +59,8 @@ the `bus` types (`bus/catalog.rs`, `menu.rs`), `keybindings::KeybindingsStore` (
 **Page.** `@burrow/ui`: the palette token contract and the shared styles (`@burrow/ui/styles.css`, layered by `styles/layers.css`), the page command registry
 and keys (`commands/`), menus, toasts, `confirm` and `prompt`, `Modal`, `WindowRoot`,
 `SegmentedControl`, `Splitter` and `usePaneSize`, `PopUpButton`, `Popover`, the `Sidebar` shell, `copyWithToast`,
-`revealIn`, `usePresentValue`, the usage recorder, `ShortcutsDialog`, `KeyCaps`, `InlineText`, the Settings window,
+`revealIn`, `useListKeys`, `usePresentValue`, `Skeleton`, `EmptyState`, `SearchField`, `HistoryButtons`,
+`AccentSwatches`, the format and time helpers, the usage recorder, `ShortcutsDialog`, `KeyCaps`, `InlineText`, the Settings window,
 its blocks and fields, `ShortcutsPage`, the Appearance and About rows, `DiagnosticsGroups`, the `.scroller`
 classes and `scrollRuleProblems`, `useApiResult`, `createErrorReporting`, `createAutosave`, `useListen` and the theme helpers. Components import
 it directly; a wrapper exists only where DataBee adds its log, its store, its error type or Stage's anchors
@@ -79,7 +80,6 @@ it directly; a wrapper exists only where DataBee adds its log, its store, its er
 | the writer of `store/history.rs` | a coalescing store would copy up to 500 queries per change |
 | `CommandPalette` | it fades out on close; Burrow's `Palette` takes no `leaving` |
 | the free text sizes in `lib/theme.ts` | pixel sizes (U10, ADR 0044) |
-| `lib/format.ts` relative times | future times, no dates (U7, ADR 0056) |
 
 ## Process model
 

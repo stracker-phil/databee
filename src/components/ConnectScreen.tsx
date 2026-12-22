@@ -197,7 +197,7 @@ export function ConnectForm({ initial, error }: { initial?: ConnectionSpec; erro
           <input type="checkbox" checked={form.savePassword} onChange={(e) => set("savePassword", e.target.checked)} />
           Save password in Keychain
         </label>
-        <button data-stage="connect:connect" type="submit" className="btn btn--primary" disabled={busy} style={{ alignSelf: "flex-end", height: "2.154rem", padding: "0 16px" }}>
+        <button data-stage="connect:connect" type="submit" className="btn btn--primary" disabled={busy} style={{ alignSelf: "flex-end" }}>
           {busy ? "Connecting…" : "Connect"}
         </button>
       </form>

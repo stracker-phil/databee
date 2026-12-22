@@ -54,6 +54,21 @@ describe("PendingTray", () => {
     mocked.undoBatch.mockReset().mockResolvedValue(1);
     mocked.discardChange.mockReset().mockResolvedValue(undefined);
     connectedStore();
+    installCommands();
+  });
+
+  describe("the Apply button's key", () => {
+    beforeEach(() => useStore.setState({ pending: [pendingChange({ id: 1 })] }));
+
+    it.each([
+      ["the default key", {}, "Apply (⌘S)"],
+      ["the rebound key", { "changes.apply": "Mod+Shift+A" }, "Apply (⇧⌘A)"],
+      ["no key when the command is unbound", { "changes.apply": null }, "Apply"],
+    ])("names %s", (_case, keybindings, name) => {
+      renderTray();
+      act(() => useStore.setState({ keybindings }));
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    });
   });
 
   describe("queueing", () => {

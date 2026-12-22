@@ -39,7 +39,7 @@ export function cellMenu({ row, col, rows, names, value, copy, copyValue, edit, 
     "separator",
     commandItem("grid.copyAllTsv", { label: `${all} TSV`, action: () => copy(rowsToTsv(names, rows), `${rows.length} rows`) }),
     commandItem("grid.copyAllJson", { label: `${all} JSON`, action: () => copy(rowsToJson(names, rows), `${rows.length} rows as JSON`) }),
-    ...(rowActions ? (["separator", ...rowActions] as MenuEntry[]) : []),
+    ...(rowActions?.length ? (["separator", ...rowActions] as MenuEntry[]) : []),
   ];
 }
 

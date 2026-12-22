@@ -813,10 +813,19 @@ describe("ProjectPanel", () => {
       expect(popUpValue("Target table", { inside: dialog })).toBe("wp_wc_orders");
     });
 
+    it("names the source, when and target controls as groups and focuses the label field from its label", async () => {
+      await openProjectPage(form());
+      const dialog = within(await screen.findByRole("dialog", { name: "new reference" }));
+      for (const name of ["source", "when", "target"]) expect(dialog.getByRole("group", { name })).toBeInTheDocument();
+
+      await userEvent.click(dialog.getByText("label", { selector: "label" }));
+      expect(dialog.getByRole("textbox", { name: "label" })).toHaveFocus();
+    });
+
     it("saves on ⌘↵ from any field and closes", async () => {
       await openProjectPage(form());
       const dialog = await screen.findByRole("dialog", { name: "new reference" });
-      await userEvent.click(within(dialog).getByRole("textbox", { name: "Label" }));
+      await userEvent.click(within(dialog).getByRole("textbox", { name: "label" }));
       await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
       expect(mocked.projectUpdate).toHaveBeenCalledWith("s1", "db", { op: "addReference", reference: expect.objectContaining({ from: "wc_orders_meta.meta_value", to: "wc_orders.id" }) });
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -937,6 +946,21 @@ describe("ProjectPanel", () => {
       expect(await within(region).findByRole("row", { name: STYLE_NAME })).toBeInTheDocument();
     });
 
+    it("names the match and color controls as groups and focuses a scope field from its label", async () => {
+      await openOrderObject();
+      fireEvent.contextMenu(screen.getByText("wc-refunded"));
+      await userEvent.click(screen.getByRole("menuitem", { name: /^Style…/ }));
+      const dialog = within(await screen.findByRole("dialog", { name: "new value style" }));
+      expect(dialog.getByRole("group", { name: "match" })).toContainElement(dialog.getByRole("textbox", { name: "Value" }));
+      expect(dialog.getByRole("group", { name: "color" })).toContainElement(dialog.getByRole("button", { name: "red" }));
+      expect(dialog.queryByRole("group", { name: "Color" })).not.toBeInTheDocument();
+
+      for (const name of ["columns", "meta keys", "in meta tables"]) {
+        await userEvent.click(dialog.getByText(name, { selector: "label" }));
+        expect(dialog.getByRole("textbox", { name })).toHaveFocus();
+      }
+    });
+
     it("moves the pressed state when another color is picked", async () => {
       await openOrderObject();
       fireEvent.contextMenu(screen.getByText("wc-refunded"));
@@ -1023,6 +1047,7 @@ describe("ProjectPanel", () => {
       const dialog = await screen.findByRole("dialog", { name: "new kind" });
       expect(within(dialog).getByRole("textbox", { name: "meta keys" })).toHaveValue("_paid_via");
       expect(within(dialog).getByRole("textbox", { name: "in meta tables" })).toHaveValue("wc_orders_meta");
+      expect(within(dialog).getByRole("group", { name: "kind" })).toContainElement(within(dialog).getByRole("button", { name: "Kind" }));
       await choosePopUp("Kind", "secret", { inside: dialog });
       await userEvent.click(within(dialog).getByRole("button", { name: "Save to project" }));
       expect(mocked.projectUpdate).toHaveBeenCalledWith("s1", "db", { op: "addKind", rule: { columns: [], meta_keys: ["_paid_via"], in: ["wc_orders_meta"], secret: true } });

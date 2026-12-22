@@ -64,13 +64,10 @@ function PaletteSheet() {
             setIndex(0);
           }}
           onKeyDown={(e) => {
-            if (e.key === "ArrowDown") {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
-              setIndex(Math.min(items.length - 1, active + 1));
-            }
-            if (e.key === "ArrowUp") {
-              e.preventDefault();
-              setIndex(Math.max(0, active - 1));
+              const step = e.key === "ArrowDown" ? 1 : -1;
+              if (items.length > 0) setIndex((active + step + items.length) % items.length);
             }
             if (e.key === "Enter" && !e.nativeEvent.isComposing) {
               e.preventDefault();

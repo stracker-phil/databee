@@ -70,7 +70,7 @@
 }
 .switch::after {
   content: ""; position: absolute; top: 2px; left: 2px; width: calc(1.385rem - 4px); height: calc(1.385rem - 4px);
-  border-radius: 50%; background: var(--knob); box-shadow: var(--shadow-raised); transition: transform var(--motion-base);
+  border-radius: 50%; background: var(--knob); box-shadow: var(--shadow-raised); transition: transform var(--motion-fast);
 }
 .switch:checked { background: var(--accent); box-shadow: none; }
 .switch:checked::after { background: var(--text-on-accent); transform: translateX(calc(2.462rem - 1.385rem)); }

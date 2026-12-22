@@ -164,17 +164,10 @@ describe("Sidebar", () => {
     expect(mocked.tableSelectSql).toHaveBeenCalledWith(session.id, "db", "wp_options");
   });
 
-  it("shows query history for the server and reopens an entry", async () => {
-    mocked.listHistory.mockResolvedValue([
-      { account: "root@127.0.0.1:32768", database: "db", sql: "SELECT 42", truncated: false, executedAt: new Date().toISOString(), elapsedMs: 3, error: null },
-    ]);
+  it("shows the query history in place of the tables from the History segment", async () => {
     render(<Sidebar />);
     await userEvent.click(screen.getByRole("radio", { name: /History/ }));
-    const entry = await screen.findByText("SELECT 42");
-    expect(mocked.listHistory).toHaveBeenCalledWith("root@127.0.0.1:32768");
-    await userEvent.dblClick(entry);
-    const opened = useStore.getState().tabs.at(-1)!;
-    expect(opened.kind === "query" && opened.sql).toBe("SELECT 42");
-    expect(opened.sessionId).toBe(session.id);
+    expect(await screen.findByText("Queries you run on this server appear here.")).toBeInTheDocument();
+    expect(screen.queryByRole("tree")).not.toBeInTheDocument();
   });
 });

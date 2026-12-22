@@ -206,7 +206,7 @@ Derived design tokens in `src/styles/theme.css`, the same for every scheme:
 | Token | Value | Role |
 |---|---|---|
 | `--accent` | `var(--accent-hue-<choice>)` via `[data-accent]` on `<html>`: the open database's own accent, else the setting; the Settings window always uses the setting; `--accent-hue-graphite` in either window while it is in the background (`data-window-blurred`) | interactive things only |
-| `--text-secondary`, `--text-muted` | `--text` at 62% and 40% | secondary and tertiary text (see opacity levels) |
+| `--text-secondary`, `--text-muted` | `--text` at the scheme's own share | secondary and tertiary text (see opacity levels) |
 | `--cell` | `--accent` at 24% | linked table highlight, a changed value's flash |
 | `--sel` | `--accent` at 20% | selected row or sidebar entry |
 | `--value-hover` | `--accent` at 8% | hovered value or cell, in every view |
@@ -315,7 +315,8 @@ Every list shares one row: document rows, grid rows, sidebar items, palette resu
   shows its row estimate (or `view`) in `--text-muted`, each database its table count; a refresh button sits beside
   the filter (`Sidebar.tsx`). A cut-off name shows whole at once on hover: an overlay over the whole row, in its font,
   color and background from the name on, continues it past the sidebar's edge and draws the row's selection
-  ring and focus outline around it (`useOverflowReveal`, `.overflow-reveal`); no `title` delay. History entries use the same row.
+  ring and focus outline around it (`useOverflowReveal`, `.overflow-reveal`); no `title` delay. History entries use the same row: a click
+  or ↑↓ selects one, a double-click or ↩ opens its SQL in a new tab.
 
 ## Section header band
 
@@ -393,6 +394,15 @@ composing (`nativeEvent.isComposing`): that Enter confirms the composition, not 
   radius, `--keycap-h` tall. A field that ends in one keeps the same gap to its right edge as above and below it; in a segment the key cap is shorter
   and sits the same 3px (`--seg-inset`) from the segment's top, bottom and right edge.
 
+## Buttons
+
+- **Push button** (`.btn`): `--control` with a 1px `--field-line` border. No hover, as in macOS: it changes only
+  while pressed (`--fill-pressed`). One size, also for the Connect button; `.btn--tiny` sits in rows.
+- **Default action** (`.btn--primary`): the only filled button, in the accent; pressed, the accent mixed with
+  `--shade`.
+- **Destructive action** (`.btn--danger`): `--danger-text` on the plain bezel, never filled.
+- **Icon buttons** (`.icon-btn`) have no bezel, so they tint with `--fill-hover` on hover.
+
 ## Overlays
 
 Palette, peek, popovers and dialogs: `--control` background, 1px `--field-line` border, 10px radius,
@@ -400,7 +410,7 @@ Palette, peek, popovers and dialogs: `--control` background, 1px `--field-line` 
 `--panel-bg`, `--shadow-popover`, menus with a 1px `--border` border, `--radius-lg` and 26px rows
 (`--menu-row-h`). Modal dialogs and the palette sit over
 `--scrim`. Overlays take `Esc` first. Palette results use the row anatomy; the active one is `--sel` with a
-2px accent bar on the left, and command shortcuts show as key caps. A section's label (`.palette-section`, small
+2px accent bar on the left, ↑↓ wrap at the ends, and command shortcuts show as key caps. A section's label (`.palette-section`, small
 `--text-muted` text) is a list item of its own above the section's first result. Context menus use the UI font wherever they
 open (grid, document, sidebar); the highlighted item, by pointer or keys, is filled with `--menu-highlight` (the
 accent) with `--text-on-accent` text, disabled items `--text-muted` and `aria-disabled`, separators a hairline. An item that runs a command shows its key on the right in
@@ -437,7 +447,8 @@ connection that owns project rules, snapshots or recent objects lists them ("Its
 go too."; one that owns nothing goes without asking), reassigning a shortcut names the command that loses its
 key, and a destructive statement shows Rust's reason. A question that loses the owner's setup also says what
 stays: removing a recent connection adds "The saved password, the query history and the database itself stay.",
-and deleting a saved query says the tab keeps its SQL.
+and deleting a saved query says the tab keeps its SQL. Clearing the query history asks too, since nothing
+brings it back.
 
 **Loading** never blanks a view that has content: a table tab keeps its page while the next one loads (the
 Reload button spins), the palette keeps its row hits, the Status page draws its groups before the values
@@ -597,12 +608,12 @@ value, else the current address. The Hover column is what the status bar shows.
 - **Pending marks:** in a table tab, a row a pending plan deletes is struck through in `--danger-text` on a light
   red tint; a row it duplicates carries a 3px `--text-muted` bar; a cell it sets an accent underline. The row's tooltip
   lists the plans. The marks go away when the plan is applied or discarded. The red is change state (the
-  user's own queued write, like `.btn--danger`), not a value colored by its content, so it is not a value style.
+  user's own queued write), not a value colored by its content, so it is not a value style.
 
 ## Layout
 
 - **Toolbar** (`--window-bg`): connection and database as plain mono text (`my-shop / db`; a click opens the
-  connection or database picker; a database with its own accent has a dot in that hue before its name), back and forward (‹ ›, for a table or object tab, disabled without history),
+  connection or database picker; a database with its own accent has a dot in that hue before its name), back and forward (← →, for a table or object tab, disabled without history),
   a Disconnect icon button after the connection text (and its health warning), the search field on the right,
   then the icon buttons New connection, New query and Settings (`Toolbar.tsx`). An object tab shows where it stands in its trail (below),
   a table tab its table in its title and header. There is no mode switch: WordPress is a preset.
@@ -897,7 +908,7 @@ Page keys run on Burrow's registry (`handlePageKeydown`, `keyVerdict`), which de
 | ⌥⌘← / ⌥⌘→ | object | make the pane on the left / right active and focus it, from anywhere in the tab but not while text is edited (`column.focusLeft`, `column.focusRight`) |
 | ⇧⌘W | object | close the active pane and the panes drilled from it (those to its right); the first column stays, ⌘W closes the tab (`column.close`) |
 | ⌥⌘↩ | object | open the active pane's row (a value column's: the row it came from) as a new tab, not a preview; the current tab stays as it is (`column.openInTab`) |
-| ⌘[ / ⌘] | global | back / forward through the active tab's address history (also the ‹ › toolbar buttons of table and object tabs); without history the keys stay with the editor |
+| ⌘[ / ⌘] | global | back / forward through the active tab's address history (also the ← → toolbar buttons of table and object tabs); without history the keys stay with the editor |
 | `⌥` (held) | object, grid | peek the hovered or focused reference; ↩ opens it (not a command) |
 | `y` / `Y` / `e` / `f` | table, object | copy raw / copy as SQL condition / edit / filter by value (table grids: the `table` scope; documents and Rows grids: the `object` scope) |
 | `r` | table, object | add a reference from this column or meta key: opens the Project page with the rule sheet prefilled (context menu: "Add reference…", "Kind…", "Style…") |
