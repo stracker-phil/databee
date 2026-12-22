@@ -3,6 +3,8 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 use burrow_core::keybindings::KeyEdit;
+use burrow_core::links::is_web_url;
+use burrow_tauri::file_panel::save_file;
 
 use crate::error::{AppError, AppResult};
 use crate::folders;
@@ -120,11 +122,11 @@ pub async fn set_ui_state(
 
 #[tauri::command]
 pub async fn open_log_folder(app: AppHandle) -> AppResult<()> {
-    folders::reveal_logs(&app)
+    folders::reveal_logs(&app).await
 }
 
 /// A native save panel; the chosen path, or `None` when cancelled. Only a path chosen here can
-/// be written to (`ChosenSavePaths`).
+/// be written to (`ChosenPaths`).
 #[tauri::command]
 pub async fn choose_save_path(
     app: AppHandle,
@@ -132,32 +134,17 @@ pub async fn choose_save_path(
     file_name: String,
     extension: String,
 ) -> AppResult<Option<String>> {
-    let (tx, rx) = tokio::sync::oneshot::channel();
-    app.dialog()
+    let panel = app
+        .dialog()
         .file()
         .set_file_name(&file_name)
-        .add_filter(&extension, &[extension.as_str()])
-        .save_file(move |path| {
-            let _ = tx.send(path);
-        });
-    let chosen = rx
-        .await
-        .map_err(|_| AppError::Io("The save panel closed without an answer".into()))?;
-    let Some(path) = chosen else { return Ok(None) };
-    let path = path
-        .into_path()
-        .map_err(|e| AppError::Io(format!("The chosen path is not a file path: {e}")))?;
+        .add_filter(&extension, &[extension.as_str()]);
+    let Some(path) = save_file(panel).await? else {
+        return Ok(None);
+    };
     let path = path.to_string_lossy().into_owned();
     state.save_paths.allow(&path);
     Ok(Some(path))
-}
-
-/// Only web links may be opened from data; anything else (file:, custom schemes) is refused.
-/// http(s) only, and without credentials, which the browser would send on.
-fn is_web_url(url: &str) -> bool {
-    url::Url::parse(url).is_ok_and(|u| {
-        matches!(u.scheme(), "http" | "https") && u.username().is_empty() && u.password().is_none()
-    })
 }
 
 #[tauri::command]
@@ -223,27 +210,6 @@ pub fn log_frontend_error(message: String) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn only_web_links_can_be_opened() {
-        assert!(is_web_url("https://shop.example.com/checkout"));
-        assert!(is_web_url("http://localhost:8080"));
-        assert!(!is_web_url("file:///etc/passwd"));
-        assert!(!is_web_url("javascript:alert(1)"));
-        assert!(!is_web_url("not a url"));
-    }
-
-    #[test]
-    fn web_url_rules_cover_scheme_case_and_credentials() {
-        for (url, allowed) in [
-            ("mailto:a@b.c", false),
-            ("HTTPS://example.com", true),
-            ("https://user:pw@example.com", false),
-            ("https://user@example.com", false),
-        ] {
-            assert_eq!(is_web_url(url), allowed, "{url}");
-        }
-    }
 
     fn with_theme(theme: Theme) -> Settings {
         Settings {

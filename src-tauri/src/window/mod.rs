@@ -43,8 +43,11 @@ pub fn hide_instead_of_close(app: &AppHandle, label: &str) -> bool {
     true
 }
 
+/// Prefix of the debug build's environment variables.
+pub const DEV_PREFIX: &str = "DATABEE";
+
 /// Burrow's main window; `DATABEE_BACKGROUND=1` keeps a debug build from taking focus (scripts/dev).
-const MAIN_WINDOW: MainWindow = MainWindow::new("DATABEE");
+pub const MAIN_WINDOW: MainWindow = MainWindow::new(DEV_PREFIX);
 
 pub fn hide_main(app: &AppHandle) {
     MAIN_WINDOW.hide(app);

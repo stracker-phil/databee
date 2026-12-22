@@ -5,7 +5,7 @@ pub mod catalog;
 
 pub use catalog::{MenuSlot, Runs, find};
 
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 
 use crate::commands::apply_settings;
 use crate::error::{AppError, AppResult};
@@ -15,9 +15,6 @@ use crate::remote::{Bridge, RemoteRequest};
 use crate::state::AppState;
 use crate::usage::Via;
 use crate::window;
-
-/// Sent to the page with the id of a page command whose native menu item was clicked.
-pub const PAGE_COMMAND_EVENT: &str = "page_command";
 
 #[derive(Debug, Clone, Copy)]
 enum RustAction {
@@ -66,9 +63,9 @@ async fn zoom(app: &AppHandle, step: Option<i8>) -> AppResult<()> {
 async fn run_in_rust(app: &AppHandle, id: &str) -> AppResult<()> {
     match rust_action(id) {
         Some(RustAction::OpenSettings(page)) => window::settings::open(app, page),
-        Some(RustAction::OpenLogFolder) => folders::reveal_logs(app)?,
-        Some(RustAction::ShowDataFolder) => folders::reveal_data(app)?,
-        Some(RustAction::ShowUsageLog) => crate::usage::show_folder(app)?,
+        Some(RustAction::OpenLogFolder) => folders::reveal_logs(app).await?,
+        Some(RustAction::ShowDataFolder) => folders::reveal_data(app).await?,
+        Some(RustAction::ShowUsageLog) => folders::reveal_usage(app).await?,
         Some(RustAction::HideWindow) => window::hide_main(app),
         Some(RustAction::Zoom(step)) => zoom(app, step).await?,
         None => {
@@ -101,11 +98,7 @@ pub fn run_from_menu(app: &AppHandle, id: &str) {
                 }
             });
         }
-        Runs::Page => {
-            if let Err(e) = app.emit_to(window::MAIN, PAGE_COMMAND_EVENT, id) {
-                log::warn!("Couldn't forward menu command {id}: {e}");
-            }
-        }
+        Runs::Page => window::MAIN_WINDOW.send_page_command(app, id),
     }
 }
 

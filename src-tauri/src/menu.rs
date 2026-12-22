@@ -1,7 +1,7 @@
 //! The native menu bar as a table of catalog ids, put up and kept current through Burrow's `MenuBar`.
 
 use burrow_core::bus::CommandStatus;
-use burrow_core::keys::{binding_label, normalize};
+use burrow_core::keys::normalize;
 use burrow_tauri::menu::{
     Entry, Item, KeyOverrides, KeyRefusal, MenuBar, MenuSpec, Native, PlanOptions, plan_with,
 };
@@ -203,21 +203,6 @@ pub fn wake_keys_on(app: &AppHandle, event: &tauri::WindowEvent) {
     }
 }
 
-/// The keys of the native items in `menus()`: macOS takes them before the page sees them.
-const NATIVE_KEYS: &[(&str, &str)] = &[
-    ("Mod+Q", "Quit DataBee"),
-    ("Mod+H", "Hide DataBee"),
-    ("Mod+Alt+H", "Hide Others"),
-    ("Mod+Z", "Undo"),
-    ("Mod+Shift+Z", "Redo"),
-    ("Mod+X", "Cut"),
-    ("Mod+C", "Copy"),
-    ("Mod+V", "Paste"),
-    ("Mod+A", "Select All"),
-    ("Mod+M", "Minimize"),
-    ("Mod+Ctrl+F", "Enter Full Screen"),
-];
-
 /// Why `command` can't have `binding`, for Settings → Shortcuts: a native menu item holds the key, or the
 /// command's menu item can't carry it. A key a menu item can't show (no ⌘ or ⌃) is fine: the page runs it.
 pub fn shortcut_refusal(command: &str, binding: &str) -> Option<String> {
@@ -226,12 +211,6 @@ pub fn shortcut_refusal(command: &str, binding: &str) -> Option<String> {
     };
     if DEFAULTS.of(command).and_then(normalize).as_deref() == Some(stored.as_str()) {
         return None;
-    }
-    if let Some((_, owner)) = NATIVE_KEYS.iter().find(|(key, _)| *key == stored) {
-        return Some(format!(
-            "{} belongs to {owner} in the menu.",
-            binding_label(&stored)
-        ));
     }
     match plan_with(
         &menus(),
@@ -377,19 +356,23 @@ mod tests {
     }
 
     #[test]
-    fn a_key_a_native_item_holds_is_refused_with_its_label_and_owner() {
-        assert_eq!(
-            shortcut_refusal("tabs.new", "Mod+Q").as_deref(),
-            Some("⌘Q belongs to Quit DataBee in the menu.")
-        );
+    fn a_key_a_native_item_holds_is_refused_naming_the_item() {
         for (binding, owner) in [
+            ("Mod+Q", "Quit"),
+            ("Mod+H", "Hide"),
             ("Mod+Alt+H", "Hide Others"),
+            ("Mod+Z", "Undo"),
+            ("Mod+Shift+Z", "Redo"),
+            ("Mod+X", "Cut"),
+            ("Mod+C", "Copy"),
+            ("Mod+V", "Paste"),
+            ("Mod+A", "Select All"),
+            ("Mod+M", "Minimize"),
             ("Mod+Ctrl+F", "Enter Full Screen"),
         ] {
-            let label = binding_label(&normalize(binding).unwrap());
             assert_eq!(
                 shortcut_refusal("tabs.new", binding),
-                Some(format!("{label} belongs to {owner} in the menu.")),
+                Some(format!("macOS keeps this key for {owner}.")),
                 "{binding}"
             );
         }
@@ -400,7 +383,7 @@ mod tests {
         for binding in ["CmdOrCtrl+C", "Mod+C", "cmd+c"] {
             assert_eq!(
                 shortcut_refusal("tabs.new", binding).as_deref(),
-                Some("⌘C belongs to Copy in the menu."),
+                Some("macOS keeps this key for Copy."),
                 "{binding}"
             );
         }

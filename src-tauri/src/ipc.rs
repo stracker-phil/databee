@@ -13,25 +13,14 @@ use std::path::Path;
 use std::time::Duration;
 
 use burrow_core::ipc::{self, Handler};
-use serde::{Deserialize, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 
 use crate::cli::Launch;
-use burrow_core::secrets::serialize_exposed;
+use burrow_core::secrets::serialize_exposed_option;
 
 use crate::connection::{ConnectionSpec, Secret};
 
 pub use burrow_core::ipc::bind;
-
-/// The plain password, on the socket to the running app only; Burrow's `serialize_exposed` takes no `Option`.
-fn serialize_password<S: Serializer>(
-    password: &Option<Secret>,
-    serializer: S,
-) -> Result<S::Ok, S::Error> {
-    match password {
-        Some(secret) => serialize_exposed(secret, serializer),
-        None => serializer.serialize_none(),
-    }
-}
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[cfg_attr(test, derive(PartialEq))]
@@ -40,7 +29,8 @@ pub enum IpcMessage {
     #[serde(rename_all = "camelCase")]
     Launch {
         spec: ConnectionSpec,
-        #[serde(serialize_with = "serialize_password")]
+        /// Plain, on the socket to the running app only.
+        #[serde(serialize_with = "serialize_exposed_option")]
         password: Option<Secret>,
         save_password: bool,
     },

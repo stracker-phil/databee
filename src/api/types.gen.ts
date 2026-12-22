@@ -114,12 +114,7 @@ sessionReset?: boolean,
 /**
  * The form field the error is about (`invalid_input` from a rule form only).
  */
-field?: AppErrorField, };
-
-/**
- * `message` is the error's message without the `` `path`: `` prefix.
- */
-export type AppErrorField = { path: string, message: string, };
+field?: import("@burrow/ui").AppErrorField, };
 
 /**
  * What `app_status` sends.

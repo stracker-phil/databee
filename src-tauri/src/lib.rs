@@ -25,7 +25,6 @@ mod reader;
 mod readout;
 mod remote;
 mod rules;
-mod save_paths;
 mod saved;
 mod schema;
 mod search;
@@ -49,6 +48,7 @@ use std::path::{Path, PathBuf};
 
 use std::os::unix::net::UnixListener;
 
+use burrow_core::cli::fail;
 use burrow_core::fs::create_private_dir;
 use burrow_core::instance::InstanceLock;
 use tauri::{AppHandle, Manager};
@@ -75,23 +75,6 @@ pub const LINK_SCHEME: &str = if cfg!(debug_assertions) {
 } else {
     "databee"
 };
-
-/// Same directory Tauri resolves as `app_config_dir`, but available before the app starts.
-fn config_dir() -> PathBuf {
-    home_dir()
-        .join("Library/Application Support")
-        .join(IDENTIFIER)
-}
-
-fn home_dir() -> PathBuf {
-    std::env::home_dir()
-        .unwrap_or_else(|| fail("Cannot locate the home directory for DataBee's settings"))
-}
-
-pub(crate) fn fail(message: &str) -> ! {
-    eprintln!("{message}");
-    std::process::exit(2);
-}
 
 /// Burrow's log plugin; sqlx logs statements at info, and SQL text must not reach the log by default.
 fn log_plugin(level: log::LevelFilter) -> tauri::plugin::TauriPlugin<tauri::Wry> {
@@ -128,7 +111,8 @@ fn start_ipc(handle: AppHandle, listener: std::io::Result<UnixListener>) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let config_dir = config_dir();
+    let config_dir = burrow_core::cli::config_dir(IDENTIFIER)
+        .unwrap_or_else(|| fail("Cannot locate the home directory for DataBee's settings"));
     if let Err(e) = create_private_dir(&config_dir) {
         eprintln!("Cannot create {}: {e}", config_dir.display());
     }
@@ -375,7 +359,11 @@ fn start_app(
             } => api.prevent_exit(),
             tauri::RunEvent::Reopen { .. } => window::bring_to_front(app),
             tauri::RunEvent::Exit => {
-                if let Err(e) = app.state::<AppState>().history.flush() {
+                let state = app.state::<AppState>();
+                if let Err(e) = state.ui_state.flush() {
+                    log::warn!("Could not save the UI state: {}", e.log_summary());
+                }
+                if let Err(e) = state.history.flush() {
                     log::warn!("Could not save the query history: {}", e.log_summary());
                 }
                 usage::record(app, usage::UsageEvent::Quit);

@@ -1,10 +1,13 @@
 use std::time::Duration;
 
+use burrow_core::chosen_paths::NotChosen;
 use burrow_core::error::ErrorClass;
+use burrow_core::error_json::FieldJson;
 use burrow_core::instance::LaunchError;
 use burrow_core::json_file::SaveError;
 use burrow_core::keybindings::KeyError;
 use burrow_core::secrets::SecretError;
+use burrow_tauri::file_panel::PanelError;
 use serde::{Serialize, Serializer};
 use ts_rs::TS;
 
@@ -178,14 +181,6 @@ struct ErrorJson<'a> {
     field: Option<FieldJson<'a>>,
 }
 
-/// `message` is the error's message without the `` `path`: `` prefix.
-#[derive(Serialize, TS, Debug, PartialEq, Eq)]
-#[ts(export, export_to = "src/api/types.gen.ts", rename = "AppErrorField")]
-pub struct FieldJson<'a> {
-    pub path: &'a str,
-    pub message: &'a str,
-}
-
 #[derive(Serialize, TS, Debug, Clone, Copy, PartialEq, Eq)]
 #[ts(export, export_to = "src/api/types.gen.ts")]
 #[serde(rename_all = "snake_case")]
@@ -227,7 +222,7 @@ fn from_burrow(class: ErrorClass, message: String) -> AppError {
     }
 }
 
-burrow_core::from_burrow_errors!(AppError, from_burrow; SaveError, KeyError, LaunchError);
+burrow_core::from_burrow_errors!(AppError, from_burrow; SaveError, KeyError, LaunchError, NotChosen, PanelError);
 
 /// By hand, so a Keychain failure keeps its own kind: Burrow classes it `Unavailable`, like a read-only file
 /// (Burrow gap R6).
@@ -634,6 +629,25 @@ mod tests {
         );
         assert_eq!(no_command.kind(), ErrorKind::InvalidInput);
         assert_eq!(no_command.to_string(), KeyError::NoCommand.to_string());
+    }
+
+    #[test]
+    fn file_panel_errors_get_databee_kinds() {
+        for (err, kind, message) in [
+            (
+                AppError::from(NotChosen("/tmp/demo/export.csv".into())),
+                ErrorKind::InvalidInput,
+                "/tmp/demo/export.csv was not chosen in a panel",
+            ),
+            (
+                AppError::from(PanelError::NoAnswer),
+                ErrorKind::Io,
+                "File error: The panel closed without an answer.",
+            ),
+        ] {
+            assert_eq!(err.kind(), kind, "{message}");
+            assert_eq!(err.to_string(), message);
+        }
     }
 
     #[test]

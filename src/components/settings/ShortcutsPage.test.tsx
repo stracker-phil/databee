@@ -158,7 +158,7 @@ describe("ShortcutsPage", () => {
   });
 
   describe("a key the menu refuses", () => {
-    const reason = "⌘Q belongs to Quit DataBee in the menu.";
+    const reason = "macOS keeps this key for Quit.";
 
     it("shows the reason on the row and saves nothing", async () => {
       mocked.checkShortcut.mockResolvedValueOnce(reason);

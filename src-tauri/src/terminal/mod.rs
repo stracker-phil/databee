@@ -9,6 +9,8 @@ use std::path::Path;
 
 pub use format::Format;
 
+use burrow_core::cli::AskError;
+
 use crate::address::Address;
 use crate::db::ExecuteResponse;
 use crate::ipc::{self, IpcMessage};
@@ -159,7 +161,7 @@ fn active_address(socket: &Path) -> Result<Option<String>, String> {
     match ipc::request(socket, &IpcMessage::Current) {
         Ok(None) => Ok(None),
         Ok(Some(outcome)) => Ok(outcome?.as_str().map(str::to_owned)),
-        Err(e) => Err(format!("Could not reach the running DataBee instance: {e}")),
+        Err(e) => Err(AskError::Unreachable(e).sentence("DataBee")),
     }
 }
 

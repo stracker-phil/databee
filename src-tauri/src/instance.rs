@@ -3,10 +3,10 @@
 
 use std::path::Path;
 
+use burrow_core::cli::{fail, launch_failure};
 use burrow_core::instance::{self, InstanceLock, Launch, LaunchError, Timeouts};
 use burrow_core::ipc::{self as burrow_ipc, Forward};
 
-use crate::fail;
 use crate::ipc::{self, IpcMessage, TIMEOUT};
 
 const LOCK_NAME: &str = "databee.lock";
@@ -23,19 +23,12 @@ pub fn forward_or_lock(config_dir: &Path, socket: &Path, message: &IpcMessage) -
     match instance::forward_or_lock(config_dir, LOCK_NAME, socket, message, TIMEOUTS) {
         Ok(Launch::Forwarded) => std::process::exit(0),
         Ok(Launch::Owner(lock)) => lock,
-        Err(LaunchError::Rejected) => fail(REJECTED),
-        Err(LaunchError::Unreachable(e)) => fail(&unreachable(e)),
-        Err(LaunchError::Lock(e)) => fail(&format!("Cannot lock the DataBee instance: {e}")),
-        Err(LaunchError::NoAnswer) => {
-            fail("Another DataBee instance is starting but does not answer")
-        }
+        Err(error) => give_up(&error),
     }
 }
 
-const REJECTED: &str = "The running DataBee instance did not accept the request";
-
-fn unreachable(e: impl std::fmt::Display) -> String {
-    format!("Could not reach the running DataBee instance: {e}")
+fn give_up(error: &LaunchError) -> ! {
+    fail(&launch_failure(error, "DataBee"))
 }
 
 /// Exits when a running instance answers or refuses the message; returns when none is listening.
@@ -43,8 +36,8 @@ pub fn forward(socket: &Path, message: &IpcMessage) {
     match burrow_ipc::try_forward(socket, message, TIMEOUT) {
         Ok(Forward::Delivered) => std::process::exit(0),
         Ok(Forward::NoInstance) => {}
-        Ok(Forward::Rejected) => fail(REJECTED),
-        Err(e) => fail(&unreachable(e)),
+        Ok(Forward::Rejected) => give_up(&LaunchError::Rejected),
+        Err(e) => give_up(&LaunchError::Unreachable(e)),
     }
 }
 
@@ -62,7 +55,7 @@ pub fn ask(socket: &Path, message: &IpcMessage) {
             eprintln!("{error}");
             std::process::exit(1);
         }
-        Err(e) => fail(&unreachable(e)),
+        Err(e) => give_up(&LaunchError::Unreachable(e)),
     }
 }
 
@@ -71,7 +64,7 @@ pub fn status(socket: &Path, json: bool) -> ! {
     let reply = match ipc::request(socket, &IpcMessage::Status) {
         Ok(None) => serde_json::json!({ "running": false }),
         Ok(Some(outcome)) => outcome.unwrap_or_else(|error| fail(&error)),
-        Err(e) => fail(&unreachable(e)),
+        Err(e) => give_up(&LaunchError::Unreachable(e)),
     };
     if json {
         println!("{reply}");

@@ -166,11 +166,12 @@ impl SessionHealth {
 
     fn begin_check(&self, now: Instant) -> Option<ClearOnDrop<'_>> {
         let mut inner = self.inner.lock_unpoisoned();
-        if inner.health != Health::Ok || self.checking.swap(true, Ordering::SeqCst) {
+        if inner.health != Health::Ok {
             return None;
         }
+        let checking = ClearOnDrop::try_begin(&self.checking)?;
         inner.last_check = now;
-        Some(ClearOnDrop(&self.checking))
+        Some(checking)
     }
 
     fn end_check(&self, result: AppResult<()>, now: Instant) {

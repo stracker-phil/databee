@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use burrow_core::chosen_paths::ChosenPaths;
 use burrow_core::lock::MutexExt;
 
 use serde::Serialize;
@@ -13,7 +14,6 @@ use crate::launch::LaunchQueue;
 use crate::rules::effective::RuleSources;
 use crate::rules::project::LostProjects;
 use crate::rules::{PresetCatalog, ProjectsStore};
-use crate::save_paths::ChosenSavePaths;
 use crate::saved::migrate::migrate_favorites;
 use crate::secrets::SecretStore;
 use crate::session::Sessions;
@@ -70,7 +70,7 @@ pub struct AppState {
     pub recent_objects: RecentObjectsStore,
     pub snapshots: SnapshotStore,
     pub launches: LaunchQueue,
-    pub save_paths: ChosenSavePaths,
+    pub save_paths: ChosenPaths,
     /// Shared so Keychain calls can run in blocking tasks.
     pub secrets: Arc<dyn SecretStore>,
     pub sessions: Sessions,
@@ -168,7 +168,7 @@ impl AppState {
             recent_objects,
             snapshots,
             launches: LaunchQueue::default(),
-            save_paths: ChosenSavePaths::default(),
+            save_paths: ChosenPaths::default(),
             secrets,
             sessions: Sessions::default(),
             connector: Arc::new(MySqlConnector),

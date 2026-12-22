@@ -465,6 +465,7 @@ dependencies = [
  "serde",
  "tauri",
  "tauri-plugin-autostart",
+ "tauri-plugin-dialog",
  "tauri-plugin-log",
  "url",
 ]

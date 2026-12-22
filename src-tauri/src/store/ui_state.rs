@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -33,6 +34,9 @@ pub struct UiState {
     pub collapsed_groups: BTreeMap<String, Vec<String>>,
 }
 
+/// Dragging a column or a pane writes the file at most this often.
+const WRITE_DELAY: Duration = Duration::from_millis(500);
+
 pub struct UiStateStore {
     store: JsonStore<BTreeMap<String, UiState>>,
 }
@@ -40,13 +44,18 @@ pub struct UiStateStore {
 impl UiStateStore {
     pub fn open(dir: &Path) -> Self {
         Self {
-            store: JsonStore::open(dir.join("ui_state.json")),
+            store: JsonStore::open(dir.join("ui_state.json")).coalescing(WRITE_DELAY),
         }
     }
 
     /// The backup's file name if the file could not be read and was moved aside.
     pub fn lost(&self) -> Option<String> {
         moved_aside(self.store.loaded())
+    }
+
+    /// Writes the change still waiting for `WRITE_DELAY`, for the app's quit.
+    pub fn flush(&self) -> AppResult<()> {
+        self.store.flush().map_err(AppError::from)
     }
 
     pub fn get(&self, identity: &str) -> UiState {
@@ -100,6 +109,7 @@ mod tests {
             .set("root@127.0.0.1:32768/db", state.clone())
             .await
             .unwrap();
+        store.flush().unwrap();
 
         let reopened = UiStateStore::open(dir.path());
         assert_eq!(reopened.get("root@127.0.0.1:32768/db"), state);
@@ -149,12 +159,29 @@ mod tests {
             ..state
         };
         store.set("a@b:1/db", changed).await.unwrap();
+        store.flush().unwrap();
         let saved: serde_json::Value = serde_json::from_str(
             &std::fs::read_to_string(dir.path().join("ui_state.json")).unwrap(),
         )
         .unwrap();
         assert_eq!(saved["a@b:1/db"]["valueColumnWidth"], 480);
         assert!(saved["a@b:1/db"].get("detailPaneWidth").is_none());
+    }
+
+    #[tokio::test]
+    async fn a_set_value_is_readable_at_once_and_on_disk_after_flush() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = UiStateStore::open(dir.path());
+        let state = UiState {
+            value_column_width: Some(360),
+            ..UiState::default()
+        };
+
+        store.set("a@b:1/db", state.clone()).await.unwrap();
+        assert_eq!(store.get("a@b:1/db"), state);
+
+        store.flush().unwrap();
+        assert_eq!(UiStateStore::open(dir.path()).get("a@b:1/db"), state);
     }
 
     #[tokio::test]
@@ -166,6 +193,7 @@ mod tests {
             ..UiState::default()
         };
         store.set("a@b:1/db", state.clone()).await.unwrap();
+        store.flush().unwrap();
 
         let reopened = UiStateStore::open(dir.path()).get("a@b:1/db");
         assert!(reopened.sidebar_hidden);
@@ -200,6 +228,7 @@ mod tests {
             ..UiState::default()
         };
         store.set("a@b:1/db", state.clone()).await.unwrap();
+        store.flush().unwrap();
 
         let reopened = UiStateStore::open(dir.path()).get("a@b:1/db");
         assert_eq!(reopened.collapsed_groups, state.collapsed_groups);
@@ -235,6 +264,7 @@ mod tests {
         store.set("keep", kept.clone()).await.unwrap();
         store.set("drop", gone).await.unwrap();
         store.forget("drop").await.unwrap();
+        store.flush().unwrap();
 
         let reopened = UiStateStore::open(dir.path());
         assert_eq!(reopened.get("drop"), UiState::default());

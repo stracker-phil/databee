@@ -49,13 +49,12 @@ DataBee builds on Burrow, the family's shared code, pinned by one release tag (`
 keeps its domain, its `AppError`, its schemes and its texts.
 
 **Rust.** `burrow_core`: `lock` (poison-tolerant `MutexExt`, `RwLockExt`), `fs` (`create_private_dir`,
-`write_atomic`), `lenient` (`store/settings.rs`), `log_text`, `paths`, `pending::PendingReplies` (`remote.rs`,
-the Stage hub), `from_burrow_errors!` (`error.rs`), `instance` and `ipc` (`instance.rs`, `ipc.rs`), `keys` and
+`write_atomic`), `chosen_paths` (the save panel's answers, `state.rs`), `cli` (`lib.rs`, `instance.rs`), `links` (`open_url`), `lenient` (`store/settings.rs`), `log_text`, `paths`, `pending::PendingReplies` (`remote.rs`,
+the Stage hub), `from_burrow_errors!` and `error_json::FieldJson` (`error.rs`), `instance` and `ipc` (`instance.rs`, `ipc.rs`), `keys` and
 the `bus` types (`bus/catalog.rs`, `menu.rs`), `keybindings::KeybindingsStore` (`store/keybindings.rs`), `json_file` and `json_store` (every store in `store/`, `rules/project/store.rs`, `stage/settings.rs`), `usage` (`usage.rs`),
 `secrets` (`Secret`, `SecretStore`, `Keychain`, `MemorySecrets`; `secrets/mod.rs`, `connection.rs`), `status`
 (`diagnostics.rs`), `lock::ClearOnDrop` (`health/`) and `no_network` (`lib.rs` tests). `burrow_tauri`: `log` (`lib.rs`),
-`dev` (`dev.rs`), `navigation` (the guard), `menu` (`menu.rs`), `window::MainWindow` and `focused_label`
-(`window/`), `usage` (`usage.rs`) and `settings_window` (`window/settings.rs`).
+`dev` (`dev.rs`), `navigation` (the guard), `menu` (`menu.rs`), `window` (`window/`), `file_panel` (`choose_save_path`), `folders` (`folders.rs`), `usage` (`usage.rs`) and `settings_window` (`window/settings.rs`).
 
 **Page.** `@burrow/ui`: the palette token contract and the shared styles (`@burrow/ui/styles.css`, layered by `styles/layers.css`), the page command registry
 and keys (`commands/`), menus, toasts, `confirm` and `prompt`, `Modal`, `ErrorBoundary`, `TooltipHost`,
@@ -71,7 +70,13 @@ it directly; a wrapper exists only where DataBee adds its log, its store, its er
 | DataBee's | Why |
 |---|---|
 | `launch.rs` one-shot passwords | Burrow's `LaunchQueue` holds no secrets and has no pull mode (R7) |
-| `ipc.rs` `serialize_password` | `serialize_exposed` takes no `Option<Secret>` (R11) |
+| `cli::CliOutcome` | it carries passwords and more outcomes than Burrow's (MCP, a query, the connection list) |
+| `instance::status` | `databee status` answers with exit code 0 when no app runs |
+| `error.rs` `ErrorJson` | extra fields: `code`, `account`, `reason`, `sessionReset` |
+| the run loop in `lib.rs` | a click on the Dock icon is recorded as Open or Focus before the window shows |
+| the command ids (`tabs.new`) | stored in the owner's keybindings and used by the CLI, MCP and the usage log |
+| undo in `db/plans.rs` | it undoes a batch of database changes and has no redo |
+| the writer of `store/history.rs` | a coalescing store would copy up to 500 queries per change |
 | `CommandPalette` | it fades out on close; Burrow's `Palette` takes no `leaving` |
 | the free text sizes in `lib/theme.ts` | pixel sizes (U10, ADR 0044) |
 | `lib/format.ts` relative times | future times, no dates (U7, ADR 0056) |
@@ -169,7 +174,7 @@ src-tauri/                 Rust crate `databee` (lib `databee_lib`)
   src/state.rs             AppState
   src/session/             open sessions: Session (mod.rs), open/close and passwords (open.rs), the registry
                            (registry.rs), per-session module data (extensions.rs)
-  src/folders.rs           opens the log and data folders in Finder
+  src/folders.rs           shows the log, data and usage folders in Finder
   src/usage.rs             the usage log on Burrow's (ADR 0058): ids and kinds of what the owner does
   src/health/              connection health: pings, the guard that refuses calls while a server is gone,
                            retries without a password prompt, `session_health` events (database.md)
@@ -184,12 +189,11 @@ src-tauri/                 Rust crate `databee` (lib `databee_lib`)
                            shared by documents, search, the readout and value counts
   src/document/            documents: one row with its meta rows, incoming references, patterns and events
   src/search/              the palette's search: ids, people, external ids, find everywhere
-  src/save_paths.rs        paths the save panel returned, the only ones a file-writing command accepts
   src/saved/               saved queries: project, global and preset pinned ones; the favorites migration
   src/value_counts.rs      value counts of one column
   src/table_check.rs       the live check of table tabs: checksums of the shown rows by key, changed rows read again
   src/statement_counts.rs  test-only: statements per object view, palette, readout and coverage (database.md)
-  src/dev.rs               debug builds only: `burrow_tauri::dev` under the `DATABEE` prefix (window frame, background launch, eval)
+  src/dev.rs               debug builds only: `burrow_tauri::dev` under the `DATABEE` prefix (window frame, eval)
   src/commands.rs          settings, keybindings, history, misc
   src/db_commands.rs       connect, schema, execute, browse
   src/db/                  MySQL driver, SQL lexer, classify, safety, cell decoding

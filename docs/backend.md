@@ -154,7 +154,7 @@ use the same names in camelCase.
 
 | Module | Commands |
 |---|---|
-| `commands.rs` | `get_settings`, `update_settings(patch)` (changes only the fields it is given, sanitizes, applies theme and log level, emits `settings_changed`), `get_keybindings`, `edit_keybinding(edit)` (Burrow's `KeyEdit`, one change of the Shortcuts page; refreshes the menu, emits `settings_changed`), `pause_menu_keys(recording)` and `check_shortcut(command, binding)` (in `menu.rs`, see [Native menu](#native-menu)), `open_settings(page)` and `hide_settings` (the Settings window, see [Settings side effects](#settings-side-effects)), `get_ui_state`, `set_ui_state`, `open_log_folder`, `open_url` (http/https only, no credentials in the URL), `choose_save_path(fileName, extension)` (the native save panel through `tauri-plugin-dialog`'s Rust API; the chosen path or `null`; the path is kept in `AppState.save_paths`, `save_paths.rs` `ChosenSavePaths`, and a command that writes a file spends it, so the page can only write where the user just chose), `take_launch_events`, `log_frontend_error` (truncated to 4 KiB, line breaks escaped), `list_recents`, `remove_recent` (`AppState::remove_connection`: removes the saved connection, which fails the call, then its UI state, projects, recent objects and snapshots, where a failure is logged), `connection_footprint(identity)` (`ConnectionFootprint { projects, snapshots, recentObjects }`: what `remove_recent` deletes, for the confirmation), `take_lost_files` (`AppState::take_lost_files`: once, each `LostFile { file, backup, instead, partly }` of DataBee's own files moved aside at startup (a module that keeps its own file adds it with `AppState::report_lost`, as `stage.json` does), or `partly` lost: `projects.json` entries that do not fit are left out one by one and the original is copied to a `.dropped` file, `LostProjects`; the page toasts them), `rename_connection_slug` (`AppState::rename_connection`: validates and stores the slug in the saved connections, which fails the rename; renames the slug of open sessions of that connection; then moves its projects, recent objects and snapshots, where a failure is logged and leaves that store under the old slug), `list_history`, `clear_history` |
+| `commands.rs` | `get_settings`, `update_settings(patch)` (changes only the fields it is given, sanitizes, applies theme and log level, emits `settings_changed`), `get_keybindings`, `edit_keybinding(edit)` (Burrow's `KeyEdit`, one change of the Shortcuts page; refreshes the menu, emits `settings_changed`), `pause_menu_keys(recording)` and `check_shortcut(command, binding)` (in `menu.rs`, see [Native menu](#native-menu)), `open_settings(page)` and `hide_settings` (the Settings window, see [Settings side effects](#settings-side-effects)), `get_ui_state`, `set_ui_state`, `open_log_folder`, `open_url` (http/https only, no credentials in the URL), `choose_save_path(fileName, extension)` (the native save panel through `tauri-plugin-dialog`'s Rust API; the chosen path or `null`; the path is kept in `AppState.save_paths`, Burrow's `ChosenPaths`, and a command that writes a file spends it, so the page can only write where the user just chose), `take_launch_events`, `log_frontend_error` (truncated to 4 KiB, line breaks escaped), `list_recents`, `remove_recent` (`AppState::remove_connection`: removes the saved connection, which fails the call, then its UI state, projects, recent objects and snapshots, where a failure is logged), `connection_footprint(identity)` (`ConnectionFootprint { projects, snapshots, recentObjects }`: what `remove_recent` deletes, for the confirmation), `take_lost_files` (`AppState::take_lost_files`: once, each `LostFile { file, backup, instead, partly }` of DataBee's own files moved aside at startup (a module that keeps its own file adds it with `AppState::report_lost`, as `stage.json` does), or `partly` lost: `projects.json` entries that do not fit are left out one by one and the original is copied to a `.dropped` file, `LostProjects`; the page toasts them), `rename_connection_slug` (`AppState::rename_connection`: validates and stores the slug in the saved connections, which fails the rename; renames the slug of open sessions of that connection; then moves its projects, recent objects and snapshots, where a failure is logged and leaves that store under the old slug), `list_history`, `clear_history` |
 | `diagnostics.rs` | `app_status`: `AppStatus { groups, version, dataFolder, logFolder, logLevel, logLevelFromCli }` for Settings → Status; `groups` (the build, the open connections with their health) are `burrow_core::status::StatusGroup`s, their rows anchored for the Settings search (`StatusRow::anchored`) and a server message's home path shown from `~` (`tilde_in`); with `burrow-core`'s `ts` feature the generated `AppStatus` names `@burrow/ui`'s `StatusGroup` |
 | `bus/mod.rs` | `run_command(id)`: runs a Rust command of the catalog for the page (a key or the palette; see [Command catalog and bus](#command-catalog-and-bus)) |
 | `remote.rs` | `remote_reply(id, result, error)` (the page's answer to a `remote` event, see [Requests the page answers](#requests-the-page-answers)) |
@@ -487,7 +487,7 @@ for `Settings::sanitized`). `JsonFile`:
 | `stage.json` | Stage's own settings (`stage::settings::StageStore`, see [stage.md](stage.md)); not part of `settings.json` |
 | `snapshots/v2/index.json`, `snapshots/v2/<id>.json` | snapshots ([Watches and snapshots](#watches-and-snapshots)): the index (`SnapshotInfo`: id, label, connection slug, database, address, `created` in Unix seconds, number of values), newest first, at most 30 per connection and database (`MAX_PER_DATABASE`; the oldest are evicted with their files); each snapshot's cells in its own file, written before the index entry. `rename_connection` moves them with a slug rename |
 | `snapshots.json`, `snapshots/<id>.json` | snapshots of the removed WordPress mode. Never read, moved or deleted; `SnapshotStore::open` logs one line when `snapshots.json` exists |
-| `ui_state.json` | per connection: column widths, `valueColumnWidth`, `sqlEditorHeight`, `sidebarHidden`, `collapsedGroups` (by database: `<document table>::<group id>` keys) (older names load via serde aliases; missing fields take their defaults; the retired `inspectorWidth` and `bottomPaneHeight` are ignored). `UiStateStore::forget` drops a connection's entry |
+| `ui_state.json` | per connection: column widths, `valueColumnWidth`, `sqlEditorHeight`, `sidebarHidden`, `collapsedGroups` (by database: `<document table>::<group id>` keys) (older names load via serde aliases; missing fields take their defaults; the retired `inspectorWidth` and `bottomPaneHeight` are ignored). `UiStateStore::forget` drops a connection's entry. Written at most every 500 ms and at quit |
 | `projects.json` | `{ "projects": { "<slug>/<database>": Project }, "global": [SavedQuery] }`, snake_case like the rule types ([presets.md](presets.md#projects)); `global` holds saved queries offered in every project. `ProjectsStore::update` runs the change inside the store's update, so a failed check stores nothing (`update_global` likewise for the global list); `rename_connection` moves every `<old>/…` key to the new slug; `import_saved` appends migrated favorites in one save. A project's optional `accent` loads leniently: an unknown one becomes unset |
 | `recent_objects.json` | rows opened in the app per project (`<slug>/<database>` → newest first, each address once, at most 20, with the time in Unix seconds), for the readout (`store::recent_objects`); `rename_connection` moves them with a slug rename |
 | `presets/*.toml` | user presets; one with the name of a built-in replaces it ([presets.md](presets.md)) |
@@ -617,12 +617,12 @@ The optional fields are left out when unset.
 | `keychain` | Keychain failures |
 | `io` | file errors |
 
-Burrow's errors (`SaveError`, `KeyError`, `LaunchError`) convert through `burrow_core::from_burrow_errors!` and
+Burrow's errors (`SaveError`, `KeyError`, `LaunchError`, `NotChosen`, `PanelError`) convert through `burrow_core::from_burrow_errors!` and
 `error::from_burrow`: an `InvalidInput` or `NotFound` class becomes `invalid_input`, every other class `io`, with
 Burrow's text as the message.
 
-ts-rs generates `AppError` and `AppErrorField` from `ErrorJson` and `FieldJson` into `src/api/types.gen.ts`;
-`src/api/types.ts` only re-exports them.
+ts-rs generates `AppError` from `ErrorJson` into `src/api/types.gen.ts`; its `field` is Burrow's `FieldJson`, on the
+page `AppErrorField` of `@burrow/ui`. `src/api/types.ts` only re-exports `AppError`.
 
 Logging of failures: at every level a line carries kinds, ids and counts only. An `AppError` logs its
 `log_summary` (kind and code), never its message, which can quote SQL or a value; a connection, table, preset
@@ -662,9 +662,9 @@ its key from text fields, so it is appended to the label instead, as macOS write
 in the order ⌃⌥⇧⌘, `↩` for Enter). `pause_menu_keys(recording)` rests every accelerator and leaves out the
 native items while Settings records a shortcut, so the key reaches the recorder; `menu::wake_keys_on` wakes them when
 a window loses the focus or goes away. `check_shortcut(command, binding)`
-(`shortcut_refusal`) tells Settings → Shortcuts why a key can't be used: a native item holds it (`NATIVE_KEYS`:
-⌘Q, ⌘H, ⌥⌘H, ⌘Z, ⇧⌘Z, ⌘X, ⌘C, ⌘V, ⌘A, ⌘M, ⌃⌘F), or Burrow's `Plan::check_key` refuses it; a key without ⌘ or ⌃
-is fine, as the page runs it. A command's own default is never refused.
+(`shortcut_refusal`) tells Settings → Shortcuts why a key can't be used: Burrow's `Plan::check_key`
+refuses it, for example because a native item (Quit, Copy) holds it; a key without ⌘ or ⌃ is fine, as the page
+runs it. A command's own default is never refused.
 
 Menu items are always enabled; the page decides. `runNamedCommand` runs the command only while its scope is
 active and its `when()` passes, so an accelerator the webview did not take (⌘F outside a table tab) does
@@ -701,7 +701,7 @@ To add a command:
 | `tauri` (feature `macos-private-api`), `tauri-build` | app framework; the feature allows a transparent window |
 | `burrow-core`, `burrow-tauri` (git, tag `v0.14.1`) | the family's shared library: locks, files, JSON stores, IPC, instance lock, secrets, keys, menu, log, usage log, dev hooks, navigation guard, main and Settings windows ([Burrow's crates.md](https://github.com/stracker-phil/burrow/blob/v0.14.1/docs/crates.md)) |
 | `tauri-plugin-log`, `log` | logging |
-| `tauri-plugin-opener` | open URLs and the log folder |
+| `tauri-plugin-opener` | open URLs |
 | `tauri-plugin-dialog` | the native save panel (`choose_save_path`) |
 | `tauri-plugin-deep-link` | `databee://` links |
 | `rmcp` | the MCP server (`databee mcp`) |
