@@ -1,7 +1,7 @@
 import { setUsageRecorder, type UsageEvent } from "@burrow/ui";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach,describe, expect, it, vi } from "vitest";
 
 vi.mock("./api", async (orig) => ({ ...(await orig<object>()), api: (await import("./test/apiMock")).createApiMock() }));
 
@@ -24,8 +24,6 @@ describe("usage log", () => {
     });
     setUsageRecorder(api.usageRecord);
   });
-
-  afterEach(() => setUsageRecorder(null));
 
   it("records the connect view when no session is open", async () => {
     resetStore();

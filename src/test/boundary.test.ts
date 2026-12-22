@@ -1,15 +1,19 @@
+/// <reference types="node" />
+import { importSpecifiers, readSources, tauriImportOffenders } from "@burrow/ui/testing";
+import { join, resolve as absolute } from "node:path";
 import { describe, expect, it } from "vitest";
+
+const srcDir = absolute(process.cwd(), "src");
+const tauriFiles = [join(srcDir, "api", "index.ts"), join(srcDir, "stage", "api.ts")];
+const onDisk = readSources(srcDir, {
+  extensions: [".ts", ".tsx"],
+  skip: (path) => /\.test\.tsx?$/.test(path) || path.startsWith(join(srcDir, "test")),
+});
 
 const sources = import.meta.glob<string>(
   ["/src/**/*.{ts,tsx}", "!/src/**/*.test.*", "!/src/test/**", "!/src/test-setup.ts", "!/src/**/*.gen.ts", "!/src/**/*.d.ts"],
   { query: "?raw", import: "default", eager: true },
 );
-
-const IMPORT_SPECIFIER = /(?:\bfrom\s+|\bimport\s*\(\s*|^\s*import\s+)["']([^"']+)["']/gm;
-
-function specifiers(source: string): string[] {
-  return [...source.matchAll(IMPORT_SPECIFIER)].map((m) => m[1]);
-}
 
 /** Resolves a relative specifier against the importing file; bare specifiers come back unchanged. */
 function resolve(from: string, specifier: string): string {
@@ -34,13 +38,9 @@ describe("module boundaries", () => {
     expect(Object.keys(sources)).toContain("/src/api/index.ts");
   });
 
-  it("keeps Tauri imports in src/api/index.ts and src/<module>/api.ts", () => {
-    const allowed = (file: string) => file === "/src/api/index.ts" || /^\/src\/[^/]+\/api\.ts$/.test(file);
-    const offenders = files
-      .filter(([file]) => !allowed(file))
-      .filter(([, source]) => specifiers(source).some((s) => s.startsWith("@tauri-apps/api") || s.startsWith("@tauri-apps/plugin-")))
-      .map(([file]) => file);
-    expect(offenders).toEqual([]);
+  it("keeps Tauri imports in src/api/index.ts and src/stage/api.ts", () => {
+    expect(onDisk.map(({ path }) => path)).toEqual(expect.arrayContaining(tauriFiles));
+    expect(tauriImportOffenders(onDisk, (path) => tauriFiles.includes(path))).toEqual([]);
   });
 
   it("keeps the core from importing Stage", () => {
@@ -48,7 +48,7 @@ describe("module boundaries", () => {
     const offenders = files
       .filter(([file]) => isCore(file))
       .flatMap(([file, source]) =>
-        specifiers(source)
+        importSpecifiers(source)
           .map((s) => resolve(file, s))
           .filter((target) => inside(target, "/src/stage"))
           .map((target) => `${file} -> ${target}`),
